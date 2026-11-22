@@ -48,7 +48,7 @@
 #   model              params         quant         ctx     tool-parser   notes
 #   ─────────────────  ─────────────  ────────────  ──────  ────────────  ─────────────────
 #   bonsai2            27B dense+vis  ternary PQ2_0 262K    jinja         ⭐ FASTEST: ~157 t/s, 6.8 GB weights [llama.cpp fork, NOT vLLM]
-#   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    480K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, YaRN x4 + q4_0 KV [llama.cpp fork]
+#   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    432K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, 4 slots, YaRN x4 + q4_0 KV [llama.cpp fork]
 #   qwen38-fable       27B dense+vis  Q4_K_M+MTP    512K    jinja         DavidAU TURBO Fable fine-tune, uncensored, short thinking, ~109 t/s [llama.cpp fork]
 #   qwen38-27b         27B dense      NVFP4-dyn     262K    qwen3_xml     ⭐ Qwen3.8 QUALITY flavor (mm off) [needs vLLM>=0.28]
 #   qwen38-fast        27B dense      NVFP4+MTP     262K    qwen3_xml     Qwen3.8 SPEED flavor, ~44.7 t/s spec decode (mm off) [>=0.28]
@@ -69,7 +69,7 @@
 #
 # ─── Picking one at a glance ────────────────────────────────────────────────
 #   Fastest decode, and vision too?         → bonsai2        (~157 t/s ternary 27B, llama.cpp)
-#   Uncensored, longest context (480K)?     → qwen38-uncensored (abliterated Qwen3.8, MTP, llama.cpp)
+#   Uncensored, multi-agent, 432K?          → qwen38-uncensored (abliterated Qwen3.8, 4 slots, MTP, llama.cpp)
 #   Uncensored coder, short thinking, 512K? → qwen38-fable   (DavidAU fine-tune, MTP, llama.cpp)
 #   Best overall quality (newest Qwen)?     → qwen38-27b     (Qwen3.8 dense, dynamic NVFP4)
 #   Newest Qwen but faster (some quality)?  → qwen38-fast    (MTP spec decode, ~1.6x)
@@ -225,7 +225,7 @@ usage() {
 MODELS=(
   "bonsai2|27B dense ternary PQ2_0 (prism-ml), 262K, vision — ⭐ FASTEST 27B: ~157 t/s, 6.8 GB weights [llama.cpp fork, not vLLM]"
   "qwen38-fable|27B dense Q4_K_M+MTP DavidAU TURBO Fable Cold Fusion (heretic fine-tune), 512K, vision — uncensored coder, short thinking, ~109 t/s [llama.cpp fork]"
-  "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 480K, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
+  "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 432K, 4 parallel slots, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
   "qwen38-27b|27B dense NVFP4-dynamic (unsloth), 262K — ⭐ NEWEST: Qwen3.8 QUALITY flavor, mm off (needs vLLM>=0.28)"
   "qwen38-fast|27B dense NVFP4+MTP (sakamakismile), 262K — Qwen3.8 SPEED flavor: MTP spec decode, mm off (needs vLLM>=0.28)"
   "qwen38-vision|27B dense NVFP4 (Inferact), 131K — Qwen3.8 VISION flavor: image input (needs vLLM>=0.28)"
@@ -439,7 +439,8 @@ select_model() {
       # Q6_K-mtp (22.5 GB) was tested and does NOT leave room for long context:
       # Q5_K_M at 262K/q8_0 KV already sits at 30.2 of 32.6 GB.
       #
-      # ctx 480K — context priority, VERIFIED 2026-10-30: beyond the native
+      # ctx 432K shared by 4 slots (was 480K with -np 1 — see SLOTS below).
+      # Context history, VERIFIED 2026-10-30 at -np 1: beyond the native
       # 262,144 via Qwen's official YaRN recipe (factor 4 over 262144, rated to
       # ~1M). llama-server caps each slot at the GGUF's n_ctx_train, so
       # context_length is overridden to 1048576 (without it, -c 393216 silently
@@ -452,7 +453,25 @@ select_model() {
       # 257,699, 30.2 GB).
       # SPEED: decode ~99-106 t/s short prompts (MTP depth 2 on CUDA,
       # acceptance ~0.69-0.75), vs 28.5 qwen38-27b / 44.7 qwen38-fast on vLLM.
-      # -np 1: one sequence owns the whole KV pool (and MTP wants parallel 1).
+      # SLOTS: -np 4 --kv-unified (changed 2026-11-22). At -np 1 a multi-agent
+      # workload (several agents/subagents at once) queued behind whichever
+      # request was producing a 10K+ token answer: 9 requests deferred, 244 of
+      # 302 cancelled in 6 h, 193 of the 194 that waited 60 s+ never got a
+      # token. Four slots share ONE pool, so a request alone can still use all
+      # of it, but concurrent long contexts can exhaust it ("context exceeded").
+      # The extra slots' DeltaNet + MTP-draft states cost VRAM: -c 491520 OOMs
+      # (MTP draft context, +600 MiB); -c 442368 = 31.7 GB, 31.8 after vision.
+      # Measured with live traffic: aggregate ~98 t/s over 4 requests, 43-62
+      # t/s each (MTP acceptance 0.51-0.64 under parallel load). A long prefill
+      # in one slot slows decode in the others — llama.cpp does not prioritise
+      # decode over prefill: after a restart (RAM cache empty) 3-4 agents re-
+      # prefilling 25-136K at once ran at 92-600 t/s each, decode fell to <1
+      # t/s, and the pool overflowed ("Context size has been exceeded"): 13
+      # failed requests in 10 min. Warm, it then ran 32 completed / 0 failed
+      # over the next hour. -np 2 is the fallback if cold bursts recur.
+      # Needle at 99,386 tokens with
+      # parallel slots. --n-predict 32768 caps any single answer (pi's maxTokens)
+      # so a runaway generation cannot hold a slot for minutes.
       # Vision + tool calls (--jinja) verified with MTP on. Sampling = Qwen3.8
       # thinking-mode defaults (temp 1.0, top-p 0.95, top-k 20).
       RUNTIME="llamacpp"
@@ -460,10 +479,12 @@ select_model() {
       GGUF_FILE="RVN-Q5_K_M-multilingual-mtp.gguf"
       MMPROJ_FILE="mmproj-Qwen3.8-27B-Q8_0.gguf"
       MODEL_ARGS=(
-        -c 491520
+        -c 442368
         -ngl 99
         -fa on
-        -np 1
+        -np 4
+        --kv-unified
+        --n-predict 32768
         -ctk q4_0
         -ctv q4_0
         --rope-scaling yarn

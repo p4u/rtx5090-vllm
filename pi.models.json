@@ -31,13 +31,13 @@
         },
         {
           "id": "qwen38-uncensored",
-          "name": "Qwen3.8 27B abliterated RVN Q5_K_M+MTP (llama.cpp fork) — 480K (YaRN), uncensored, ~100 t/s, vision + tools",
+          "name": "Qwen3.8 27B abliterated RVN Q5_K_M+MTP (llama.cpp fork) — 432K (YaRN, 4 parallel slots), uncensored, ~100 t/s, vision + tools",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 491520,
+          "contextWindow": 442368,
           "maxTokens": 32768,
           "cost": {
             "input": 0,

@@ -342,7 +342,7 @@ All but three run on the vLLM image. `bonsai2`, `qwen38-uncensored` and
 | key                | params        | quant      | ctx (5090) | vision | role |
 |--------------------|---------------|------------|------------|--------|------|
 | `bonsai2`          | 27B dense+vis | ternary PQ2_0 | 262K    | ✓      | ⭐ **Fastest**: ~157 t/s decode, 6.8 GB weights — runs on the llama.cpp fork, **not vLLM** |
-| `qwen38-uncensored`| 27B dense+vis | Q5_K_M+MTP | **480K**   | ✓      | Abliterated Qwen3.8 ([RVN](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF): 0–1/100 refusals, KL 0.0085), ~100 t/s, YaRN ×4 + q4_0 KV — llama.cpp fork |
+| `qwen38-uncensored`| 27B dense+vis | Q5_K_M+MTP | **432K**   | ✓      | Abliterated Qwen3.8 ([RVN](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF): 0–1/100 refusals, KL 0.0085), ~100 t/s, 4 parallel slots sharing the context, YaRN ×4 + q4_0 KV — llama.cpp fork |
 | `qwen38-fable`     | 27B dense+vis | Q4_K_M+MTP | **512K**   | ✓      | [DavidAU TURBO Fable Cold Fusion](https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF) fine-tune: uncensored (11/100 refusals), 1/2–1/10 the thinking tokens, ~109 t/s — llama.cpp fork |
 | `qwen38-27b`       | 27B dense     | NVFP4-dyn  | 262K       | —      | ⭐ Qwen3.8 **quality** flavor: dynamic quant, mm off (needs vLLM ≥0.28) |
 | `qwen38-fast`      | 27B dense     | NVFP4+MTP  | 262K       | —      | Qwen3.8 **speed** flavor: MTP spec decode ~44.7 t/s (1.6×), mm off (≥0.28) |
@@ -431,7 +431,7 @@ prompt. Tool calling (`--jinja`), vision, and the Qwen thinking toggle
 ### Picking one at a glance
 
 - **Fastest decode, with vision** → `bonsai2` (~157 t/s ternary 27B on llama.cpp; prefill is the trade)
-- **Uncensored, and the longest context** → `qwen38-uncensored` (abliterated Qwen3.8, 480K via YaRN, ~100 t/s with MTP; vision + tools)
+- **Uncensored, several agents at once** → `qwen38-uncensored` (abliterated Qwen3.8, 432K via YaRN shared by 4 parallel slots, ~100 t/s alone with MTP; vision + tools)
 - **Uncensored coder that thinks briefly, 512K** → `qwen38-fable` (DavidAU fine-tune, ~109 t/s with MTP; vision + tools)
 - **Best overall quality (newest Qwen)** → `qwen38-27b` (Qwen3.8 dense, dynamic NVFP4, ~28.5 t/s decode, prefill 6.3K→2.1K t/s from 38K→259K ctx)
 - **Newest Qwen, faster** → `qwen38-fast` (same model, MTP speculative decode ~44.7 t/s, standard quant)

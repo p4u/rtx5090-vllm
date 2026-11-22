@@ -142,8 +142,10 @@ only as GGUF) use the same image for a different reason: llama.cpp's
 vLLM build of them on this card. They run past the native 262K via YaRN; llama-server caps each slot at the
 GGUF's `n_ctx_train`, so the `context_length` key is overridden
 (`--override-kv`). Without that, a larger `-c` is silently served as 262144,
-so check the `n_ctx_slot` log line, not just that it boots. Both run `-np 1`
-(one slot owns the whole pool), so run.sh gives every llama.cpp launch a
+so check the `n_ctx_slot` log line, not just that it boots. `qwen38-fable`
+runs `-np 1` (one slot owns the whole pool); `qwen38-uncensored` runs
+`-np 4 --kv-unified` (four slots, one shared pool) because a single slot queued
+multi-agent traffic until clients timed out. Either way run.sh gives every llama.cpp launch a
 host-RAM prompt cache of 40% of MemTotal (`--cache-ram`, before `MODEL_ARGS` so
 a model or CLI value wins): a second conversation evicts the slot, and only a
 saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
