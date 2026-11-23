@@ -13,7 +13,7 @@
 .DEFAULT_GOAL := up
 .PHONY: help up preflight update run list stop logs test-chat test-all bench \
         download download-all watchdog ui ui-stop ui-logs status validate \
-        build-llamacpp
+        build-llamacpp build-basalt bench-speed
 
 help: ## Show this help
 	@echo "rtx5090-vllm — available targets:"
@@ -37,6 +37,9 @@ update: ## Pull the latest vllm/vllm-openai image
 
 build-llamacpp: ## Build the llama.cpp fork image (RUNTIME=llamacpp models, e.g. bonsai2)
 	./build-llamacpp.sh
+
+build-basalt: ## Build the Basalt engine image (RUNTIME=basalt models, e.g. inkling2-mini)
+	./build-basalt.sh
 
 run: ## Boot a model (MODEL=<key>, else interactive picker; ARGS= extra vllm args)
 	./run.sh $(MODEL) $(ARGS)
@@ -66,6 +69,9 @@ test-all: ## Boot → health → completion → stop for every model (or MODEL=<
 
 bench: ## Context-ceiling sweep → bench-ctx-results.txt (or MODEL=<key>)
 	./bench-ctx.sh $(MODEL)
+
+bench-speed: ## Speed sweep: decode / ttft / 16K prefill / 4 at once → bench-speed-results.txt (or MODEL=<key>)
+	./bench-speed.sh $(MODEL)
 
 validate: ## Validate pi.models.json syntax
 	python3 -c "import json;json.load(open('pi.models.json'))" && echo "pi.models.json OK"

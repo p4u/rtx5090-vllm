@@ -54,6 +54,9 @@ make up MODEL=<key>                  # same, and serve <key> (replaces the curre
 ./test-chat.sh "prompt"              # one-shot chat completion against :8080
 ./test-all-models.sh [key ...]       # boot → health → completion → stop, per model
 ./bench-ctx.sh [key ...]             # context-ceiling sweep → bench-ctx-results.txt
+./bench-speed.sh [key ...]           # decode / ttft / 16K prefill / 4-way speed → bench-speed-results.txt
+./build-llamacpp.sh | ./build-basalt.sh   # build the 2nd/3rd engine images (run.sh does it on a miss)
+./build-basalt-pack.sh <recipe>      # convert a .basalt pack locally (run.sh does it on a miss)
 ./download-model.sh <user/repo>      # or --all for DEFAULT_REPOS
 ./watchdog-vllm.sh                   # one-shot hang recovery; schedule via cron/timer
 docker ps                            # healthy/unhealthy state of the `vllm` container
@@ -126,7 +129,7 @@ Everything lives in `run.sh` (~1000 lines). The flow, top to bottom:
    allocated" after the old model is gone, leaving the new one in `Created`. Arg order is `COMMON_ARGS` → `MODEL_ARGS` → `"$@"`;
    vLLM's argparse is **last-wins**, so your CLI args override everything.
 
-### Two runtimes
+### Three runtimes
 
 Almost everything here is vLLM. One model (`bonsai2`) sets `RUNTIME="llamacpp"`
 in its case block and launches `LLAMACPP_IMAGE` — prism-ml's llama.cpp fork,
@@ -149,6 +152,36 @@ multi-agent traffic until clients timed out. Either way run.sh gives every llama
 host-RAM prompt cache of 40% of MemTotal (`--cache-ram`, before `MODEL_ARGS` so
 a model or CLI value wins): a second conversation evicts the slot, and only a
 saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
+
+A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
+`.basalt` packs — one file with weights, vision, tokenizer, template and
+drafter — which nothing else reads (`inkling2-mini`, `qwen38-uncensored-basalt`).
+`build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
+release tag (`BASALT_REF`; `run.sh`'s `BASALT_IMAGE` tag follows it). Packs
+come from HF like weights (`BASALT_FILE`), or, when nobody publishes one, from
+`build-basalt-pack.sh <recipe>` (`BASALT_RECIPE` in the case block; built on
+a miss into `cache/basalt-packs/`). The qwen38-rvn recipe grafts the stock
+release's 15 `mtp.*` tensors into an overlay checkpoint (range requests, no
+55 GB download) because the RVN NVFP4 checkpoint lost them and Basalt's qwen35
+converter requires them; the graft must be named like a shard
+(`model-NNNNN-of-NNNNN`) or the converter loads and then drops it. Basalt
+differs from the other two in ways the stack absorbs:
+
+- It answers to **one** model name (`--alias` = the key) and 404s the rest, so
+  `SERVED_ALIASES` cannot apply. run.sh stamps `vllm.served-model=<key>` and the
+  UI proxy / `/api/chat` / the tool loop rewrite the body's `model` to it
+  (`_pin_model`; only for strict engines — everything else still streams
+  through byte-exact). `test-all-models.sh` and `bench-speed.sh` send the key.
+- The key goes in only as `--api-key[-file]`: run.sh passes it as env
+  `BASALT_API_KEY` (what the proxy and watchdog read back) and a `/bin/sh`
+  wrapper entrypoint writes it to a 0600 file for `--api-key-file`, so it stays
+  out of `ps`. The pack must be `basalt serve`'s first argument.
+- `/metrics` is JSON. The watchdog parses it; a prompt *read* exposes no
+  progress counter (a 1M read takes ~11 min), so `reading` counts as progress
+  and stalls are caught while generating.
+- `--parallel N` divides `--max-context` and allocates every slot's KV upfront;
+  the GPU is time-shared, so slots buy "no one waits", not throughput. The UI
+  meter reads `--max-context` as `--max-model-len`.
 
 The branch is deliberately narrow — everything the rest of the stack depends on
 is preserved rather than special-cased downstream:
@@ -178,8 +211,11 @@ is preserved rather than special-cased downstream:
   262K needle, vision, tools) and updating the SHA. It fetches by
   `init`+`fetch`, since `git clone --branch` rejects a SHA.
 
-`watchdog-vllm.sh` understands both metric namespaces (`vllm:*` and
-`llamacpp:*`). The UI is runtime-aware too: `parse_run_sh()` returns `runtime`
+`watchdog-vllm.sh` understands all three engines' metrics (`vllm:*`,
+`llamacpp:*`, Basalt's JSON). llama-server's prompt counter only moves when a
+read finishes, so `llamacpp:n_decode_total` (one per batch) is part of the
+progress sum — without it a 430K-token read (~8–11 min) looked like a livelock
+and got restarted mid-request. The UI is runtime-aware too: `parse_run_sh()` returns `runtime`
 per key, `fold_flags(..., short=True)` handles single-dash flags, and `-c` is
 surfaced as `--max-model-len` so the chat context meter reads one key.
 
@@ -249,7 +285,9 @@ one leaves the repo inconsistent.
 Add a new `<key>)` branch. Set `SNAPSHOT_REPO` to the HuggingFace repo and
 `MODEL_ARGS` to the launch flags. (A GGUF model that vLLM cannot load also sets
 `RUNTIME="llamacpp"` plus `GGUF_FILE` / `MMPROJ_FILE` — see `bonsai2`, and note
-its `MODEL_ARGS` are llama-server flags, not vLLM ones.) Write a comment block above it explaining:
+its `MODEL_ARGS` are llama-server flags, not vLLM ones. A Basalt pack sets
+`RUNTIME="basalt"` plus `BASALT_FILE`, and `BASALT_RECIPE` when it is built
+locally — see `inkling2-mini` / `qwen38-uncensored-basalt`; Basalt flags.) Write a comment block above it explaining:
 weights size, architecture, why each non-obvious flag is set, and the verified
 `ctx` ceiling (with what OOMs above it).
 
@@ -345,6 +383,10 @@ Update them alongside the five above, or fix the drift when you touch them:
   rewritten in flight before capture). Check with `git grep` before committing.
 - Keep comments in `run.sh` dense and specific — they encode hard-won OOM
   boundaries; do not trim them to "clean up."
+- A vLLM entry that a newer `:latest` breaks is pinned in its case block with
+  `VLLM_IMAGE=vllm/vllm-openai:vX.Y.Z` plus a comment saying why (0.34.0 left
+  eight entries short of KV at their verified ctx; they run on 0.32.0). Re-test
+  pinned entries on each new release and drop the pin when it fits again.
 - The container tracks `vllm/vllm-openai:latest`. Flags can break across vLLM
   releases (the `unsloth` NVFP4-dynamic entries need ≥0.24; a quantized
   `lm_head` broke the old Gemma 4 text model on ≥0.24). Note the verified vLLM

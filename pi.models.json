@@ -50,6 +50,26 @@
           }
         },
         {
+          "id": "qwen38-uncensored-basalt",
+          "name": "Qwen3.8 27B abliterated RVN NVFP4 (Basalt) — 176K x 2 slots, uncensored, ~325 t/s, vision + tools",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 180224,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "thinkingFormat": "qwen-chat-template"
+          }
+        },
+        {
           "id": "qwen38-fable",
           "name": "Qwen3.8 27B DavidAU TURBO Fable Cold Fusion Q4_K_M+MTP (llama.cpp fork) — 512K (YaRN), uncensored coder, short thinking, ~109 t/s, vision + tools",
           "reasoning": true,
@@ -67,6 +87,23 @@
           },
           "compat": {
             "thinkingFormat": "qwen-chat-template"
+          }
+        },
+        {
+          "id": "inkling2-mini",
+          "name": "Inkling 2 Mini NVFP4 MoE 3.4B-active (Basalt) — 262K x 2 slots, ~300 t/s, vision + tools",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
           }
         },
         {

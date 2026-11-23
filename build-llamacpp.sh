@@ -18,14 +18,16 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
 FORK_URL="${FORK_URL:-https://github.com/PrismML-Eng/llama.cpp}"
-# Pinned to the commit bonsai2 was verified on (branch `prism`, c96baf4 of
-# 2026-10-25, re-verified 2026-10-29: speed, 258K needle, vision, tool calls —
-# see run.sh; previous pin 1a07bfa of 2026-09-17).
+# Pinned to the commit the llama.cpp entries were verified on (branch `prism`,
+# d12ca13 of 2026-11-21, verified 2026-11-23: every entry boots + answers;
+# needles bonsai2 257,699 / qwen38-fable 512,219 / qwen38-uncensored ~430K;
+# speed in bench-speed-results / README). Previous pins: c96baf4 (2026-10-25),
+# 1a07bfa (2026-09-17).
 # The branch tip moves, so building it would hand a fresh clone an engine
 # nobody here has tested. To move the pin: build with FORK_REF=prism, re-run
 # the bonsai2 checks, then update this SHA. Do NOT build prism-v6 (stale
 # mid-migration) or prism-v5 (frozen, legacy format only).
-FORK_REF="${FORK_REF:-c96baf4abe24d11a50f326e40b6223b687449d63}"
+FORK_REF="${FORK_REF:-d12ca13bb9f2136c8e03bfceccf20b06d115fc52}"
 WORK_DIR="${WORK_DIR:-$SCRIPT_DIR/.build/llamacpp}"
 
 # CUDA arch: compile for THIS host's GPU only — building every architecture

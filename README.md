@@ -51,7 +51,7 @@ Every model in the lineup has been booted and completion-tested on a real
   optional, a Docker-based fallback is built in.
 - Disk: ~45 GB free to start — ~25 GB where weights go (`cache/`) and ~20 GB
   for Docker images (its data root, often the same disk); ~20 GB per
-  additional model, ~315 GB for the whole lineup.
+  additional model, ~400 GB for the whole lineup.
 
 No local Python/PyTorch/CUDA install needed — vLLM runs entirely inside the
 `vllm/vllm-openai:latest` container.
@@ -86,7 +86,7 @@ healthcheck, and prints where everything is:
   model       : bonsai2
 ```
 
-On a fresh host the model is [`bonsai2`](#two-runtimes) — the smallest
+On a fresh host the model is [`bonsai2`](#three-runtimes) — the smallest
 download in the lineup and the fastest decode. Pick another with
 `make MODEL=<key>` (`make list` shows them all). Re-running `make` is cheap and
 safe: it leaves running pieces alone and only does what's actually missing —
@@ -332,17 +332,21 @@ UI's own state (token, overrides) lives in `ui/data/` (gitignored).
 
 ## Model lineup
 
-Fifteen models, each filling a specific role. `make list` prints the keys,
+Nineteen models, each filling a specific role. `make list` prints the keys,
 `make run` with no `MODEL` gives an interactive picker, and `./run.sh --help`
 dumps the full per-model rationale (the VRAM math and OOM boundaries).
 
-All but three run on the vLLM image. `bonsai2`, `qwen38-uncensored` and
-`qwen38-fable` are the exceptions — they run on a second runtime (see [Two runtimes](#two-runtimes) below).
+Most run on the vLLM image. `bonsai2`, `qwen38-uncensored` and `qwen38-fable`
+run on a llama.cpp fork, and `qwen38-uncensored-basalt` and `inkling2-mini` on
+Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
+key is in [Speed](#speed-measured-on-one-rtx-5090).
 
 | key                | params        | quant      | ctx (5090) | vision | role |
 |--------------------|---------------|------------|------------|--------|------|
 | `bonsai2`          | 27B dense+vis | ternary PQ2_0 | 262K    | ✓      | ⭐ **Fastest**: ~157 t/s decode, 6.8 GB weights — runs on the llama.cpp fork, **not vLLM** |
 | `qwen38-uncensored`| 27B dense+vis | Q5_K_M+MTP | **432K**   | ✓      | Abliterated Qwen3.8 ([RVN](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF): 0–1/100 refusals, KL 0.0085), ~100 t/s, 4 parallel slots sharing the context, YaRN ×4 + q4_0 KV — llama.cpp fork |
+| `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 2× 176K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~3× the decode, ~5× the prefill, 2 parallel slots; pack built locally on first run |
+| `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 2× 262K (1M single) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~300 t/s, 1M context verified in one slot |
 | `qwen38-fable`     | 27B dense+vis | Q4_K_M+MTP | **512K**   | ✓      | [DavidAU TURBO Fable Cold Fusion](https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF) fine-tune: uncensored (11/100 refusals), 1/2–1/10 the thinking tokens, ~109 t/s — llama.cpp fork |
 | `qwen38-27b`       | 27B dense     | NVFP4-dyn  | 262K       | —      | ⭐ Qwen3.8 **quality** flavor: dynamic quant, mm off (needs vLLM ≥0.28) |
 | `qwen38-fast`      | 27B dense     | NVFP4+MTP  | 262K       | —      | Qwen3.8 **speed** flavor: MTP spec decode ~44.7 t/s (1.6×), mm off (≥0.28) |
@@ -362,15 +366,73 @@ All but three run on the vLLM image. `bonsai2`, `qwen38-uncensored` and
 `ctx` = verified boot + completion ceiling on a single 32 GB card with fp8 KV
 (the llama.cpp entries: q8_0/f16 KV for `bonsai2`, q4_0 for `qwen38-uncensored` and
 `qwen38-fable`, which needle-tested recall at 481K and 512K tokens).
-The container tracks `vllm/vllm-openai:latest` (currently **0.32.0**: every key passed `test-all-models.sh` on it; the ctx ceilings were measured on 0.28.0). Most
+The container tracks `vllm/vllm-openai:latest` (currently **0.34.0**). 0.34 reserves
+more GPU memory for itself than 0.32 did, which leaves the dense 27B entries,
+`qwen3-coder` and the two vision entries 0.1–1.5 GiB short of KV cache at their
+verified context, so those eight are **pinned to 0.32.0** in `run.sh`
+(`VLLM_IMAGE=`, pulled automatically); the MoE entries run on 0.34. Most
 values were first confirmed on 0.22.1; the two `unsloth` NVFP4-dynamic entries
 require vLLM ≥ 0.24. The old LilaRest text-only Gemma 4 was **removed** — its
 quantized `lm_head` breaks on vLLM ≥ 0.24; `gemma4-vision` (unquantized head)
 replaces it and is verified on 0.25.1.
 
-### Two runtimes
+### Speed (measured on one RTX 5090)
 
-Every model above runs on `vllm/vllm-openai:latest` except `bonsai2`, which
+`make bench-speed` (`./bench-speed.sh [key ...]`) boots each key, measures it and
+stops it; rows land in `bench-speed-results.txt`. Measured 2026-11-23, each key
+on its own engine (vLLM 0.34 or its 0.32 pin, the llama.cpp fork, Basalt), every
+key with its shipped flags — drafting/MTP on where it ships, one slot where it
+ships with one:
+
+- **decode** — tokens/s of one streamed ~1K-token prose answer (thinking off
+  where the template allows), timed from the first token
+- **ttft** — seconds to that answer's first token (short prompt)
+- **prefill** — prompt tokens/s reading a fresh ~16K-token prompt
+- **4 at once** — total tokens/s with four such answers in flight (what several
+  agents sharing the server get together; a one-slot model serves them in turn,
+  so this equals its decode)
+
+| key | engine | decode t/s | ttft s | prefill t/s (16K) | 4 at once t/s |
+|---|---|---:|---:|---:|---:|
+| `inkling2-mini` | Basalt | **307** | 0.05 | 14,112 | 305 |
+| `gpt-oss` | vLLM 0.34 | **304** | 0.02 | 23,443 | **901** |
+| `qwen3-coder` | vLLM 0.32 | 260 | 0.01 | 15,041 | 735 |
+| `gemma4` | vLLM 0.34 | 222 | 0.02 | 20,622 | 221 |
+| `qwen38-uncensored-basalt` | Basalt | 205 | 0.04 | 15,047 | 349 |
+| `bonsai2` | llama.cpp | 155 | 0.15 | 3,855 | 355 |
+| `qwen38-fable` | llama.cpp | 97 | 0.16 | 3,214 | 91 |
+| `qwen38-uncensored` | llama.cpp | 92 | 0.17 | 3,128 | 333 |
+| `gemma4-vision` | vLLM 0.32 | 67 | 0.02 | 9,228 | 258 |
+| `qwen38-fast` | vLLM 0.32 | 56 | 0.10 | 9,545 | 56 |
+| `cascade2` | vLLM 0.34 | 51 | 0.05 | 44,112 | 50 |
+| `qwen36-27b-awq` | vLLM 0.32 | 42 | 0.07 | 3,584 | 42 |
+| `qwen36` | vLLM 0.34 | 40 | 0.07 | 31,230 | 40 |
+| `qwen36-fast` | vLLM 0.34 | 38 | 0.08 | 34,945 | 38 |
+| `nemotron3` | vLLM 0.34 | 37 | 0.09 | 41,874 | 36 |
+| `qwen38-27b` | vLLM 0.32 | 30 | 0.09 | 7,856 | 30 |
+| `qwen36-27b-unsloth` | vLLM 0.32 | 30 | 0.08 | 7,876 | 30 |
+| `qwen38-vision` | vLLM 0.32 | 26 | 0.09 | 7,866 | 26 |
+| `qwen36-27b-nvfp4` | vLLM 0.32 | 23 | 0.10 | 10,274 | 23 |
+
+Reading it: Basalt and the light MoEs (`gpt-oss`, `qwen3-coder`, `gemma4`) are
+in a different class from the rest. The hybrid MoEs (`qwen36`, `qwen36-fast`,
+`cascade2`, `nemotron3`) read prompts fastest of all but decode at ~40–50 t/s
+because their recurrent layers need `--enforce-eager` (no CUDA graphs). The
+dense NVFP4/AWQ 27Bs on vLLM are context-first configs at 23–56 t/s; the same
+27B on llama.cpp with MTP is ~2–3× faster in decode, and on Basalt ~5–7×.
+Drafting speeds depend on the text: structured or repetitive output drafts far
+better than prose (Basalt's own numbers for Inkling: 613 t/s structured).
+
+### Three runtimes
+
+`run.sh` carries a `RUNTIME` per model: `vllm` (most), `llamacpp` (a llama.cpp
+fork) or `basalt`. Everything around the engine stays the same — container
+name and port, the `vllm.model-key` label, the bearer token, `/health` and
+`/metrics` for the healthcheck and watchdog, the UI and its proxy.
+
+#### llama.cpp fork
+
+Every vLLM-incompatible GGUF runs here. `bonsai2` is the reason it exists: it
 **cannot** run on vLLM at any version — and that is a property of the weights,
 not a missing feature:
 
@@ -428,8 +490,41 @@ and a needle test recalled two codes planted at 25%/75% depth of a 249,736-token
 prompt. Tool calling (`--jinja`), vision, and the Qwen thinking toggle
 (`chat_template_kwargs.enable_thinking`) are all verified working.
 
+#### Basalt
+
+[Basalt](https://github.com/jesdga95/basalt) (MIT) is a Blackwell-only engine
+for `.basalt` packs: one file holding the weights, vision encoder, tokenizer,
+chat template and a speculative drafter. On this card it is the fastest engine
+in the repo by a wide margin — the same RVN weights run ~3× faster in decode and
+~5× faster in prefill than on llama.cpp — and it can spill a MoE's least-used
+experts to RAM, which is how `inkling2-mini` reaches a verified 1M context.
+
+```bash
+make build-basalt          # image from upstream's Dockerfile, pinned release (run.sh also does this on a miss)
+```
+
+- **Packs** come from Hugging Face like any weights (`inkling2-mini`), or are
+  built locally when nobody publishes one: `qwen38-uncensored-basalt` converts
+  Dirys' NVFP4 checkpoint of RVN with Basalt's own converter on first launch
+  (`./build-basalt-pack.sh qwen38-rvn`, about a minute of CPU). That checkpoint
+  lost Qwen3.8's MTP layer on its way through GGUF, so the recipe grafts the
+  stock one back in (range-read from the official release — RVN never touched
+  it) and adds z-lab's DFlash 2 drafter.
+- **One model name.** Basalt answers only to its key and returns 404 for
+  anything else, so `default`/`gpt-4`-style aliases don't apply on its direct
+  port. The UI proxy (and the Chat tab) rewrite the request's `model` for you,
+  so clients going through the UI can send anything.
+- **Slots** (`--parallel N`) split `--max-context` and allocate every slot's
+  cache upfront. On Inkling's MoE the GPU is time-shared (≈300 t/s total
+  whatever the slot count); on the dense 27B the slots batch (1/2/4 requests ≈
+  185/301/339 t/s total).
+- Override-panel flags are mapped too: `--max-model-len` → `--max-context`,
+  `--max-num-seqs` → `--parallel`.
+
 ### Picking one at a glance
 
+- **Fastest overall, agentic, vision, up to 1M context** → `inkling2-mini` (Basalt, ~300 t/s)
+- **Uncensored and fast, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~325 t/s, 2 × 176K)
 - **Fastest decode, with vision** → `bonsai2` (~157 t/s ternary 27B on llama.cpp; prefill is the trade)
 - **Uncensored, several agents at once** → `qwen38-uncensored` (abliterated Qwen3.8, 432K via YaRN shared by 4 parallel slots, ~100 t/s alone with MTP; vision + tools)
 - **Uncensored coder that thinks briefly, 512K** → `qwen38-fable` (DavidAU fine-tune, ~109 t/s with MTP; vision + tools)
@@ -530,7 +625,7 @@ make run MODEL=qwen3-coder ARGS="--max-num-seqs 64"
 `make run` starts the model alone; `make up` (the default) is the one that also
 brings up the UI and waits for health. A `RUNTIME=llamacpp` model takes
 llama-server flags instead, and `run.sh` translates the vLLM spellings above —
-see [Two runtimes](#two-runtimes).
+see [Three runtimes](#three-runtimes).
 
 Arg precedence is last-wins: shared defaults → per-model flags → your CLI args.
 

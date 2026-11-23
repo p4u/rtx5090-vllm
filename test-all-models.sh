@@ -10,6 +10,8 @@
 #   ENDPOINT   base URL of the server  (default: http://localhost:8080/v1)
 #   TIMEOUT    seconds to wait for ready (default: 180)
 #   MAX_TOKENS tokens to generate in the test completion (default: 2000)
+#   COMPLETION_TIMEOUT seconds the completion may take (default: 180 — a slow
+#              dense model thinking 2000 tokens needs more than a minute)
 
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -27,7 +29,9 @@ PROMPT="Reply with exactly one sentence confirming you are working."
 ALL_MODELS=(
   bonsai2
   qwen38-uncensored
+  qwen38-uncensored-basalt
   qwen38-fable
+  inkling2-mini
   qwen38-27b
   qwen38-fast
   qwen38-vision
@@ -63,15 +67,22 @@ wait_ready() {
 
 run_completion() {
   local resp
-  resp=$(curl -sS --max-time 60 "$ENDPOINT/chat/completions" \
+  resp=$(curl -sS --max-time "${COMPLETION_TIMEOUT:-180}" "$ENDPOINT/chat/completions" \
     -H "Content-Type: application/json" \
     -d "$(jq -n \
           --arg p "$PROMPT" \
           --argjson mt "$MAX_TOKENS" \
-          '{model:"default", max_tokens:$mt, temperature:0.1,
+          --arg m "$1" \
+          '{model:$m, max_tokens:$mt, temperature:0.1,
             messages:[{role:"user",content:$p}]}')")
   local content
   content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+  # A thinking model can spend all MAX_TOKENS reasoning (finish=length, no
+  # content): it still generated coherently, so accept the reasoning text.
+  if [[ -z "$content" ]]; then
+    content=$(printf '%s' "$resp" | jq -r '.choices[0].message | (.reasoning_content // .reasoning // empty)' 2>/dev/null || true)
+    [[ -n "$content" ]] && content="(thinking only) $content"
+  fi
   if [[ -z "$content" ]]; then
     local err
     err=$(printf '%s' "$resp" | jq -r '.error.message // empty' 2>/dev/null || true)
@@ -134,7 +145,9 @@ for model in "${MODELS[@]}"; do
 
   echo "  running completion..."
   output=""
-  if output=$(run_completion); then
+  # The key, not "default": every key is a served alias on vLLM/llama.cpp, and
+  # Basalt answers to nothing else.
+  if output=$(run_completion "$model"); then
     echo "  PASS: $output"
     RESULTS[$model]="PASS"
     OUTPUTS[$model]="$output"

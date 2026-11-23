@@ -92,7 +92,7 @@ else
   # own Env, like the UI proxy does, so token renewal can't desync it.
   api_key=$(docker inspect "$NAME" --format \
     '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
-    | sed -n 's/^\(VLLM_API_KEY\|LLAMA_API_KEY\)=//p' | head -n1)
+    | sed -n 's/^\(VLLM_API_KEY\|LLAMA_API_KEY\|BASALT_API_KEY\)=//p' | head -n1)
   # The header goes in on stdin (`-H @-`), never argv: run.sh passes this key to
   # the container as env precisely to keep it out of `ps`, and a curl command
   # line is world-readable there for as long as the scrape runs.
@@ -110,8 +110,32 @@ else
   # the same three counters.
   running=$(printf '%s' "$metrics" | awk \
     '/^vllm:num_requests_running|^llamacpp:requests_processing/{s+=$2} END{printf "%d", s}')
+  # llamacpp:n_decode_total is in the sum because llama-server's prompt counter
+  # only moves when a prompt read FINISHES: a 430K-token read takes ~11 min,
+  # and without a counter that climbs during it (one decode call per batch,
+  # ~1/s) the watchdog restarted a healthy server mid-read (seen 2026-11-23).
   tokens=$(printf '%s' "$metrics" | awk \
-    '/^vllm:prompt_tokens_total|^vllm:generation_tokens_total|^llamacpp:prompt_tokens_total|^llamacpp:tokens_predicted_total/{s+=$2} END{printf "%d", s}')
+    '/^vllm:prompt_tokens_total|^vllm:generation_tokens_total|^llamacpp:prompt_tokens_total|^llamacpp:tokens_predicted_total|^llamacpp:n_decode_total/{s+=$2} END{printf "%d", s}')
+  # Basalt (RUNTIME=basalt) answers /metrics with JSON, not Prometheus text.
+  # Its totals only move when a request ends and a prompt read exposes no
+  # progress counter, so "reading" counts as progress (a 1M-token read takes
+  # ~11 min, past STALL_AFTER_S); a stall is caught while generating, where
+  # live.generated must keep climbing.
+  if [[ "$metrics" == "{"* ]]; then
+    read -r running tokens < <(printf '%s' "$metrics" | python3 -c '
+import json, sys, time
+try:
+    m = json.load(sys.stdin)
+except ValueError:
+    print(0, 0); sys.exit()
+live, tot = m.get("live") or {}, m.get("totals") or {}
+state = live.get("state")
+busy = state in ("reading", "generating")
+n = int(tot.get("prompt") or 0) + int(tot.get("written") or 0) + int(live.get("generated") or 0)
+if state == "reading":
+    n += int(time.time())          # always "advancing" while a prompt is read
+print(1 if busy else 0, n)' 2>/dev/null || echo "0 0")
+  fi
   if [[ -z "$metrics" || "$running" -eq 0 ]]; then
     rm -f "$STALL_FILE"
     echo "$(ts) [watchdog] '$NAME' health=$health running=${running:-?} — ok"

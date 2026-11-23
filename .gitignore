@@ -5,6 +5,7 @@ cache/
 logs/
 *.log
 bench-ctx-results.txt
+bench-speed-results.txt
 
 # Local config / secrets (HF_TOKEN, bind settings) — never commit; see .env.example
 .env
@@ -16,7 +17,7 @@ ui/data/
 .DS_Store
 *.swp
 
-# llama.cpp fork checkout, cloned by build-llamacpp.sh — a build input, not source
+# llama.cpp fork + Basalt checkouts (build-llamacpp.sh, build-basalt.sh) — build inputs, not source
 .build/
 
 # Python bytecode (UI app runs from the mounted repo)

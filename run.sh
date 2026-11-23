@@ -44,12 +44,16 @@
 # the only engine that can execute its ternary tensors — see its case block.
 # qwen38-uncensored and qwen38-fable ride the same fork image (plain GGUF +
 # embedded MTP head: llama.cpp's draft-mtp beats every vLLM build on this card).
+# inkling2-mini runs on a third engine, Basalt (RUNTIME=basalt, ./build-basalt.sh):
+# its .basalt pack format is readable by nothing else.
 #
 #   model              params         quant         ctx     tool-parser   notes
 #   ─────────────────  ─────────────  ────────────  ──────  ────────────  ─────────────────
 #   bonsai2            27B dense+vis  ternary PQ2_0 262K    jinja         ⭐ FASTEST: ~157 t/s, 6.8 GB weights [llama.cpp fork, NOT vLLM]
 #   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    432K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, 4 slots, YaRN x4 + q4_0 KV [llama.cpp fork]
 #   qwen38-fable       27B dense+vis  Q4_K_M+MTP    512K    jinja         DavidAU TURBO Fable fine-tune, uncensored, short thinking, ~109 t/s [llama.cpp fork]
+#   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 2x176K engine     ⭐ RVN uncensored on Basalt, ~325 t/s, 6.7K t/s prefill [Basalt]
+#   inkling2-mini      MoE 3.4B act   NVFP4 experts 2x262K  engine        ⭐ Inkling 2 Mini, ~300 t/s, vision, 1M single-slot verified [Basalt]
 #   qwen38-27b         27B dense      NVFP4-dyn     262K    qwen3_xml     ⭐ Qwen3.8 QUALITY flavor (mm off) [needs vLLM>=0.28]
 #   qwen38-fast        27B dense      NVFP4+MTP     262K    qwen3_xml     Qwen3.8 SPEED flavor, ~44.7 t/s spec decode (mm off) [>=0.28]
 #   qwen38-vision      27B dense+vis  NVFP4         131K    qwen3_xml     Qwen3.8 VISION flavor, image input [>=0.28]
@@ -68,7 +72,9 @@
 #   ctx = verified boot+completion ceiling on a single 32 GB 5090.
 #
 # ─── Picking one at a glance ────────────────────────────────────────────────
+#   Fastest decode + vision + agentic?      → inkling2-mini  (~300 t/s MoE, Basalt; 1M context possible)
 #   Fastest decode, and vision too?         → bonsai2        (~157 t/s ternary 27B, llama.cpp)
+#   Uncensored, fast, several agents?       → qwen38-uncensored-basalt (same weights, 3x faster, Basalt)
 #   Uncensored, multi-agent, 432K?          → qwen38-uncensored (abliterated Qwen3.8, 4 slots, MTP, llama.cpp)
 #   Uncensored coder, short thinking, 512K? → qwen38-fable   (DavidAU fine-tune, MTP, llama.cpp)
 #   Best overall quality (newest Qwen)?     → qwen38-27b     (Qwen3.8 dense, dynamic NVFP4)
@@ -140,6 +146,10 @@ IMAGE="vllm/vllm-openai:latest"
 # try it on the stock engine" path. No image is published — ./build-llamacpp.sh
 # builds it, and run.sh auto-builds on a miss, like download-model.sh for weights.
 LLAMACPP_IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
+# Third runtime (RUNTIME=basalt): Basalt, a Blackwell-only engine for .basalt
+# packs (one file: weights, vision, tokenizer, template, drafter). Built from
+# its pinned release by ./build-basalt.sh; auto-built on a miss like the above.
+BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.5.5}"
 CONTAINER_NAME="vllm"
 HOST_PORT="${HOST_PORT:-8080}"
 CONTAINER_PORT=8000
@@ -192,7 +202,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  bonsai2 qwen38-uncensored qwen38-fable qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
+  bonsai2 qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -225,6 +235,8 @@ usage() {
 MODELS=(
   "bonsai2|27B dense ternary PQ2_0 (prism-ml), 262K, vision — ⭐ FASTEST 27B: ~157 t/s, 6.8 GB weights [llama.cpp fork, not vLLM]"
   "qwen38-fable|27B dense Q4_K_M+MTP DavidAU TURBO Fable Cold Fusion (heretic fine-tune), 512K, vision — uncensored coder, short thinking, ~109 t/s [llama.cpp fork]"
+  "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 2 x 176K, vision (CPU) — uncensored Qwen3.8, ~325 t/s [Basalt]"
+  "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 2 x 262K, vision — ~300 t/s, DSpark drafting [Basalt]"
   "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 432K, 4 parallel slots, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
   "qwen38-27b|27B dense NVFP4-dynamic (unsloth), 262K — ⭐ NEWEST: Qwen3.8 QUALITY flavor, mm off (needs vLLM>=0.28)"
   "qwen38-fast|27B dense NVFP4+MTP (sakamakismile), 262K — Qwen3.8 SPEED flavor: MTP spec decode, mm off (needs vLLM>=0.28)"
@@ -312,6 +324,9 @@ select_model() {
       )
       ;;
     qwen3-coder)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.09 GiB (10.03 of 10.12 at 221184) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit (~18 GB weights).
       # 30B / 3B active MoE, 262K native ctx. AWQ INT4 (group_size=32, better
       # quality than typical 128). Tool parser qwen3_coder (canonical for this
@@ -329,6 +344,9 @@ select_model() {
       )
       ;;
     qwen36-27b-nvfp4)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.34 GiB (7.81 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # sakamakismile/Qwen3.6-27B-NVFP4 (~19.7 GB weights). NVFP4 via NVIDIA
       # Model Optimizer with Blackwell sm_120 GEMM kernels, vision tower in BF16.
       # Tool parser: qwen3_xml works better than qwen3_coder for the 27B dense
@@ -351,6 +369,9 @@ select_model() {
       )
       ;;
     qwen36-27b-awq)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.39 GiB (7.76 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # cyankiwi/Qwen3.6-27B-AWQ-INT4 (~20.4 GB). Same Qwen3.6-27B base as the
       # NVFP4 variant but calibrated AWQ-INT4 (group_size=32). Essentially the
       # same quality as NVFP4 but ~2x faster decode → PREFERRED 27B option.
@@ -546,7 +567,82 @@ select_model() {
         --top-k 20
       )
       ;;
+    qwen38-uncensored-basalt)
+      # The qwen38-uncensored weights (0bserverx's RVN abliteration of
+      # Qwen3.8-27B) on Basalt instead of llama.cpp: 3x the decode, ~5x the
+      # prefill. No published pack, so run.sh builds one on a miss
+      # (build-basalt-pack.sh qwen38-rvn, ~1 min of CPU): Dirys' GPTQ-calibrated
+      # compressed-tensors NVFP4A16 of RVN + the stock release's MTP layer
+      # (grafted — RVN never touched it) + z-lab's DFlash 2 block drafter.
+      # 19.7 GiB pack: 16.0 GiB on the card, the 2.4 GiB embedding in RAM.
+      #
+      # 2 slots x 180,224 (--max-context 360448 --parallel 2, --kv int8),
+      # VERIFIED 2026-11-23: 30.3 GB; two concurrent needles at 173,876 and
+      # 173,255 tokens both recalled, each prompt read at ~6,700 t/s (26 s;
+      # llama.cpp needs ~100 s for that). 2 x 196,608 is 305 MiB short; one
+      # slot at 262,144 int8 = 26.3 GB. Unlike Inkling's MoE the dense slots
+      # really batch: 1 / 2 / 4 at once = ~185 / 301 / 339 t/s total.
+      # --vision cpu: the in-engine encoder needs 924 MiB of free VRAM, which
+      # 2 x 176K does not leave (HTTP 400); on the CPU a 1024x768 picture costs
+      # 3.8 s, and the context stays whole. With fewer/shorter slots,
+      # --vision dynamic works (verified at 1 x 262144).
+      # SPEED: ~320-330 t/s decode short prompts (DFlash 2 drafting, 16 tokens
+      # a pass). Tool calls, thinking toggle and the abliteration verified
+      # (answers what stock Qwen refuses). Basalt answers ONLY to the key.
+      RUNTIME="basalt"
+      BASALT_RECIPE="qwen38-rvn"
+      SNAPSHOT_REPO="Dirys/Qwen3.8-27B-Heretic-RVN-NVFP4A16"
+      BASALT_FILE="Qwen3.8-27B-RVN-NVFP4.basalt"
+      MODEL_ARGS=(
+        --max-context 360448
+        --parallel 2
+        --kv int8
+        --vision cpu
+      )
+      ;;
+    inkling2-mini)
+      # jesdga/Inkling-2-Mini-Basalt: Thinking Machines' Inkling 2 Mini
+      # (Apache-2.0) as one .basalt pack (19.7 GB: weights, vision encoder,
+      # tokenizer/template, DSpark drafter). RUNTIME=basalt — the pack format is
+      # Basalt's own; vLLM and llama.cpp cannot read it. MoE, 3.4B active: 24
+      # layers with a looped core (48 layer visits/token), 128 experts top-8.
+      # The routed experts are the release's NVFP4 bit for bit (publisher: KLD
+      # 0.003, 97.8% top-1 vs the release). Native context 1,048,576.
+      #
+      # 2 slots x 262,144 (--max-context 524288 --parallel 2), VERIFIED
+      # 2026-11-22: 25.1 GB idle, 13.2 GiB of experts on the card, 3.9 GiB in
+      # RAM (copied back while the caches leave room: hit=100% under load).
+      # Needle recalled at 257,342 tokens, read in 46 s (5,751 t/s). Two slots
+      # because Basalt time-shares the GPU — total throughput stays ~300 t/s
+      # with 1, 2 or 4 requests — so slots buy "no one waits behind a long
+      # answer", not speed; 4 x 196K fits only with 13.4 GiB of experts on the
+      # CPU (4 at once: 183 t/s total, 45-54 each) and 4 x 262K does not fit
+      # (2.8 GB short with every expert in RAM: per-slot KV is allocated
+      # upfront). Single slot at the full 1M also VERIFIED (override
+      # --max-context 1048576 --parallel 1): 12.1 GiB of experts start in RAM,
+      # 28.7 GB, needle at 1,016,842 tokens in 642 s (1,622 t/s), decode ~21 t/s
+      # at that depth, 285 t/s on a short chat.
+      # SPEED: ~290-300 t/s decode short prompts (DSpark drafting on, up to 7
+      # tokens a pass), ~150 each with 2 running. Vision (--vision dynamic,
+      # encoded in the engine) and tool calls verified; reasoning effort via the
+      # template. --kv fp8 halves the KV cache (16 KiB/position).
+      # Basalt answers ONLY to --alias (the key): the UI proxy rewrites other
+      # model names via the vllm.served-model label; a direct-port client must
+      # send "inkling2-mini".
+      RUNTIME="basalt"
+      SNAPSHOT_REPO="jesdga/Inkling-2-Mini-Basalt"
+      BASALT_FILE="Inkling-2-Mini-NVFP4-DQ8.basalt"
+      MODEL_ARGS=(
+        --max-context 524288
+        --parallel 2
+        --kv fp8
+        --vision dynamic
+      )
+      ;;
     qwen38-27b)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.58 GiB (7.57 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # unsloth/Qwen3.8-27B-NVFP4 (~22 GB). Unsloth Dynamic v3.0 NVFP4 of
       # Qwen3.8-27B — the direct successor of the Qwen3.6 27B dense VL line
       # (released 2026-08-13, Apache 2.0). Same Gated DeltaNet hybrid layout:
@@ -588,6 +684,10 @@ select_model() {
       EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     qwen38-fast)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves too
+      # little KV cache for 262144 (it crash-looped at KV planning) — the verified ctx
+      # would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # sakamakismile/Qwen3.8-27B-MTP-NVFP4 (~20 GB). SPEED flavor of the
       # Qwen3.8 trio (see qwen38-27b for quality, qwen38-vision for vision).
       # llm-compressor NVFP4 with the model's native MTP draft head kept in
@@ -633,6 +733,9 @@ select_model() {
       EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     qwen38-vision)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 1.46 GiB (2.69 of 4.15 at 131072) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # Inferact/Qwen3.8-27B-NVFP4 (~25 GB — BF16 vision tower + MTP tensors
       # make it the heaviest Qwen3.8 quant). VISION flavor: native image +
       # video understanding left ON. ModelOpt NVFP4 → --quantization modelopt.
@@ -661,6 +764,9 @@ select_model() {
       EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     qwen36-27b-unsloth)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.58 GiB (7.57 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # unsloth/Qwen3.6-27B-NVFP4 (~23.4 GB). Unsloth "dynamic" NVFP4 of the
       # Qwen3.6-27B dense VL model — mixed-precision (keeps sensitive layers
       # above 4-bit for quality), so ~3.7 GB heavier than the sakamakismile
@@ -791,6 +897,9 @@ select_model() {
       EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     gemma4-vision)
+      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
+      # cache short by 0.14 GiB (7.18 of 7.32 at 131072) — the verified ctx would not start (2026-11-23).
+      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
       # necroyancer/gemma-4-31B-it-NVFP4-turbo-vision (~20.4 GB). NVFP4 (modelopt)
       # of Gemma 4 31B dense WITH the vision tower (Gemma4ForConditionalGeneration).
       # WHY THIS EXISTS: the earlier LilaRest text-only NVFP4 build (removed)
@@ -983,6 +1092,9 @@ SPECULATOR_REPO=""   # optional EAGLE3/draft repo; downloaded to cache and resol
 RUNTIME="vllm"       # "llamacpp" for models vLLM cannot load (see LLAMACPP_IMAGE)
 GGUF_FILE=""         # llamacpp: weights file inside the snapshot dir
 MMPROJ_FILE=""       # llamacpp: optional vision projector next to it
+BASALT_FILE=""       # basalt: the .basalt pack inside the snapshot dir
+BASALT_RECIPE=""     # basalt: build BASALT_FILE locally (build-basalt-pack.sh) instead of downloading it
+VLLM_IMAGE=""        # vllm: pin this entry to a release (e.g. vllm/vllm-openai:v0.32.0) when :latest regresses it
 select_model "$target"
 
 # Always launch detached. Tolerate a leading `-d` for backward compat.
@@ -1004,6 +1116,21 @@ if [[ "$RUNTIME" == "llamacpp" ]]; then
     MMPROJ_CONTAINER="$(cache_path_in_container "$MMPROJ_HOST")"
   fi
   SNAPSHOT_HOST="$(dirname "$GGUF_HOST")"   # display only
+elif [[ "$RUNTIME" == "basalt" && -n "$BASALT_RECIPE" ]]; then
+  # A pack nobody publishes: converted here from pinned checkpoints, on a miss.
+  PACK_HOST="$SCRIPT_DIR/cache/basalt-packs/$BASALT_FILE"
+  if [[ ! -f "$PACK_HOST" ]]; then
+    echo ">>> $BASALT_FILE missing — building it from its recipe ($BASALT_RECIPE)" >&2
+    BASALT_IMAGE="$BASALT_IMAGE" "$SCRIPT_DIR/build-basalt-pack.sh" "$BASALT_RECIPE" >&2 || {
+      echo "run.sh: failed to build $BASALT_FILE" >&2; exit 1; }
+  fi
+  PACK_CONTAINER="$(cache_path_in_container "$PACK_HOST")"
+  SNAPSHOT_HOST="$(dirname "$PACK_HOST")"   # display only
+elif [[ "$RUNTIME" == "basalt" ]]; then
+  # One self-contained file per pack, fetched alone (the repo may carry others).
+  PACK_HOST="$(resolve_cached_file "$SNAPSHOT_REPO" "$BASALT_FILE")"
+  PACK_CONTAINER="$(cache_path_in_container "$PACK_HOST")"
+  SNAPSHOT_HOST="$(dirname "$PACK_HOST")"   # display only
 else
   SNAPSHOT_HOST="$(resolve_snapshot "$SNAPSHOT_REPO")"
 fi
@@ -1020,6 +1147,12 @@ if [[ "$RUNTIME" == "llamacpp" ]]; then
     echo ">>> $LLAMACPP_IMAGE missing — building it (one-off, ~20 min)" >&2
     "$SCRIPT_DIR/build-llamacpp.sh" || {
       echo "run.sh: failed to build $LLAMACPP_IMAGE" >&2; exit 1; }
+  fi
+elif [[ "$RUNTIME" == "basalt" ]]; then
+  if ! docker image inspect "$BASALT_IMAGE" >/dev/null 2>&1; then
+    echo ">>> $BASALT_IMAGE missing — building it (one-off)" >&2
+    BASALT_IMAGE="$BASALT_IMAGE" "$SCRIPT_DIR/build-basalt.sh" || {
+      echo "run.sh: failed to build $BASALT_IMAGE" >&2; exit 1; }
   fi
 fi
 
@@ -1084,6 +1217,11 @@ RUN_ARGS=(
 if [[ -n "${VLLM_API_KEY:-}" ]]; then
   if [[ "$RUNTIME" == "llamacpp" ]]; then
     RUN_ARGS+=(-e "LLAMA_API_KEY=$VLLM_API_KEY")
+  elif [[ "$RUNTIME" == "basalt" ]]; then
+    # Basalt takes the key only as --api-key or --api-key-file. The env copy is
+    # what the UI proxy and the watchdog read back (docker inspect, as for the
+    # others); the launch wrapper below writes it to a 0600 file for the server.
+    RUN_ARGS+=(-e "BASALT_API_KEY=$VLLM_API_KEY")
   else
     RUN_ARGS+=(-e "VLLM_API_KEY=$VLLM_API_KEY")
   fi
@@ -1100,7 +1238,11 @@ echo ">>> model       : $target"
 echo ">>> runtime     : $RUNTIME"
 echo ">>> snapshot    : $SNAPSHOT_HOST"
 echo ">>> endpoint    : http://${display_ip}:${HOST_PORT}/v1"
-echo ">>> served name : default (+ aliases)"
+if [[ "$RUNTIME" == "basalt" ]]; then
+  echo ">>> served name : $target (only — the UI proxy rewrites other names)"
+else
+  echo ">>> served name : default (+ aliases)"
+fi
 
 if [[ "$RUNTIME" == "llamacpp" ]]; then
   # llama-server's own infrastructure flags. --alias takes the SAME alias list
@@ -1131,12 +1273,56 @@ if [[ "$RUNTIME" == "llamacpp" ]]; then
     "${LLAMACPP_ARGS[@]}" \
     "${MODEL_ARGS[@]}" \
     "${USER_ARGS[@]}"
+elif [[ "$RUNTIME" == "basalt" ]]; then
+  # Basalt answers to ONE model name (its --alias) and 404s the rest, so the
+  # SERVED_ALIASES trick does not apply: it serves the run.sh key, and the
+  # vllm.served-model label tells the UI proxy to rewrite each request's
+  # "model" to it. --image-remote-only: requests reach it forwarded (UI proxy,
+  # docker bridge), so none may name local image files or private URLs.
+  BASALT_ARGS=(
+    "$PACK_CONTAINER"          # `basalt serve PACK` — the pack must come first
+    --alias "$target"
+    --host 0.0.0.0
+    --port "$CONTAINER_PORT"
+    --image-remote-only
+  )
+  RUN_ARGS+=(--label "vllm.served-model=$target")
+  # COMMON_ARGS is vLLM-only and deliberately NOT passed here; the UI override
+  # panel's vLLM spellings are mapped like translate_vllm_args does for
+  # llama-server (Basalt's argparse is last-wins too).
+  USER_ARGS=()
+  while (( $# )); do
+    case "$1" in
+      --max-model-len)          USER_ARGS+=(--max-context "$2"); shift 2 ;;
+      --max-model-len=*)        USER_ARGS+=(--max-context "${1#*=}"); shift ;;
+      --max-num-seqs)           USER_ARGS+=(--parallel "$2"); shift 2 ;;
+      --max-num-seqs=*)         USER_ARGS+=(--parallel "${1#*=}"); shift ;;
+      --gpu-memory-utilization) echo ">>> note: Basalt sizes memory itself; dropping $1 $2" >&2; shift 2 ;;
+      --gpu-memory-utilization=*) echo ">>> note: Basalt sizes memory itself; dropping $1" >&2; shift ;;
+      *)                        USER_ARGS+=("$1"); shift ;;
+    esac
+  done
+  echo ">>> cli args    : ${MODEL_ARGS[*]} ${USER_ARGS[*]}"
+  # The wrapper turns the env key into --api-key-file (a 0600 file inside the
+  # container) so the secret never appears in `ps`; HOME (/data in the image)
+  # holds the engine's per-model log folder and must exist.
+  docker run "${RUN_ARGS[@]}" --entrypoint /bin/sh "$BASALT_IMAGE" -c '
+      mkdir -p "$HOME"
+      if [ -n "$BASALT_API_KEY" ]; then
+        umask 077; printf "%s\n" "$BASALT_API_KEY" > /tmp/basalt-api-key
+        set -- "$@" --api-key-file /tmp/basalt-api-key
+      fi
+      exec basalt serve "$@"' basalt-serve \
+    "${BASALT_ARGS[@]}" \
+    "${MODEL_ARGS[@]}" \
+    "${USER_ARGS[@]}"
 else
   echo ">>> cli args    : ${MODEL_ARGS[*]} ${COMMON_ARGS[*]} $*"
   # Order matters: COMMON_ARGS first (shared defaults), MODEL_ARGS second
   # (per-model overrides), "$@" last (user overrides everything). vLLM's argparse
   # takes the last-wins value for repeated flags.
-  docker run "${RUN_ARGS[@]}" "$IMAGE" \
+  # A per-entry pin wins over :latest (pulled by docker run on first use).
+  docker run "${RUN_ARGS[@]}" "${VLLM_IMAGE:-$IMAGE}" \
     "$SNAPSHOT_CONTAINER" \
     "${COMMON_ARGS[@]}" \
     "${MODEL_ARGS[@]}" \

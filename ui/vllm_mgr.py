@@ -193,10 +193,33 @@ def container_api_key(info: dict) -> str | None:
     reads VLLM_API_KEY, llama-server reads LLAMA_API_KEY; run.sh sets whichever
     the runtime wants from the same secret. None = /v1 is unauthenticated."""
     for e in (info.get("Config", {}).get("Env") or []):
-        for var in ("VLLM_API_KEY=", "LLAMA_API_KEY="):
+        for var in ("VLLM_API_KEY=", "LLAMA_API_KEY=", "BASALT_API_KEY="):
             if e.startswith(var):
                 return e.split("=", 1)[1] or None
     return None
+
+
+def basalt_slot_context(flags: dict) -> str:
+    """What one request can use on Basalt: --parallel N splits --max-context
+    into N equal slots unless --slot-full-context gives each the whole of it."""
+    ctx = flags.get("--max-context")
+    try:
+        n = int(flags.get("--parallel") or 1)
+        if n > 1 and "--slot-full-context" not in flags:
+            return str(int(ctx) // n)
+    except (TypeError, ValueError):
+        pass
+    return ctx
+
+
+def container_served_model(info: dict | None) -> str | None:
+    """The one model name the live engine answers to, when it is strict about
+    it. vLLM and llama-server accept any `model` (SERVED_ALIASES); Basalt 404s
+    every name but its --alias, so run.sh stamps that name as the
+    vllm.served-model label and the proxy rewrites requests to it. None = the
+    engine takes whatever the client sends."""
+    labels = (info or {}).get("Config", {}).get("Labels") or {}
+    return labels.get("vllm.served-model") or None
 
 
 def container_upstream(info: dict) -> str | None:

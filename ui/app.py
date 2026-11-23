@@ -146,6 +146,23 @@ def _upstream_auth(info: dict | None) -> dict:
     return {"Authorization": f"Bearer {key}"} if key else {}
 
 
+def _pin_model(body: bytes, info: dict | None) -> bytes:
+    """Point a JSON request body at the name a strict engine answers to (Basalt
+    404s anything but its --alias; clients send "default", a run.sh key, …).
+    Untouched when the engine takes any name or the body is not a JSON object."""
+    served = vllm_mgr.container_served_model(info)
+    if not served or not body:
+        return body
+    try:
+        payload = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return body
+    if not isinstance(payload, dict) or payload.get("model") == served:
+        return body
+    payload["model"] = served
+    return json.dumps(payload).encode()
+
+
 async def _health_ok(base: str | None) -> bool:
     if not base:
         return False
@@ -301,6 +318,8 @@ def _effective_flags(info: dict, run_models: dict) -> dict:
     flags = vllm_mgr.fold_flags(cmd if is_llamacpp else cmd[1:], short=is_llamacpp)
     if is_llamacpp and "-c" in flags and "--max-model-len" not in flags:
         flags["--max-model-len"] = flags["-c"]
+    if runtime == "basalt" and "--max-context" in flags:
+        flags.setdefault("--max-model-len", vllm_mgr.basalt_slot_context(flags))
     # Alias lists are 30+ entries of noise in both spellings.
     return {k: v for k, v in flags.items() if k not in ("--served-model-name", "--alias")}
 
@@ -323,6 +342,8 @@ async def api_models(request: Request):
         defaults = {**base, **vllm_mgr.fold_flags(rm.get("model_args", []), short=is_llamacpp)}
         if is_llamacpp and "-c" in defaults:
             defaults.setdefault("--max-model-len", defaults["-c"])
+        if rm.get("runtime") == "basalt" and "--max-context" in defaults:
+            defaults.setdefault("--max-model-len", vllm_mgr.basalt_slot_context(defaults))
         pm = meta.get(key, {})
         models.append({
             "key": key,
@@ -708,6 +729,9 @@ async def _agent_loop(base: str, info: dict | None, payload: dict,
     events from OpenAI chunks by the "browsing" key (historic name — it
     carries all tool activity)."""
     payload["stream"] = True
+    served = vllm_mgr.container_served_model(info)
+    if served:
+        payload["model"] = served
     tools = []
     if use_browsing:
         if await browse.available():
@@ -915,7 +939,7 @@ async def api_chat(request: Request):
     upstream_req = client.build_request(
         "POST", f"{base}/v1/chat/completions",
         headers={"Content-Type": "application/json", **_upstream_auth(info)},
-        content=body)
+        content=_pin_model(body, info))
     try:
         upstream = await client.send(upstream_req, stream=True)
     except httpx.HTTPError:
@@ -947,10 +971,16 @@ async def proxy(path: str, request: Request):
     headers = {k: v for k, v in request.headers.items()
                if k.lower() not in HOP_BY_HOP and k.lower() != "authorization"}
     headers.update(_upstream_auth(info))
+    content = request.stream()
+    # A strict engine needs the body's "model" rewritten, so that one case reads
+    # the body whole; everything else still streams through untouched.
+    if request.method == "POST" and vllm_mgr.container_served_model(info):
+        content = _pin_model(await request.body(), info)
+        headers.pop("content-length", None)
     upstream_req = client.build_request(
         request.method, f"{base}/v1/{path}",
         headers=headers, params=request.query_params,
-        content=request.stream())
+        content=content)
     try:
         upstream = await client.send(upstream_req, stream=True)
     except httpx.HTTPError:
