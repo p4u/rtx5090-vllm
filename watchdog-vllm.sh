@@ -118,23 +118,22 @@ else
     '/^vllm:prompt_tokens_total|^vllm:generation_tokens_total|^llamacpp:prompt_tokens_total|^llamacpp:tokens_predicted_total|^llamacpp:n_decode_total/{s+=$2} END{printf "%d", s}')
   # Basalt (RUNTIME=basalt) answers /metrics with JSON, not Prometheus text.
   # Its totals only move when a request ends and a prompt read exposes no
-  # progress counter, so "reading" counts as progress (a 1M-token read takes
-  # ~11 min, past STALL_AFTER_S); a stall is caught while generating, where
-  # live.generated must keep climbing.
+  # progress counter (a 1M-token read takes ~11 min, past STALL_AFTER_S), so a
+  # read reports running=0 — the stall snapshot resets and no read is ever
+  # killed — and a stall is caught while generating, where live.generated must
+  # keep climbing. (Adding a clock term instead made progress jump negative when
+  # a read turned into generation; it restarted a healthy server, 2026-11-23.)
   if [[ "$metrics" == "{"* ]]; then
     read -r running tokens < <(printf '%s' "$metrics" | python3 -c '
-import json, sys, time
+import json, sys
 try:
     m = json.load(sys.stdin)
 except ValueError:
     print(0, 0); sys.exit()
 live, tot = m.get("live") or {}, m.get("totals") or {}
 state = live.get("state")
-busy = state in ("reading", "generating")
 n = int(tot.get("prompt") or 0) + int(tot.get("written") or 0) + int(live.get("generated") or 0)
-if state == "reading":
-    n += int(time.time())          # always "advancing" while a prompt is read
-print(1 if busy else 0, n)' 2>/dev/null || echo "0 0")
+print(1 if state == "generating" else 0, n)' 2>/dev/null || echo "0 0")
   fi
   if [[ -z "$metrics" || "$running" -eq 0 ]]; then
     rm -f "$STALL_FILE"

@@ -1,0 +1,639 @@
+{
+ "qwen38-uncensored-basalt": {
+  "base": {
+   "attempts": 34,
+   "passed": 34,
+   "pass_rate": 1.0,
+   "test_rate": 1.0,
+   "median_s": 44.45,
+   "mean_s": 46.29705882352941,
+   "suite_time_s": 787.05,
+   "median_tokens": 11893.0,
+   "both_runs_pass": null
+  },
+  "hard": {
+   "attempts": 12,
+   "passed": 11,
+   "pass_rate": 0.9166666666666666,
+   "test_rate": 0.9930555555555556,
+   "median_s": 99.75,
+   "mean_s": 79.25,
+   "suite_time_s": 475.5,
+   "median_tokens": 24835.0,
+   "both_runs_pass": null
+  },
+  "all": {
+   "attempts": 46,
+   "passed": 45,
+   "pass_rate": 0.9782608695652174,
+   "test_rate": 0.9975369458128078,
+   "median_s": 48.6,
+   "mean_s": 54.893478260869564,
+   "suite_time_s": 1262.55,
+   "median_tokens": 12488.0,
+   "both_runs_pass": null
+  },
+  "families": {
+   "A": 1.0,
+   "B": 1.0,
+   "C": 1.0,
+   "D": 1.0,
+   "E": 1.0,
+   "H": 0.9166666666666666
+  },
+  "family_median_s": {
+   "A": 45.150000000000006,
+   "B": 43.05,
+   "C": 78.9,
+   "D": 65.95,
+   "E": 22.9,
+   "H": 99.75
+  },
+  "failures": [
+   {
+    "task": "H1-expr_eval",
+    "run": 1,
+    "why": "ValueError: invalid number: '.'"
+   }
+  ]
+ },
+ "inkling2-mini": {
+  "base": {
+   "attempts": 34,
+   "passed": 32,
+   "pass_rate": 0.9411764705882353,
+   "test_rate": 0.9427480916030534,
+   "median_s": 4.699999999999999,
+   "mean_s": 8.23235294117647,
+   "suite_time_s": 139.95000000000002,
+   "median_tokens": 1782.5,
+   "both_runs_pass": null
+  },
+  "hard": {
+   "attempts": 12,
+   "passed": 9,
+   "pass_rate": 0.75,
+   "test_rate": 0.9305555555555556,
+   "median_s": 20.3,
+   "mean_s": 26.908333333333335,
+   "suite_time_s": 161.45,
+   "median_tokens": 7593.0,
+   "both_runs_pass": null
+  },
+  "all": {
+   "attempts": 46,
+   "passed": 41,
+   "pass_rate": 0.8913043478260869,
+   "test_rate": 0.9384236453201971,
+   "median_s": 7.5,
+   "mean_s": 13.104347826086956,
+   "suite_time_s": 301.4,
+   "median_tokens": 3215.0,
+   "both_runs_pass": null
+  },
+  "families": {
+   "A": 1.0,
+   "B": 0.9,
+   "C": 1.0,
+   "D": 0.8333333333333334,
+   "E": 1.0,
+   "H": 0.75
+  },
+  "family_median_s": {
+   "A": 5.550000000000001,
+   "B": 3.5,
+   "C": 4.35,
+   "D": 12.35,
+   "E": 2.1500000000000004,
+   "H": 20.3
+  },
+  "failures": [
+   {
+    "task": "H4-distinct_substrings",
+    "run": 1,
+    "why": "wrong answer"
+   },
+   {
+    "task": "H1-expr_eval",
+    "run": 2,
+    "why": "IndexError: list index out of range"
+   },
+   {
+    "task": "H2-regex_engine",
+    "run": 2,
+    "why": "AssertionError: "
+   },
+   {
+    "task": "D1-token_bucket",
+    "run": 1,
+    "why": "SyntaxError: invalid syntax"
+   },
+   {
+    "task": "B2-grid_break_walls",
+    "run": 2,
+    "why": "runtime error: d = used + (1 if grid[nr][nc] == '#' else 0)\n                         ~~~~~~~~^^^^\nIndexError: string index out of range"
+   }
+  ]
+ },
+ "bonsai2": {
+  "base": {
+   "attempts": 34,
+   "passed": 30,
+   "pass_rate": 0.8823529411764706,
+   "test_rate": 0.9490196078431372,
+   "median_s": 60.3,
+   "mean_s": 74.43529411764706,
+   "suite_time_s": 1265.4,
+   "median_tokens": 8818.5,
+   "both_runs_pass": null
+  },
+  "hard": {
+   "attempts": 12,
+   "passed": 5,
+   "pass_rate": 0.4166666666666667,
+   "test_rate": 0.825,
+   "median_s": 233.25,
+   "mean_s": 188.11666666666667,
+   "suite_time_s": 1128.6999999999998,
+   "median_tokens": 32000.0,
+   "both_runs_pass": null
+  },
+  "all": {
+   "attempts": 46,
+   "passed": 35,
+   "pass_rate": 0.7608695652173914,
+   "test_rate": 0.9322033898305084,
+   "median_s": 70.4,
+   "mean_s": 104.09130434782608,
+   "suite_time_s": 2394.1000000000004,
+   "median_tokens": 10268.5,
+   "both_runs_pass": null
+  },
+  "families": {
+   "A": 0.875,
+   "B": 0.9,
+   "C": 1.0,
+   "D": 0.8333333333333334,
+   "E": 0.75,
+   "H": 0.4166666666666667
+  },
+  "family_median_s": {
+   "A": 74.55,
+   "B": 44.95,
+   "C": 68.15,
+   "D": 166.9,
+   "E": 36.35,
+   "H": 233.25
+  },
+  "failures": [
+   {
+    "task": "H1-expr_eval",
+    "run": 1,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "H2-regex_engine",
+    "run": 1,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "H3-range_add_max",
+    "run": 1,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "A1-parse_duration",
+    "run": 2,
+    "why": "ValueError: invalid literal for int() with base 10: '1h'"
+   },
+   {
+    "task": "H1-expr_eval",
+    "run": 2,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "H2-regex_engine",
+    "run": 2,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "H3-range_add_max",
+    "run": 2,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "H6-multi_bug_fix",
+    "run": 2,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "B4-min_insert_palindrome",
+    "run": 1,
+    "why": "wrong answer"
+   },
+   {
+    "task": "D2-event_emitter",
+    "run": 1,
+    "why": "no answer (finish=length)"
+   },
+   {
+    "task": "E2-monthly_revenue",
+    "run": 1,
+    "why": "result differs (2 rows vs 12)"
+   }
+  ]
+ },
+ "_per_task": {
+  "A1-parse_duration": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 48.2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.5
+   },
+   "bonsai2": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 85.65
+   }
+  },
+  "A2-simplify_path": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 22.450000000000003
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.0
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 62.95
+   }
+  },
+  "A3-topo_lex": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 28.599999999999998
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.45
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 44.95
+   }
+  },
+  "A4-wrap_text": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 53.75
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 26.6
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 98.5
+   }
+  },
+  "B1-subarrays_div_k": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.8999999999999995
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.5
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 8.05
+   }
+  },
+  "B2-grid_break_walls": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 53.95
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 6.25
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 53.55
+   }
+  },
+  "B3-weighted_intervals": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 35.0
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.6999999999999997
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 44.4
+   }
+  },
+  "B4-min_insert_palindrome": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 52.1
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.5
+   },
+   "bonsai2": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 43.65
+   }
+  },
+  "B5-offline_deletions": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 43.05
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 8.25
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 46.95
+   }
+  },
+  "C1-lru_fix": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.6000000000000005
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.35
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 11.149999999999999
+   }
+  },
+  "C2-csv_fix": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 94.8
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 18.5
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 118.15
+   }
+  },
+  "C3-business_days_fix": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 85.15
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.7
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 111.0
+   }
+  },
+  "D1-token_bucket": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 37.25
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 6.45
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 110.55000000000001
+   }
+  },
+  "D2-event_emitter": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 93.0
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 21.950000000000003
+   },
+   "bonsai2": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 203.15
+   }
+  },
+  "D3-transactional_kv": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 78.35
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.35
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 149.9
+   }
+  },
+  "E1-top_paid_per_dept": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.3
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.05
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.8
+   }
+  },
+  "E2-monthly_revenue": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 47.6
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.85
+   },
+   "bonsai2": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 69.05
+   }
+  },
+  "H1-expr_eval": {
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 101.45
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 46.1
+   },
+   "bonsai2": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 233.55
+   }
+  },
+  "H2-regex_engine": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 113.25
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 57.55
+   },
+   "bonsai2": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 233.95
+   }
+  },
+  "H3-range_add_max": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 105.85
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 13.8
+   },
+   "bonsai2": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 233.65
+   }
+  },
+  "H4-distinct_substrings": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 97.1
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 14.75
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 206.15
+   }
+  },
+  "H5-sql_cohort_retention": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 15.25
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.95
+   },
+   "bonsai2": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 56.35
+   }
+  },
+  "H6-multi_bug_fix": {
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 42.599999999999994
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 16.3
+   },
+   "bonsai2": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 165.05
+   }
+  }
+ }
+}

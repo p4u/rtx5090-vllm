@@ -423,6 +423,10 @@ dense NVFP4/AWQ 27Bs on vLLM are context-first configs at 23–56 t/s; the same
 Drafting speeds depend on the text: structured or repetitive output drafts far
 better than prose (Basalt's own numbers for Inkling: 613 t/s structured).
 
+How *good* they are is a separate question: [benchmarks/BENCHMARK.md](benchmarks/BENCHMARK.md)
+runs `qwen38-uncensored-basalt`, `inkling2-mini` and `bonsai2` through 23 graded
+programming tasks (98% / 89% / 76% solved; 21 / 5 / 40 minutes for the set).
+
 ### Three runtimes
 
 `run.sh` carries a `RUNTIME` per model: `vllm` (most), `llamacpp` (a llama.cpp

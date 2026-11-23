@@ -1,0 +1,17 @@
+{"model": "inkling2-mini", "task": "A1-parse_duration", "family": "A", "passed": 1, "tests_passed": 18, "tests": 18, "seconds": 6.9, "tokens": 2671, "reasoning_chars": 7338, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "A2-simplify_path", "family": "A", "passed": 1, "tests_passed": 12, "tests": 12, "seconds": 1.8, "tokens": 887, "reasoning_chars": 1995, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "A3-topo_lex", "family": "A", "passed": 1, "tests_passed": 6, "tests": 6, "seconds": 3.0, "tokens": 1226, "reasoning_chars": 3284, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "A4-wrap_text", "family": "A", "passed": 1, "tests_passed": 9, "tests": 9, "seconds": 22.8, "tokens": 8369, "reasoning_chars": 27705, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "B1-subarrays_div_k", "family": "B", "passed": 1, "tests_passed": 7, "tests": 7, "seconds": 2.7, "tokens": 1098, "reasoning_chars": 2566, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "B2-grid_break_walls", "family": "B", "passed": 1, "tests_passed": 9, "tests": 9, "seconds": 2.6, "tokens": 1230, "reasoning_chars": 2458, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "B3-weighted_intervals", "family": "B", "passed": 1, "tests_passed": 7, "tests": 7, "seconds": 2.8, "tokens": 1252, "reasoning_chars": 2718, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "B4-min_insert_palindrome", "family": "B", "passed": 1, "tests_passed": 8, "tests": 8, "seconds": 4.2, "tokens": 1786, "reasoning_chars": 3806, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "B5-offline_deletions", "family": "B", "passed": 1, "tests_passed": 6, "tests": 6, "seconds": 7.4, "tokens": 3149, "reasoning_chars": 7405, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "C1-lru_fix", "family": "C", "passed": 1, "tests_passed": 6, "tests": 6, "seconds": 3.9, "tokens": 1504, "reasoning_chars": 4618, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "C2-csv_fix", "family": "C", "passed": 1, "tests_passed": 10, "tests": 10, "seconds": 15.3, "tokens": 5677, "reasoning_chars": 18520, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "C3-business_days_fix", "family": "C", "passed": 1, "tests_passed": 8, "tests": 8, "seconds": 3.7, "tokens": 1561, "reasoning_chars": 4448, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "D1-token_bucket", "family": "D", "passed": 0, "tests_passed": 0, "tests": 7, "seconds": 6.9, "tokens": 2764, "reasoning_chars": 8692, "finish": "stop", "why": "SyntaxError: invalid syntax"}
+{"model": "inkling2-mini", "task": "D2-event_emitter", "family": "D", "passed": 1, "tests_passed": 8, "tests": 8, "seconds": 22.6, "tokens": 8083, "reasoning_chars": 31511, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "D3-transactional_kv", "family": "D", "passed": 1, "tests_passed": 8, "tests": 8, "seconds": 14.2, "tokens": 5567, "reasoning_chars": 17539, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "E1-top_paid_per_dept", "family": "E", "passed": 1, "tests_passed": 1, "tests": 1, "seconds": 1.1, "tokens": 442, "reasoning_chars": 1481, "finish": "stop", "why": ""}
+{"model": "inkling2-mini", "task": "E2-monthly_revenue", "family": "E", "passed": 1, "tests_passed": 1, "tests": 1, "seconds": 3.2, "tokens": 1348, "reasoning_chars": 3491, "finish": "stop", "why": ""}
