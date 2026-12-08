@@ -30,7 +30,9 @@ DEFAULT_REPOS=(
   # fetches just RVN-Q5_K_M-multilingual-mtp.gguf + mmproj-Qwen3.8-27B-Q8_0.gguf.
   # Same for qwen38-fable (DavidAU repo): one Q4_K_M MTP GGUF + mmproj-F16.gguf.
   # inkling2-mini (RUNTIME=basalt) is one file too: run.sh fetches
-  # Inkling-2-Mini-NVFP4-DQ8.basalt from jesdga/Inkling-2-Mini-Basalt.
+  # Inkling-2-Mini-NVFP4-DQ8.basalt from jesdga/Inkling-2-Mini-Basalt, and
+  # qwen4-uncensored Qwen4-35B-A3B-Abliterated-NVFP4.basalt from
+  # Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
   # build-basalt-pack.sh qwen38-rvn (fetches its sources itself).
   "unsloth/Qwen3.8-27B-NVFP4"                              # qwen38-27b (quality flavor)

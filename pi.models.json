@@ -51,13 +51,13 @@
         },
         {
           "id": "qwen38-uncensored-basalt",
-          "name": "Qwen3.8 27B abliterated RVN NVFP4 (Basalt) — 176K x 2 slots, uncensored, ~325 t/s, vision + tools",
+          "name": "Qwen3.8 27B abliterated RVN NVFP4 (Basalt) — 262K, shared KV-pool slots, uncensored, ~200-325 t/s, vision + tools",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 180224,
+          "contextWindow": 262144,
           "maxTokens": 32768,
           "cost": {
             "input": 0,
@@ -90,14 +90,31 @@
           }
         },
         {
-          "id": "inkling2-mini",
-          "name": "Inkling 2 Mini NVFP4 MoE 3.4B-active (Basalt) — 262K x 2 slots, ~300 t/s, vision + tools",
+          "id": "qwen4-uncensored",
+          "name": "Qwen4-35B-A3B abliterated NVFP4 MoE 3B-active (Basalt) — 1M, ~440 t/s, vision + tools",
           "reasoning": true,
           "input": [
             "text",
             "image"
           ],
-          "contextWindow": 262144,
+          "contextWindow": 1048576,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "inkling2-mini",
+          "name": "Inkling 2 Mini NVFP4 MoE 3.4B-active (Basalt) — 524K, shared KV-pool slots, ~280 t/s, vision + tools",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 524288,
           "maxTokens": 32768,
           "cost": {
             "input": 0,

@@ -200,8 +200,9 @@ def container_api_key(info: dict) -> str | None:
 
 
 def basalt_slot_context(flags: dict) -> str:
-    """What one request can use on Basalt: --parallel N splits --max-context
-    into N equal slots unless --slot-full-context gives each the whole of it."""
+    """What one request can use on Basalt. Since 0.7 every slot comes from the
+    KV pool and can reach the whole --max-context (--max-running only caps how
+    many run at once); a pre-0.7 --parallel N split it into N equal slots."""
     ctx = flags.get("--max-context")
     try:
         n = int(flags.get("--parallel") or 1)

@@ -155,7 +155,8 @@ saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
 
 A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
-drafter — which nothing else reads (`inkling2-mini`, `qwen38-uncensored-basalt`).
+drafter — which nothing else reads (`qwen4-uncensored`, `inkling2-mini`,
+`qwen38-uncensored-basalt`). Qwen4-35B-A3B needs Basalt ≥ 0.7.0.
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
 release tag (`BASALT_REF`; `run.sh`'s `BASALT_IMAGE` tag follows it). Packs
 come from HF like weights (`BASALT_FILE`), or, when nobody publishes one, from
@@ -177,11 +178,24 @@ differs from the other two in ways the stack absorbs:
   wrapper entrypoint writes it to a 0600 file for `--api-key-file`, so it stays
   out of `ps`. The pack must be `basalt serve`'s first argument.
 - `/metrics` is JSON. The watchdog parses it; a prompt *read* exposes no
-  progress counter (a 1M read takes ~11 min), so `reading` counts as progress
-  and stalls are caught while generating.
-- `--parallel N` divides `--max-context` and allocates every slot's KV upfront;
-  the GPU is time-shared, so slots buy "no one waits", not throughput. The UI
-  meter reads `--max-context` as `--max-model-len`.
+  progress counter (a 1M read takes ~11 min), so a read reports `running=0`
+  (never killed) and stalls are caught while generating. Basalt also gives
+  each request a thinking budget by default (24K tokens, answer room kept),
+  which llama-server does not — see `benchmarks/BENCHMARK.md`.
+- Since 0.7 `--parallel` is **gone** (a launch carrying it stops at start):
+  slots come from one elastic KV pool, up to 64, each able to reach the whole
+  `--max-context`; `--max-running N` caps them, and the override panel's
+  `--max-num-seqs` maps to it. So `--max-context` is the per-request ceiling
+  (capped at the model's native length: qwen35 refuses 360448 > 262144) and
+  the UI meter reads it as `--max-model-len`.
+- run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
+  (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
+  Docker's 8 MiB default makes that fail ("PLE table lock incomplete").
+- Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per coding task, ~2K at
+  `reasoning_effort: "xhigh"`): fastest model here, but 74% on the coding
+  benchmark against 98% for the Qwen3.8-27B RVN pack. The stock and a second
+  abliterated pack score the same, so don't blame (or re-pick) the
+  abliteration for it.
 
 The branch is deliberately narrow — everything the rest of the stack depends on
 is preserved rather than special-cased downstream:
@@ -215,7 +229,10 @@ is preserved rather than special-cased downstream:
 `llamacpp:*`, Basalt's JSON). llama-server's prompt counter only moves when a
 read finishes, so `llamacpp:n_decode_total` (one per batch) is part of the
 progress sum — without it a 430K-token read (~8–11 min) looked like a livelock
-and got restarted mid-request. The UI is runtime-aware too: `parse_run_sh()` returns `runtime`
+and got restarted mid-request. The stall snapshot is tagged with the
+container's `StartedAt` and dropped when it changes or the counters go
+backwards: counters restart at zero with every container, and a stale
+snapshot once read as negative progress and restarted a healthy server. The UI is runtime-aware too: `parse_run_sh()` returns `runtime`
 per key, `fold_flags(..., short=True)` handles single-dash flags, and `-c` is
 surfaced as `--max-model-len` so the chat context meter reads one key.
 

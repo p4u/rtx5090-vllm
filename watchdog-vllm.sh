@@ -141,12 +141,24 @@ print(1 if state == "generating" else 0, n)' 2>/dev/null || echo "0 0")
     exit 0
   fi
   now=$(date +%s)
+  # The snapshot is only comparable within one container lifetime: counters
+  # restart from zero on every (re)start, so a snapshot left by an earlier
+  # container made progress negative and a healthy server got "LIVELOCKED"
+  # (seen 2026-11-23). Tag it with StartedAt and start over when it differs or
+  # the counters went backwards.
+  started=$(docker inspect "$NAME" --format '{{.State.StartedAt}}' 2>/dev/null || echo "?")
+  snap_started=""
+  [[ -f "$STALL_FILE" ]] && read -r _ _ snap_started < "$STALL_FILE" 2>/dev/null || true
+  if [[ -f "$STALL_FILE" && "$snap_started" != "$started" ]]; then rm -f "$STALL_FILE"; fi
   if [[ -f "$STALL_FILE" ]]; then
-    read -r snap_time snap_tokens < "$STALL_FILE" || { snap_time=$now; snap_tokens=$tokens; }
+    read -r snap_time snap_tokens _ < "$STALL_FILE" || { snap_time=$now; snap_tokens=$tokens; }
     progress=$(( tokens - snap_tokens ))
     age=$(( now - snap_time ))
-    if (( progress >= STALL_MIN_TOKENS )); then
-      echo "$now $tokens" > "$STALL_FILE"   # progressing — new snapshot
+    if (( progress < 0 )); then
+      echo "$now $tokens $started" > "$STALL_FILE"
+      echo "$(ts) [watchdog] '$NAME' counters went backwards — new snapshot"
+    elif (( progress >= STALL_MIN_TOKENS )); then
+      echo "$now $tokens $started" > "$STALL_FILE"   # progressing — new snapshot
       echo "$(ts) [watchdog] '$NAME' ok (running=$running, +$progress tokens in ${age}s)"
     elif (( age >= STALL_AFTER_S )); then
       echo "$(ts) [watchdog] '$NAME' LIVELOCKED: running=$running but only +$progress tokens in ${age}s — restarting"
@@ -156,7 +168,7 @@ print(1 if state == "generating" else 0, n)' 2>/dev/null || echo "0 0")
       echo "$(ts) [watchdog] '$NAME' low progress (+$progress tokens in ${age}s/${STALL_AFTER_S}s) — watching"
     fi
   else
-    echo "$now $tokens" > "$STALL_FILE"
+    echo "$now $tokens $started" > "$STALL_FILE"
     echo "$(ts) [watchdog] '$NAME' running=$running — snapshot taken"
   fi
 fi

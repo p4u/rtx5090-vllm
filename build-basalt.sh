@@ -17,13 +17,14 @@
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-IMAGE="${BASALT_IMAGE:-basalt:v0.5.5}"
+IMAGE="${BASALT_IMAGE:-basalt:v0.7.1}"
 BASALT_URL="${BASALT_URL:-https://github.com/jesdga95/basalt}"
 # Pinned to the release the Basalt entries in run.sh were verified on (tag
-# v0.5.5, 2026-11-21 — the minimum the Inkling 2 Mini pack needs). Moving it
+# v0.7.1, 2026-12-06 — the first with Qwen4-35B-A3B; 0.7.0 replaced
+# --parallel with KV-pool slots capped by --max-running). Moving it
 # means rebuilding, re-running those entries' checks and updating the SHA and
 # the image tag (run.sh's BASALT_IMAGE default follows the tag).
-BASALT_REF="${BASALT_REF:-ff0b978d2ee9ff195d113b6feb80961b2d2f99ef}"
+BASALT_REF="${BASALT_REF:-7f065b409ba365db6a44ad12d9b7e2fac203439d}"
 WORK_DIR="${WORK_DIR:-$SCRIPT_DIR/.build/basalt}"
 
 echo ">>> image     : $IMAGE"

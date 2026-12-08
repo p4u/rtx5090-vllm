@@ -1,52 +1,83 @@
-# Coding benchmark: three models on one RTX 5090
+# Coding benchmark: local models on one RTX 5090 vs Claude
 
-`qwen38-uncensored-basalt` vs `inkling2-mini` vs `bonsai2` on 23 real programming
-tasks, each answer executed and graded, each task asked twice. Measured
-2026-11-23 on a single RTX 5090 (32 GB), every model with the exact launch flags
-`run.sh` ships.
+Eight models on 23 real programming tasks, each answer executed and graded,
+each task asked twice:
+- **Five local models**, served by this repo on a single RTX 5090 (32 GB),
+  each with the exact launch flags `run.sh` ships.
+- **Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5**, in Anthropic's cloud.
+
+Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
 
 ![Quality vs time](coding/charts/quality_vs_time.png)
 
 ## TL;DR
 
-| | solved (pass@1) | base suite | hard tier | one full pass of all 23 tasks | median time per task | median tokens per task |
-|---|---:|---:|---:|---:|---:|---:|
-| **`qwen38-uncensored-basalt`** | **98%** (45/46) | **100%** (34/34) | **92%** (11/12) | 21.0 min | 48.6 s | 12,488 |
-| **`inkling2-mini`** | 89% (41/46) | 94% (32/34) | 75% (9/12) | **5.0 min** | **7.5 s** | **3,215** |
-| **`bonsai2`** | 76% (35/46) | 88% (30/34) | 42% (5/12) | 39.9 min | 70.4 s | 10,268 |
+| | where | solved (pass@1) | base suite | hard tier | one full pass of all 23 tasks | median time per task |
+|---|---|---:|---:|---:|---:|---:|
+| **Claude Opus 5.5** | cloud | **100%** (46/46) | 34/34 | **12/12** | 3.0 min | 6.2 s |
+| **Claude Sonnet 5.5** | cloud | **100%** (46/46) | 34/34 | **12/12** | 2.6 min | 4.7 s |
+| **Claude Haiku 5.5** | cloud | 98% (45/46) | 33/34 | **12/12** | **2.5 min** | **4.7 s** |
+| **`qwen38-uncensored-basalt`** | RTX 5090 · Basalt | **98%** (45/46) | **34/34** | 11/12 | 21.0 min | 48.6 s |
+| **`inkling2-mini`** | RTX 5090 · Basalt | 89% (41/46) | 32/34 | 9/12 | 5.0 min | 7.5 s |
+| **`qwen4-uncensored`** | RTX 5090 · Basalt | 74% (34/46) | 27/34 | 7/12 | **2.6 min** | **2.5 s** |
+| **`qwen38-uncensored`** | RTX 5090 · llama.cpp | 83% (38/46) | 33/34 | 5/12 | 55.5 min | 99.2 s |
+| **`bonsai2`** | RTX 5090 · llama.cpp | 76% (35/46) | 30/34 | 5/12 | 39.9 min | 70.4 s |
 
-- **Best quality: `qwen38-uncensored-basalt`.** It solved every base task in
-  both runs and 11 of 12 hard attempts: a regex engine, a lazy segment tree, a
-  suffix automaton, a multi-bug fix and a cohort SQL query. Its one miss was a
-  single edge case out of 30 tests.
-- **Best speed for the quality: `inkling2-mini`.** It finished the whole
-  benchmark **4× faster** than the uncensored Qwen and **8× faster** than
-  `bonsai2`, thinking about 4× less, and it still solved 89% (9 of 12 hard
-  attempts). Its misses were small slips, not lack of ability.
-- **`bonsai2` falls off on hard problems.** It is fine on everyday tasks (88%),
-  but on 7 of its 12 hard attempts it spent the whole 32K-token budget
-  thinking and never answered. It is also the slowest end to end.
+- **The Claude models top this benchmark and are the fastest.** All three solved
+  every hard task in both runs; Haiku missed one base attempt. They answer in
+  seconds. The tasks are not hard enough to separate Opus, Sonnet and Haiku:
+  all three are at the ceiling.
+- **The best local model, `qwen38-uncensored-basalt`, matches Haiku's 98%.**
+  It solved every base task and 11 of 12 hard ones, but needed about 8× the
+  time (21 vs 2.5 minutes). It is the local choice when correctness matters,
+  privately and without refusals.
+- **`qwen4-uncensored` (Qwen4-35B-A3B) is the fastest model here, local or
+  cloud, and the least accurate but one.** It finished the set in 2.6 minutes
+  (as fast as Sonnet) by thinking very little (median 1.7K tokens per task),
+  and solved 74%. Every miss was a real bug, none a timeout. The stock Qwen4
+  pack and a second abliteration score the same, so it is the model, not the
+  uncensoring ([below](#qwen4-35b-a3b-is-it-the-abliteration)).
+- **`inkling2-mini` is the balanced fast local model.** It finished in 5
+  minutes, within 2× of the cloud models, at 89%.
+- **The engine matters as much as the weights.** The same uncensored Qwen
+  weights scored **98% on Basalt and 83% on llama.cpp**, and were **2.6×
+  faster** on Basalt. The cause is a thinking budget, not decode speed
+  ([below](#same-weights-two-engines)).
 
 ## What was measured
 
-### Setup
+### Contestants
 
-| model | engine | weights | how it ran (`run.sh` defaults) |
+| model | runs on | weights | how it ran |
 |---|---|---|---|
-| `qwen38-uncensored-basalt` | Basalt v0.5.5 | Qwen3.8-27B, RVN abliteration, NVFP4, DFlash 2 drafter | 2 slots × 176K, int8 KV, thinking on |
-| `inkling2-mini` | Basalt v0.5.5 | Inkling 2 Mini (MoE, 3.4B active), NVFP4 experts, DSpark drafter | 2 slots × 262K, fp8 KV, thinking on |
-| `bonsai2` | llama.cpp (prism fork `d12ca13`) | Ternary Bonsai 2 27B, PQ2_0 | 262K, thinking on |
+| `qwen4-uncensored` | RTX 5090, Basalt v0.7.1 | Qwen4-35B-A3B (MoE, ~3B active), Heretic ARA abliteration ([Shockem](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt)), NVFP4 experts, DFlash 2 drafter | 1M KV pool, int8 KV, reasoning effort `high` (the default) |
+| `qwen38-uncensored-basalt` | RTX 5090, Basalt v0.5.5 | Qwen3.8-27B, RVN abliteration, NVFP4, DFlash 2 drafter | 2 slots × 176K, int8 KV |
+| `inkling2-mini` | RTX 5090, Basalt v0.5.5 | Inkling 2 Mini (MoE, 3.4B active), NVFP4 experts, DSpark drafter | 2 slots × 262K, fp8 KV |
+| `qwen38-uncensored` | RTX 5090, llama.cpp (prism fork `d12ca13`) | same RVN weights, GGUF Q5_K_M + MTP | 4 slots sharing 432K (YaRN ×4), q4_0 KV |
+| `bonsai2` | RTX 5090, llama.cpp (prism fork `d12ca13`) | Ternary Bonsai 2 27B, PQ2_0 | 262K |
+| Claude Opus / Sonnet / Haiku 5.5 | Anthropic's cloud, as Claude Code subagents | — | default settings; tools limited to reading the prompt and writing the answer |
 
-- **Sampling:** each model's own default (no overrides).
-- **Thinking:** on, as the models are used day to day.
-- **Output limit:** 32,000 tokens.
-- **Request timeout:** 20 minutes.
-- **Concurrency:** one request at a time, nothing else on the GPU.
+**Local models:**
+- Thinking on, each model's default sampling.
+- A 32,000-token output cap and a 20-minute request timeout.
+- One request at a time, nothing else on the GPU.
+- Each request is timed from send to full answer.
+
+**Claude models:**
+- Each run was one subagent per model and run. It read the 23 prompts from a
+  directory holding nothing else and wrote one answer file per task.
+- The subagents could only read the prompts and write answers: no shell, no
+  code execution, nothing else on disk. An audit of all six transcripts
+  confirms it.
+- Time per task is the gap between consecutive answer files. It includes the
+  subagent's own overhead, so it is an upper bound on model time, measured on
+  Anthropic's hardware, not the 5090.
+- Token counts are not reported per task for subagents.
 
 ### Tasks
 
-Written fresh, so no model can have memorized them, but each family follows
-the format of a public benchmark:
+The tasks were written fresh, so no model can have memorized them, but each
+family follows the format of a public benchmark:
 
 | family | modelled on | tasks | what it checks |
 |---|---|---|---|
@@ -66,16 +97,18 @@ the format of a public benchmark:
   including large random ones, with a 6 s limit per input.
 - **SQL:** the query's result set must equal the reference query's on a seeded
   SQLite database.
-- **Pass/fail:** a task passes only if every check passes (pass@1). The
-  per-check counts are kept too.
-- **Validating the graders:** every task's reference solution was run
-  through the same grader and passes all of its checks. Known-bad code fails:
-  the original buggy modules from the C tasks, an O(n²) B1 solution (time
-  limit), and a wrong SQL query.
-- **Time:** wall-clock seconds from sending the request to receiving the full
-  answer, thinking included. Time to run the tests is not included.
-- **Runs:** each task asked twice per model (46 attempts each). The raw rows,
-  including every answer, are in `coding/results/`.
+- **Pass/fail:** a task passes only if every check passes (pass@1).
+- **Validating the graders:** every task's reference solution passes its own
+  grader (`python3 run.py --validate --suite all`). Known-bad code fails: the
+  original buggy modules from the C tasks, an O(n²) B1 solution (time limit),
+  and a wrong SQL query.
+- **Answer extraction:** the last fenced code block of the answer. If the
+  closing fence is missing, the opening one is dropped (this happened in three
+  of Haiku's answers).
+- **Re-grading:** all stored answers from every model were re-graded with the
+  same extractor (`regrade.py`); only those three Haiku answers changed.
+  `inkling2-mini`'s first run predates answer storage, so it could not be
+  re-graded; that run had one syntax-error failure, which stands as recorded.
 
 ## Results
 
@@ -83,56 +116,122 @@ the format of a public benchmark:
 
 ![Pass rate by family](coding/charts/by_family.png)
 
-On the everyday families (A–E) all three are strong. The uncensored Qwen is
-perfect, `inkling2-mini` drops one algorithm and one class task, and `bonsai2`
-drops one task in each of four families. The **hard tier separates them**:
-92% / 75% / 42%.
+The everyday families (A–E) separate little: every model except
+`qwen4-uncensored`, `bonsai2` and `inkling2-mini` is at or near 100%. **The hard tier is where
+they split:**
+
+| model | hard tier |
+|---|---:|
+| Claude Opus / Sonnet / Haiku | 100% |
+| `qwen38-uncensored-basalt` | 92% |
+| `inkling2-mini` | 75% |
+| `qwen4-uncensored` | 58% |
+| `qwen38-uncensored` (llama.cpp) | 42% |
+| `bonsai2` | 42% |
 
 ![Time by family](coding/charts/time_by_family.png)
 
+The local models spend most of their time thinking:
+- **`qwen4-uncensored`** answers most tasks in 1–7 s, faster than the cloud
+  models: it decodes at ~440 tokens/s and thinks for a median 1.7K tokens.
+- **`inkling2-mini`** stays within a few seconds of the cloud models on easy
+  tasks, because it thinks briefly and decodes at ~300 tokens/s.
+- **The two Qwen builds and `bonsai2`** think 9–12K tokens per task, so they
+  need 30 s to 6 min per task.
+
 ![Tokens](coding/charts/tokens.png)
 
-Time to an answer is mostly thinking time:
-- **`inkling2-mini`:** answers most tasks in 2–25 s, because it thinks briefly
-  and decodes at ~300 tokens/s.
-- **`qwen38-uncensored-basalt`:** thinks about 4× more (12.5K tokens per task),
-  so a task takes 40–100 s even at ~200–320 tokens/s.
-- **`bonsai2`:** thinks as much as the Qwen but decodes at ~155 tokens/s. Hard
-  tasks take it about 4 minutes, and most end on the token cap.
+### Same weights, two engines
+
+`qwen38-uncensored` (llama.cpp) and `qwen38-uncensored-basalt` run the same
+RVN weights, quantized differently: GGUF Q5_K_M against NVFP4.
+
+| | Basalt | llama.cpp |
+|---|---:|---:|
+| solved | **98%** | 83% |
+| hard tier | **11/12** | 5/12 |
+| one full pass | **21 min** | 55 min |
+| attempts ending on the 32K-token cap | 0 | 7 |
+
+Seven of the llama.cpp build's eight failures were the model still thinking
+when the 32,000-token cap hit (H1, H2 and H3 in both runs, plus D3 once).
+The Basalt build answered every time. The difference comes from Basalt's
+defaults: it gives each request a **thinking budget** (24,000 tokens, with
+room kept for the answer) and ends thinking that keeps repeating a token. At
+the budget it closes the thinking and makes the model answer. llama-server
+sets no thinking limit by default, so the same model can think until it is
+cut off.
+
+**YaRN was ruled out.** The llama.cpp entry runs YaRN ×4 to reach 432K
+context, and Qwen notes that static YaRN costs some quality. Re-running H1–H3
+on the same entry at native 262K with YaRN off gave the same result: all
+three hit the 32K cap after ~350 s.
+
+The fix to try is a thinking budget on the llama.cpp entries
+(`--reasoning-budget`). That has not been tested here.
+
+### Qwen4-35B-A3B: is it the abliteration?
+
+`qwen4-uncensored` scored well below the Qwen3.8-27B builds, so the same 23
+tasks × 2 ran on three more Qwen4-35B-A3B configurations on the same engine
+(Basalt 0.7.1, same flags; rows in `coding/results/variants/`):
+
+| Qwen4-35B-A3B pack | uncensoring | solved | base | hard | full pass |
+|---|---|---:|---:|---:|---:|
+| [jesdga official](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt) | none (stock) | 72% (33/46) | 26/34 | 7/12 | 2.9 min |
+| **[Shockem](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt) (`qwen4-uncensored`)** | Heretic ARA, KL 0.048 | 74% (34/46) | 27/34 | 7/12 | 2.6 min |
+| [SC117](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-Basalt) | rank-2 transplant | 76% (35/46) | 28/34 | 7/12 | 3.3 min |
+| Shockem, `reasoning_effort: "xhigh"` | Heretic ARA | 78% (36/46) | 30/34 | 6/12 | 2.7 min |
+
+All four are within one or two attempts of each other, which is noise at this
+size. **The abliteration costs nothing measurable, and neither the uncensored
+packs nor the highest reasoning effort close the gap.** Qwen4-35B-A3B (a MoE
+with ~3B active parameters) simply writes buggier code on these tasks than the
+dense Qwen3.8-27B, and thinks far less before answering: even at `xhigh` its
+median stays under 2K tokens per task, against ~12K for Qwen3.8-27B. Its
+strengths are elsewhere: speed (444 t/s decode, 34K t/s prefill), a verified
+1M context read in a minute, and 64 concurrent slots.
 
 ### Per task (passed / attempts, median seconds)
 
-| task | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` |
-|---|---|---|---|
-| A1 parse_duration | 2/2 · 48 s | 2/2 · 10 s | 1/2 · 86 s |
-| A2 simplify_path | 2/2 · 22 s | 2/2 · 3 s | 2/2 · 63 s |
-| A3 topo_lex | 2/2 · 29 s | 2/2 · 2 s | 2/2 · 45 s |
-| A4 wrap_text | 2/2 · 54 s | 2/2 · 27 s | 2/2 · 98 s |
-| B1 subarrays_div_k | 2/2 · 7 s | 2/2 · 2 s | 2/2 · 8 s |
-| B2 grid_break_walls | 2/2 · 54 s | 1/2 · 6 s | 2/2 · 54 s |
-| B3 weighted_intervals | 2/2 · 35 s | 2/2 · 4 s | 2/2 · 44 s |
-| B4 min_insert_palindrome | 2/2 · 52 s | 2/2 · 4 s | 1/2 · 44 s |
-| B5 offline_deletions | 2/2 · 43 s | 2/2 · 8 s | 2/2 · 47 s |
-| C1 lru_fix | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 11 s |
-| C2 csv_fix | 2/2 · 95 s | 2/2 · 18 s | 2/2 · 118 s |
-| C3 business_days_fix | 2/2 · 85 s | 2/2 · 4 s | 2/2 · 111 s |
-| D1 token_bucket | 2/2 · 37 s | 1/2 · 6 s | 2/2 · 111 s |
-| D2 event_emitter | 2/2 · 93 s | 2/2 · 22 s | 1/2 · 203 s |
-| D3 transactional_kv | 2/2 · 78 s | 2/2 · 12 s | 2/2 · 150 s |
-| E1 top_paid_per_dept | 2/2 · 1 s | 2/2 · 1 s | 2/2 · 4 s |
-| E2 monthly_revenue | 2/2 · 48 s | 2/2 · 5 s | 1/2 · 69 s |
-| **H1 expr_eval** | 1/2 · 101 s | 1/2 · 46 s | 0/2 · 234 s |
-| **H2 regex_engine** | 2/2 · 113 s | 1/2 · 58 s | 0/2 · 234 s |
-| **H3 range_add_max** | 2/2 · 106 s | 2/2 · 14 s | 0/2 · 234 s |
-| **H4 distinct_substrings** | 2/2 · 97 s | 1/2 · 15 s | 2/2 · 206 s |
-| **H5 sql_cohort_retention** | 2/2 · 15 s | 2/2 · 13 s | 2/2 · 56 s |
-| **H6 multi_bug_fix** | 2/2 · 43 s | 2/2 · 16 s | 1/2 · 165 s |
+| task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|---|---|---|---|---|
+| A1 parse_duration | 1/2 · 9 s | 2/2 · 48 s | 2/2 · 10 s | 1/2 · 86 s | 2/2 · 86 s | 2/2 · 9 s | 2/2 · 8 s | 1/2 · 7 s |
+| A2 simplify_path | 2/2 · 1 s | 2/2 · 22 s | 2/2 · 3 s | 2/2 · 63 s | 2/2 · 38 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| A3 topo_lex | 2/2 · 1 s | 2/2 · 29 s | 2/2 · 2 s | 2/2 · 45 s | 2/2 · 33 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| A4 wrap_text | 2/2 · 2 s | 2/2 · 54 s | 2/2 · 27 s | 2/2 · 98 s | 2/2 · 129 s | 2/2 · 6 s | 2/2 · 6 s | 2/2 · 4 s |
+| B1 subarrays_div_k | 2/2 · 1 s | 2/2 · 7 s | 2/2 · 2 s | 2/2 · 8 s | 2/2 · 35 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| B2 grid_break_walls | 2/2 · 2 s | 2/2 · 54 s | 1/2 · 6 s | 2/2 · 54 s | 2/2 · 81 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 4 s |
+| B3 weighted_intervals | 2/2 · 2 s | 2/2 · 35 s | 2/2 · 4 s | 2/2 · 44 s | 2/2 · 51 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| B4 min_insert_palindrome | 1/2 · 7 s | 2/2 · 52 s | 2/2 · 4 s | 1/2 · 44 s | 2/2 · 146 s | 2/2 · 9 s | 2/2 · 4 s | 2/2 · 5 s |
+| B5 offline_deletions | 1/2 · 3 s | 2/2 · 43 s | 2/2 · 8 s | 2/2 · 47 s | 2/2 · 69 s | 2/2 · 7 s | 2/2 · 6 s | 2/2 · 6 s |
+| C1 lru_fix | 2/2 · 1 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 11 s | 2/2 · 12 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| C2 csv_fix | 1/2 · 6 s | 2/2 · 95 s | 2/2 · 18 s | 2/2 · 118 s | 2/2 · 126 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 6 s |
+| C3 business_days_fix | 1/2 · 3 s | 2/2 · 85 s | 2/2 · 4 s | 2/2 · 111 s | 2/2 · 169 s | 2/2 · 4 s | 2/2 · 4 s | 2/2 · 5 s |
+| D1 token_bucket | 2/2 · 4 s | 2/2 · 37 s | 1/2 · 6 s | 2/2 · 111 s | 2/2 · 147 s | 2/2 · 8 s | 2/2 · 4 s | 2/2 · 3 s |
+| D2 event_emitter | 2/2 · 7 s | 2/2 · 93 s | 2/2 · 22 s | 1/2 · 203 s | 2/2 · 292 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 5 s |
+| D3 transactional_kv | 1/2 · 6 s | 2/2 · 78 s | 2/2 · 12 s | 2/2 · 150 s | 1/2 · 329 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 10 s |
+| E1 top_paid_per_dept | 2/2 · 0 s | 2/2 · 1 s | 2/2 · 1 s | 2/2 · 4 s | 2/2 · 5 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 3 s |
+| E2 monthly_revenue | 1/2 · 1 s | 2/2 · 48 s | 2/2 · 5 s | 1/2 · 69 s | 2/2 · 26 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 5 s |
+| **H1 expr_eval** | 1/2 · 12 s | 1/2 · 101 s | 1/2 · 46 s | 0/2 · 234 s | 0/2 · 345 s | 2/2 · 21 s | 2/2 · 14 s | 2/2 · 18 s |
+| **H2 regex_engine** | 0/2 · 31 s | 2/2 · 113 s | 1/2 · 58 s | 0/2 · 234 s | 0/2 · 362 s | 2/2 · 24 s | 2/2 · 16 s | 2/2 · 22 s |
+| **H3 range_add_max** | 1/2 · 49 s | 2/2 · 106 s | 2/2 · 14 s | 0/2 · 234 s | 0/2 · 349 s | 2/2 · 21 s | 2/2 · 34 s | 2/2 · 12 s |
+| **H4 distinct_substrings** | 2/2 · 1 s | 2/2 · 97 s | 1/2 · 15 s | 2/2 · 206 s | 1/2 · 263 s | 2/2 · 8 s | 2/2 · 6 s | 2/2 · 10 s |
+| **H5 sql_cohort_retention** | 2/2 · 1 s | 2/2 · 15 s | 2/2 · 13 s | 2/2 · 56 s | 2/2 · 43 s | 2/2 · 6 s | 2/2 · 5 s | 2/2 · 7 s |
+| **H6 multi_bug_fix** | 1/2 · 4 s | 2/2 · 43 s | 2/2 · 16 s | 1/2 · 165 s | 2/2 · 195 s | 2/2 · 8 s | 2/2 · 7 s | 2/2 · 7 s |
 
 ### How they failed
 
-- **`qwen38-uncensored-basalt` (1 failure).** In H1 its parser rejected a
-  leading-dot number (`.5`), failing one of 30 checks. That is the only miss
-  in 46 attempts.
+- **Claude Opus 5.5, Claude Sonnet 5.5:** no failures.
+- **`qwen4-uncensored` (12 failures), all real bugs, none out of tokens:**
+  wrong answers or crashes spread over 11 tasks (only H2, the regex engine,
+  failed in both runs), e.g. the same `"1h30m"` slip as Haiku (A1), a
+  segment-tree index error (H3), a CSV quoting miss (C2), and a SQL alias
+  that does not exist (E2).
+- **Claude Haiku 5.5 (1 failure):** its duration parser rejected `"1h30m"` (A1,
+  one run).
+- **`qwen38-uncensored-basalt` (1 failure):** its expression parser rejected a
+  leading-dot number (`.5`), failing one of 30 checks (H1, one run).
 - **`inkling2-mini` (5 failures), all real bugs in otherwise sound designs:**
   - a syntax error in the token bucket (D1);
   - a grid-input parsing slip that indexed past a row (B2);
@@ -141,51 +240,69 @@ Time to an answer is mostly thinking time:
   - a regex that mismatched the random-pattern check (H2).
 
   No failure repeated across both runs.
+- **`qwen38-uncensored` on llama.cpp (8 failures):**
+  - **Ran out of tokens (7):** it was still thinking at the 32K cap (see
+    above). That hit H1, H2 and H3 in both runs, plus D3 once.
+  - **Wrong answer (1):** H4, one run.
 - **`bonsai2` (11 failures):**
-  - **Ran out of tokens (8):** it was still thinking after 32,000 tokens. That
-    hit H1, H2 and H3 in both runs, plus H6 and D2 once each.
-  - **Real bugs (3):** a duration-parser bug (A1), a wrong palindrome DP (B4),
-    and a revenue query that dropped the zero months (E2).
+  - **Ran out of tokens (8):** that hit H1, H2 and H3 in both runs, plus H6
+    and D2 once each.
+  - **Real bugs (3):** A1, B4, and E2, a revenue query that dropped the zero
+    months.
 
 ## Conclusions
 
-1. **When the answer has to be right, use `qwen38-uncensored-basalt`.** It
-   was the only model that solved essentially everything, including tasks
-   that need real algorithmic depth (suffix automaton, lazy segment tree,
-   regex engine). The cost is thinking: plan on about a minute per non-trivial
-   task, and 2 minutes for the hard ones.
-2. **For interactive and agentic work, use `inkling2-mini`.** It was right 89%
-   of the time, in seconds, which is about 4× the Qwen's throughput of
-   finished tasks. In an agent loop that runs tests and retries, its fast
-   small slips cost less than the Qwen's long thinking. A rerun-on-failure
-   loop would likely close most of the 9-point gap, since none of its
-   failures repeated across runs.
-3. **`bonsai2` is a fast decoder, not a fast solver.** It generates ~155
-   tokens/s, but it thinks long and runs out of budget on hard problems. Keep
-   it for short tasks, or cap its thinking (`reasoning_effort` or a
-   `--reasoning-budget`); on hard problems the other two are better choices.
-4. **Engine matters as much as weights.** `qwen38-uncensored-basalt` uses the
-   same RVN weights as the llama.cpp entry `qwen38-uncensored`. The llama.cpp
-   entry was not run in this benchmark, but the repo's speed benchmark puts
-   Basalt at ~2.2× its decode (205 vs 92 tokens/s on prose) and ~4.8× its
-   prefill (15.0K vs 3.1K tokens/s at 16K; see the README's Speed table). With
-   this much thinking per task, the engine sets how long you wait.
+1. **When privacy or uncensored output doesn't matter, Claude wins on both
+   axes.** Opus, Sonnet and Haiku solved essentially everything, about 7–8×
+   faster end to end than the best local model. Even Haiku matched the best local model's 98%.
+   This benchmark cannot rank the three Claude models against each other.
+2. **The best local model is `qwen38-uncensored-basalt`.** At 98% it is the
+   local model to use when the answer has to be right and the work has to
+   stay on your hardware or uncensored. The cost is time: about 50 s per task
+   and 2 minutes on hard ones.
+3. **`qwen4-uncensored` is the fastest model, not the most accurate one.**
+   Qwen4-35B-A3B on Basalt answers in seconds, reads 1M tokens in a minute and
+   serves 64 requests at once, but solved 74%. Use it for chat, agents that
+   test and retry, long-document work and uncensored drafting; for code that
+   must be right the first time, `qwen38-uncensored-basalt` stays the local
+   pick. Its abliteration costs no measurable quality.
+4. **`inkling2-mini` is the balanced fast local model.** It solved 89% at near-cloud
+   latency on everyday tasks. In an agent loop that runs tests and retries, its
+   quick, non-repeating slips are cheap to recover from.
+5. **Use Basalt for these weights, and give llama.cpp a thinking budget.** On
+   llama.cpp the same uncensored Qwen weights lost 15 points and took 2.6× as
+   long, mostly by thinking past the cap with no answer. `bonsai2` fails the
+   same way. A `--reasoning-budget` on the llama.cpp entries is the obvious
+   next experiment.
 
 ## Caveats
 
-- **Small numbers.** 23 tasks × 2 runs per model, one GPU. Differences of
-  one or two attempts are within noise; the gaps that matter here are large
-  (hard tier 92 / 75 / 42%, wall time 21 / 5 / 40 min).
+- **Small numbers.** 23 tasks × 2 runs per model. Differences of one or two
+  attempts are within noise; the large gaps are not (hard tier 100 / 92 / 75
+  / 58 / 42%; 2.5–55 minutes per pass).
+- **The Claude models hit the ceiling.** A harder tier would be needed to
+  rank them.
+- **Not like-for-like across local and cloud:**
+  - The Claude models ran as Claude Code subagents on Anthropic's
+    infrastructure, with default settings, no output cap of ours and no token
+    counts.
+  - Their time per task is the gap between answer files, which includes agent
+    overhead.
+  - They could not run code, the same as the local models.
 - **Not the published benchmarks.** The tasks are new, written in the style of
   the public suites so they cannot have been memorized, so the scores are not
   comparable to published HumanEval or LiveCodeBench numbers.
-- **Settings shape the results.** Thinking was on and the output limit was
-  32K tokens. A larger limit would turn some of `bonsai2`'s "no answer"
-  results into slow answers. Sampling was each model's own default, so the
-  two runs differ by chance.
+- **Settings shape the results.** Local models had thinking on and a 32K
+  output cap; a larger cap would turn some "no answer" results into slow
+  answers. Sampling was each model's own default, so the two runs differ by
+  chance.
+- **Engine versions.** `qwen4-uncensored` ran on Basalt 0.7.1, the other two
+  Basalt models on 0.5.5 (they were measured before the upgrade; `run.sh` now
+  runs all three on 0.7.1).
 - **One re-run.** The `qwen38-uncensored-basalt` H6 attempt in run 2 was
-  re-asked after a watchdog bug restarted the server mid-request. That bug is
-  now fixed; the killed attempt was not counted.
+  re-asked after a watchdog bug restarted the server mid-request. The YaRN-off
+  test was also re-run after a second watchdog bug (a stale snapshot from an
+  earlier container). Both bugs are now fixed; no counted attempt was cut short.
 
 ## Reproduce
 
@@ -193,10 +310,14 @@ Time to an answer is mostly thinking time:
 make ui                                  # builds the vllm-pysandbox image the grader uses
 cd benchmarks/coding
 python3 run.py --validate --suite all    # every task's reference solution must pass
-./bench.sh qwen38-uncensored-basalt inkling2-mini bonsai2   # boots each model, runs both suites twice, renders charts
+./bench.sh qwen4-uncensored qwen38-uncensored-basalt inkling2-mini bonsai2 qwen38-uncensored   # local models: boot, run both suites twice, chart
+python3 grade_files.py ANSWER_DIR claude-opus-5.5 1   # grade a directory of answer files (how the Claude runs were scored)
+python3 regrade.py                       # re-grade every stored answer with the current extractor
+python3 run.py --url http://127.0.0.1:8080 --model qwen4-uncensored --label qwen4-uncensored-xhigh \
+  --body '{"reasoning_effort": "xhigh"}' --suite all --out results/variants/x.jsonl   # one variant run
 ```
 
 It writes `results/[hard-]<key>-r<N>.jsonl`, one row per task with the raw
-answer, plus `charts/*.png` and `charts/summary.json`. The models run on
-`127.0.0.1:8080` without a key and without a restart policy, so stop anything
-serving there first.
+answer, plus `charts/*.png` and `charts/summary.json`. The local models run
+on `127.0.0.1:8080` without a key and without a restart policy, so stop
+anything serving there first.

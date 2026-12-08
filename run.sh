@@ -44,16 +44,18 @@
 # the only engine that can execute its ternary tensors — see its case block.
 # qwen38-uncensored and qwen38-fable ride the same fork image (plain GGUF +
 # embedded MTP head: llama.cpp's draft-mtp beats every vLLM build on this card).
-# inkling2-mini runs on a third engine, Basalt (RUNTIME=basalt, ./build-basalt.sh):
-# its .basalt pack format is readable by nothing else.
+# inkling2-mini, qwen4-uncensored and qwen38-uncensored-basalt run on a third
+# engine, Basalt (RUNTIME=basalt, ./build-basalt.sh): its .basalt pack format
+# is readable by nothing else.
 #
 #   model              params         quant         ctx     tool-parser   notes
 #   ─────────────────  ─────────────  ────────────  ──────  ────────────  ─────────────────
 #   bonsai2            27B dense+vis  ternary PQ2_0 262K    jinja         ⭐ FASTEST: ~157 t/s, 6.8 GB weights [llama.cpp fork, NOT vLLM]
 #   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    432K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, 4 slots, YaRN x4 + q4_0 KV [llama.cpp fork]
 #   qwen38-fable       27B dense+vis  Q4_K_M+MTP    512K    jinja         DavidAU TURBO Fable fine-tune, uncensored, short thinking, ~109 t/s [llama.cpp fork]
-#   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 2x176K engine     ⭐ RVN uncensored on Basalt, ~325 t/s, 6.7K t/s prefill [Basalt]
-#   inkling2-mini      MoE 3.4B act   NVFP4 experts 2x262K  engine        ⭐ Inkling 2 Mini, ~300 t/s, vision, 1M single-slot verified [Basalt]
+#   qwen4-uncensored   MoE 3B act+vis NVFP4+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, ~440 t/s, 34K t/s prefill, 64 slots [Basalt]
+#   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
+#   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
 #   qwen38-27b         27B dense      NVFP4-dyn     262K    qwen3_xml     ⭐ Qwen3.8 QUALITY flavor (mm off) [needs vLLM>=0.28]
 #   qwen38-fast        27B dense      NVFP4+MTP     262K    qwen3_xml     Qwen3.8 SPEED flavor, ~44.7 t/s spec decode (mm off) [>=0.28]
 #   qwen38-vision      27B dense+vis  NVFP4         131K    qwen3_xml     Qwen3.8 VISION flavor, image input [>=0.28]
@@ -72,7 +74,8 @@
 #   ctx = verified boot+completion ceiling on a single 32 GB 5090.
 #
 # ─── Picking one at a glance ────────────────────────────────────────────────
-#   Fastest decode + vision + agentic?      → inkling2-mini  (~300 t/s MoE, Basalt; 1M context possible)
+#   Newest Qwen, uncensored, fastest, 1M?   → qwen4-uncensored (Qwen4-35B-A3B abliterated, Basalt)
+#   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
 #   Fastest decode, and vision too?         → bonsai2        (~157 t/s ternary 27B, llama.cpp)
 #   Uncensored, fast, several agents?       → qwen38-uncensored-basalt (same weights, 3x faster, Basalt)
 #   Uncensored, multi-agent, 432K?          → qwen38-uncensored (abliterated Qwen3.8, 4 slots, MTP, llama.cpp)
@@ -149,7 +152,7 @@ LLAMACPP_IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
 # Third runtime (RUNTIME=basalt): Basalt, a Blackwell-only engine for .basalt
 # packs (one file: weights, vision, tokenizer, template, drafter). Built from
 # its pinned release by ./build-basalt.sh; auto-built on a miss like the above.
-BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.5.5}"
+BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.1}"
 CONTAINER_NAME="vllm"
 HOST_PORT="${HOST_PORT:-8080}"
 CONTAINER_PORT=8000
@@ -202,7 +205,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  bonsai2 qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
+  bonsai2 qwen4-uncensored qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -235,8 +238,9 @@ usage() {
 MODELS=(
   "bonsai2|27B dense ternary PQ2_0 (prism-ml), 262K, vision — ⭐ FASTEST 27B: ~157 t/s, 6.8 GB weights [llama.cpp fork, not vLLM]"
   "qwen38-fable|27B dense Q4_K_M+MTP DavidAU TURBO Fable Cold Fusion (heretic fine-tune), 512K, vision — uncensored coder, short thinking, ~109 t/s [llama.cpp fork]"
-  "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 2 x 176K, vision (CPU) — uncensored Qwen3.8, ~325 t/s [Basalt]"
-  "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 2 x 262K, vision — ~300 t/s, DSpark drafting [Basalt]"
+  "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 262K (shared KV pool), vision (CPU) — uncensored Qwen3.8, ~200-325 t/s [Basalt]"
+  "qwen4-uncensored|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — newest Qwen, uncensored, ~440 t/s [Basalt]"
+  "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
   "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 432K, 4 parallel slots, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
   "qwen38-27b|27B dense NVFP4-dynamic (unsloth), 262K — ⭐ NEWEST: Qwen3.8 QUALITY flavor, mm off (needs vLLM>=0.28)"
   "qwen38-fast|27B dense NVFP4+MTP (sakamakismile), 262K — Qwen3.8 SPEED flavor: MTP spec decode, mm off (needs vLLM>=0.28)"
@@ -576,28 +580,66 @@ select_model() {
       # (grafted — RVN never touched it) + z-lab's DFlash 2 block drafter.
       # 19.7 GiB pack: 16.0 GiB on the card, the 2.4 GiB embedding in RAM.
       #
-      # 2 slots x 180,224 (--max-context 360448 --parallel 2, --kv int8),
-      # VERIFIED 2026-11-23: 30.3 GB; two concurrent needles at 173,876 and
-      # 173,255 tokens both recalled, each prompt read at ~6,700 t/s (26 s;
-      # llama.cpp needs ~100 s for that). 2 x 196,608 is 305 MiB short; one
-      # slot at 262,144 int8 = 26.3 GB. Unlike Inkling's MoE the dense slots
-      # really batch: 1 / 2 / 4 at once = ~185 / 301 / 339 t/s total.
-      # --vision cpu: the in-engine encoder needs 924 MiB of free VRAM, which
-      # 2 x 176K does not leave (HTTP 400); on the CPU a 1024x768 picture costs
-      # 3.8 s, and the context stays whole. With fewer/shorter slots,
-      # --vision dynamic works (verified at 1 x 262144).
-      # SPEED: ~320-330 t/s decode short prompts (DFlash 2 drafting, 16 tokens
-      # a pass). Tool calls, thinking toggle and the abliteration verified
-      # (answers what stock Qwen refuses). Basalt answers ONLY to the key.
+      # --max-context 262144 (the native ceiling; more needs YaRN), --kv int8,
+      # VERIFIED 2026-12-08 on Basalt 0.7.1: since 0.7 the slots come from one
+      # elastic KV pool (up to 64, each able to reach the whole context;
+      # --parallel is gone), so a lone request gets all 262K where 0.5.5's
+      # `--max-context 360448 --parallel 2` capped each slot at 180K. A needle
+      # at 258,247 tokens recalled (29.2 GB, read in 52 s); two concurrent
+      # needles at 170K and 173K both recalled. 16.0 GiB of weights on the
+      # card, the 2.4 GiB embedding in RAM. Dense slots really batch: 4 at
+      # once = 477 t/s total (bench-speed.sh).
+      # --vision cpu: the in-engine encoder needs 924 MiB of free VRAM, which a
+      # full pool does not leave (HTTP 400 on 0.5.5); on the CPU a 1024x768
+      # picture costs 3.8 s, and the context stays whole.
+      # SPEED: ~200 t/s decode of prose, ~320-330 on short chat prompts
+      # (DFlash 2 drafting, 16 tokens a pass), 14.7K t/s prefill. Tool calls,
+      # thinking toggle and the abliteration verified (answers what stock Qwen
+      # refuses). Basalt answers ONLY to the key.
       RUNTIME="basalt"
       BASALT_RECIPE="qwen38-rvn"
       SNAPSHOT_REPO="Dirys/Qwen3.8-27B-Heretic-RVN-NVFP4A16"
       BASALT_FILE="Qwen3.8-27B-RVN-NVFP4.basalt"
       MODEL_ARGS=(
-        --max-context 360448
-        --parallel 2
+        --max-context 262144
         --kv int8
         --vision cpu
+      )
+      ;;
+    qwen4-uncensored)
+      # Qwen4-35B-A3B (Qwen, 2026-12-03, Apache-2.0), abliterated, as one
+      # Basalt pack: Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt (32.0 GiB).
+      # Heretic 2 Arbitrary-Rank Ablation of the official BF16 on layers 18-27:
+      # 3/100 refusals (stock 91/100) at KL 0.048 — the lowest-KL uncensored
+      # Qwen4 with published numbers (Dec 2026). Built like the official
+      # jesdga pack: NVFP4 routed experts, int8 dense/head, FP8
+      # hyper-connections, IQ4_NL n-gram table, vision, the 12-07 MTP drafter
+      # and RadixArk's DFlash 2 drafter. Needs Basalt >= 0.7.0 (qwen4exp).
+      # Architecture: 40 layers (30 Gated DeltaNet + 10 QSA sparse attention:
+      # only 10 layers keep KV, 2 KV heads), 256 experts top-8 + shared, ~3B
+      # active, plus a 20B-param n-gram embedding (PLE) that is a pure lookup:
+      # --ple-io ram keeps it (10.7 GiB) in host RAM, off the card (run.sh
+      # lifts the memlock limit so it can be locked). Native ctx 1,048,576.
+      #
+      # 1,048,576 ctx, --kv int8, VERIFIED 2026-12-08 (Basalt 0.7.1): 19.1 GiB
+      # of weights on the card (every expert resident), 24 GB idle, 31.3 GB with
+      # a 1,039,685-token prompt; needle at 10% depth recalled, read in 59 s
+      # (17.7K t/s; inkling2-mini needs 642 s for 1M). Slots come from one
+      # elastic KV pool (up to 64, any of them may reach the whole 1M): four
+      # concurrent 200K needles all recalled. --vision dynamic (the encoder
+      # borrows expert-cache room per image) verified with a PNG.
+      # SPEED (bench-speed.sh): 444 t/s decode, 34K t/s prefill (16K), 970 t/s
+      # total with 4 at once — the fastest entry here. Tool calls, reasoning
+      # effort (off/low/high/xhigh, Qwen's own encoder) and the abliteration
+      # verified. Basalt answers ONLY to the key.
+      RUNTIME="basalt"
+      SNAPSHOT_REPO="Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt"
+      BASALT_FILE="Qwen4-35B-A3B-Abliterated-NVFP4.basalt"
+      MODEL_ARGS=(
+        --max-context 1048576
+        --kv int8
+        --ple-io ram
+        --vision dynamic
       )
       ;;
     inkling2-mini)
@@ -609,21 +651,17 @@ select_model() {
       # The routed experts are the release's NVFP4 bit for bit (publisher: KLD
       # 0.003, 97.8% top-1 vs the release). Native context 1,048,576.
       #
-      # 2 slots x 262,144 (--max-context 524288 --parallel 2), VERIFIED
-      # 2026-11-22: 25.1 GB idle, 13.2 GiB of experts on the card, 3.9 GiB in
-      # RAM (copied back while the caches leave room: hit=100% under load).
-      # Needle recalled at 257,342 tokens, read in 46 s (5,751 t/s). Two slots
-      # because Basalt time-shares the GPU — total throughput stays ~300 t/s
-      # with 1, 2 or 4 requests — so slots buy "no one waits behind a long
-      # answer", not speed; 4 x 196K fits only with 13.4 GiB of experts on the
-      # CPU (4 at once: 183 t/s total, 45-54 each) and 4 x 262K does not fit
-      # (2.8 GB short with every expert in RAM: per-slot KV is allocated
-      # upfront). Single slot at the full 1M also VERIFIED (override
-      # --max-context 1048576 --parallel 1): 12.1 GiB of experts start in RAM,
-      # 28.7 GB, needle at 1,016,842 tokens in 642 s (1,622 t/s), decode ~21 t/s
-      # at that depth, 285 t/s on a short chat.
-      # SPEED: ~290-300 t/s decode short prompts (DSpark drafting on, up to 7
-      # tokens a pass), ~150 each with 2 running. Vision (--vision dynamic,
+      # --max-context 524288, --kv fp8, VERIFIED 2026-12-08 on Basalt 0.7.1:
+      # slots come from one elastic KV pool (up to 64, each able to reach the
+      # whole 524K; 0.7 dropped --parallel, which split it into 2 x 262K).
+      # 15.0 GiB of experts on the card, 2.1 GiB in RAM (copied back while the
+      # caches leave room). A needle at 517,950 tokens recalled (104 s, 31.4
+      # GB); two concurrent needles at 250K and 252K both recalled. At the full
+      # --max-context 1048576 it boots with 12.9 GiB of experts in RAM (on
+      # 0.5.5 that meant ~21 t/s decode at 1M depth, 642 s to read 1M), hence
+      # 524288 as the default.
+      # SPEED (0.7.1, bench-speed.sh): 281 t/s decode, 20K t/s prefill (16K),
+      # 537 t/s total with 4 at once (DSpark drafting on, up to 7 tokens a pass). Vision (--vision dynamic,
       # encoded in the engine) and tool calls verified; reasoning effort via the
       # template. --kv fp8 halves the KV cache (16 KiB/position).
       # Basalt answers ONLY to --alias (the key): the UI proxy rewrites other
@@ -634,7 +672,6 @@ select_model() {
       BASALT_FILE="Inkling-2-Mini-NVFP4-DQ8.basalt"
       MODEL_ARGS=(
         --max-context 524288
-        --parallel 2
         --kv fp8
         --vision dynamic
       )
@@ -1227,6 +1264,11 @@ if [[ -n "${VLLM_API_KEY:-}" ]]; then
   fi
 fi
 
+# Basalt locks tables it keeps in RAM (--ple-io ram: Qwen4's 10.7 GiB n-gram
+# table) with mlock; Docker's default 8 MiB memlock limit makes that fail
+# ("PLE table lock incomplete") and the pages stay unlocked, i.e. swappable.
+[[ "$RUNTIME" == "basalt" ]] && RUN_ARGS+=(--ulimit memlock=-1:-1)
+
 # Always detached. Restart policy = resilience (survive crash + reboot); see
 # RESTART_POLICY above. Set RESTART_POLICY=no to debug a config that won't boot.
 RUN_ARGS+=(-d --restart "$RESTART_POLICY")
@@ -1295,8 +1337,8 @@ elif [[ "$RUNTIME" == "basalt" ]]; then
     case "$1" in
       --max-model-len)          USER_ARGS+=(--max-context "$2"); shift 2 ;;
       --max-model-len=*)        USER_ARGS+=(--max-context "${1#*=}"); shift ;;
-      --max-num-seqs)           USER_ARGS+=(--parallel "$2"); shift 2 ;;
-      --max-num-seqs=*)         USER_ARGS+=(--parallel "${1#*=}"); shift ;;
+      --max-num-seqs)           USER_ARGS+=(--max-running "$2"); shift 2 ;;
+      --max-num-seqs=*)         USER_ARGS+=(--max-running "${1#*=}"); shift ;;
       --gpu-memory-utilization) echo ">>> note: Basalt sizes memory itself; dropping $1 $2" >&2; shift 2 ;;
       --gpu-memory-utilization=*) echo ">>> note: Basalt sizes memory itself; dropping $1" >&2; shift ;;
       *)                        USER_ARGS+=("$1"); shift ;;

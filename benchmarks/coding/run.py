@@ -96,10 +96,16 @@ def grade(task, code):
 def extract(task, content):
     lang = "sql" if task["kind"] == "sql" else "python"
     blocks = re.findall(r"```(?:" + lang + r"|py|sqlite)?[ \t]*\n(.*?)```", content, re.S | re.I)
-    return (blocks[-1] if blocks else content).strip()
+    if blocks:
+        return blocks[-1].strip()
+    # An answer whose closing fence is missing: drop the opening fence line rather
+    # than grading the fence as code (applied to every model alike).
+    m = re.match(r"\s*```[\w+-]*[ \t]*\n(.*)", content, re.S)
+    return (m.group(1) if m else content).strip()
 
-def ask(url, model, prompt, max_tokens, timeout):
+def ask(url, model, prompt, max_tokens, timeout, extra=None):
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens}
+    body.update(extra or {})
     req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
     t0 = time.time()
@@ -117,6 +123,8 @@ def main():
     ap.add_argument("--suite", choices=["base", "hard", "all"], default="base")
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--timeout", type=int, default=1200)
+    ap.add_argument("--body", default="{}", help='extra JSON merged into each request, e.g. \'{"reasoning_effort": "xhigh"}\'')
+    ap.add_argument("--label", help="model name written to the results (default: --model)")
     a = ap.parse_args()
     pool = {"base": _BASE, "hard": tasks_hard.TASKS, "all": _BASE + tasks_hard.TASKS}[a.suite]
     tasks = [t for t in pool if not a.only or t["id"] in a.only.split(",")]
@@ -130,12 +138,12 @@ def main():
     for t in tasks:
         content = ""
         try:
-            secs, content, rlen, toks, fin = ask(a.url, a.model, t["prompt"].strip(), a.max_tokens, a.timeout)
+            secs, content, rlen, toks, fin = ask(a.url, a.model, t["prompt"].strip(), a.max_tokens, a.timeout, json.loads(a.body))
             code = extract(t, content)
             p, n, why = grade(t, code) if code else (0, 1, "no answer (finish=%s)" % fin)
         except Exception as e:
             secs, rlen, toks, fin, p, n, why = a.timeout, 0, 0, "error", 0, 1, f"request failed: {e}"[:200]
-        row = dict(model=a.model, task=t["id"], family=t["family"], passed=int(p == n), tests_passed=p, tests=n,
+        row = dict(model=a.label or a.model, task=t["id"], family=t["family"], passed=int(p == n), tests_passed=p, tests=n,
                    seconds=round(secs, 1), tokens=toks, reasoning_chars=rlen, finish=fin, why=why)
         rows.append(row)
         print(json.dumps(row), flush=True)
