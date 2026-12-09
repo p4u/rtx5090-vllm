@@ -34,9 +34,13 @@ Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
 - **`qwen4-uncensored` (Qwen4-35B-A3B) is the fastest model here, local or
   cloud, and the least accurate but one.** It finished the set in 2.6 minutes
   (as fast as Sonnet) by thinking very little (median 1.7K tokens per task),
-  and solved 74%. Every miss was a real bug, none a timeout. The stock Qwen4
-  pack and a second abliteration score the same, so it is the model, not the
-  uncensoring ([below](#qwen4-35b-a3b-is-it-the-abliteration)).
+  and solved 74% (78% over five runs). Every miss was a real bug, none a
+  timeout. The stock Qwen4 pack and a second abliteration score the same, so
+  it is the model, not the uncensoring
+  ([below](#qwen4-35b-a3b-is-it-the-abliteration)). Prompting, effort,
+  fine-tunes and 8-bit weights don't raise it either, but its misses rarely
+  repeat: 3 attempts solve 96%, 5 solve every task
+  ([below](#qwen4-35b-a3b-can-it-be-made-more-accurate)).
 - **`inkling2-mini` is the balanced fast local model.** It finished in 5
   minutes, within 2× of the cloud models, at 89%.
 - **The engine matters as much as the weights.** The same uncensored Qwen
@@ -192,6 +196,46 @@ median stays under 2K tokens per task, against ~12K for Qwen3.8-27B. Its
 strengths are elsewhere: speed (444 t/s decode, 34K t/s prefill), a verified
 1M context read in a minute, and 64 concurrent slots.
 
+### Qwen4-35B-A3B: can it be made more accurate?
+
+Measured 2026-12-09, same 23 tasks, on Basalt 0.7.1 unless noted. Three more
+default runs came first, to size the noise. They scored 81%, against 74% for
+the first two, so **identical settings differ by about ±7 points between
+runs**, and the default is best read as the five runs pooled:
+
+| what was tried | runs | solved | full pass |
+|---|---:|---:|---:|
+| `qwen4-uncensored` default (temperature 1.0), pooled | 5 | 78% (90/115) | 2.7 min |
+| temperature 0.6 | 2 | 80% (37/46) | **2.3 min** |
+| a second turn: "review your solution for bugs, then give the final code" | 2 | 80% (37/46) | 7.3 min |
+| a careful-thinking system prompt + `reasoning_effort: "xhigh"` | 2 | 76% (35/46) | 3.8 min |
+| `reasoning_effort: "xhigh"` alone | 2 | 78% (36/46) | 2.7 min |
+| [nokeepai Unbound v1.1](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-Basalt) fine-tune (IQ4_NL n-gram table) | 3 | 80% (55/69) | 2.4 min |
+| the same, Q8_0 n-gram table | 3 | 71% (49/69) | 2.3 min |
+| [SC117](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF) UD-Q8_K_XL GGUF (8-bit experts) on upstream llama.cpp `c09e86b`, 12 layers of experts in RAM, ~78 t/s | 1+ (base only, stopped) | 80% (16/20) | 5.4 min (base only) |
+
+**Nothing here moves it beyond the noise.** Prompting, more thinking, a
+review turn, a better-tuned fine-tune and 8-bit weights all land at 71–83%.
+The review turn triples the time for nothing measurable. The 8-bit GGUF runs
+at about a sixth of Basalt's decode speed, with no gain on the 20 answers
+measured before it was stopped. `run.sh` ships
+`--temperature 0.6` anyway: it is cheap, among the best results and the
+fastest, though its edge is not proven.
+
+**What does work is retrying.** Across the five default runs, the share of
+tasks solved by at least one of *k* attempts:
+
+| attempts | 1 | 2 | 3 | 5 |
+|---|---:|---:|---:|---:|
+| solved by at least one | 78% | 91% | 96% | **100%** |
+
+The failures are real but rarely repeat, and every task was solved at least
+once. A client that runs tests and retries on failure (an agent with a test
+suite, the UI chat's `run_python` tool) gets most of the way to
+`qwen38-uncensored-basalt`'s 98%, while still finishing faster than that
+model's single answer. Without tests to choose by, two attempts are just two
+guesses.
+
 ### Per task (passed / attempts, median seconds)
 
 | task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
@@ -315,6 +359,8 @@ python3 grade_files.py ANSWER_DIR claude-opus-5.5 1   # grade a directory of ans
 python3 regrade.py                       # re-grade every stored answer with the current extractor
 python3 run.py --url http://127.0.0.1:8080 --model qwen4-uncensored --label qwen4-uncensored-xhigh \
   --body '{"reasoning_effort": "xhigh"}' --suite all --out results/variants/x.jsonl   # one variant run
+# also: --system "..." (a system prompt), --review (second "review and fix" turn);
+# BENCH_API_KEY=<token> in the env sends a bearer token (e.g. a production port)
 ```
 
 It writes `results/[hard-]<key>-r<N>.jsonl`, one row per task with the raw

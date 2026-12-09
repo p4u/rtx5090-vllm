@@ -8,7 +8,7 @@ Answers run in the vllm-pysandbox image (no network, read-only rootfs, 1 GB / 2 
 Per task the result row holds: pass, tests passed / total, wall seconds to the
 answer, completion tokens, reasoning characters, and the failure reason.
 """
-import argparse, json, re, subprocess, sys, time, urllib.request
+import argparse, json, os, re, subprocess, sys, time, urllib.request
 from tasks import TASKS as _BASE, SQL_SETUP
 import tasks_hard
 
@@ -103,17 +103,36 @@ def extract(task, content):
     m = re.match(r"\s*```[\w+-]*[ \t]*\n(.*)", content, re.S)
     return (m.group(1) if m else content).strip()
 
-def ask(url, model, prompt, max_tokens, timeout, extra=None):
-    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens}
-    body.update(extra or {})
-    req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
-                                 {"Content-Type": "application/json"})
-    t0 = time.time()
+REVIEW = ("Review your solution above for bugs: re-read the task, trace it on the examples and on edge cases "
+          "(empty input, boundaries, large sizes, ties), and check the required output format. Then give the final, "
+          "corrected solution in the same format as before (the complete code in one fenced block).")
+
+def _post(url, body, timeout):
+    hdr = {"Content-Type": "application/json"}
+    if os.environ.get("BENCH_API_KEY"):    # env, not argv: keeps the key out of `ps`
+        hdr["Authorization"] = "Bearer " + os.environ["BENCH_API_KEY"]
+    req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(), hdr)
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        d = json.load(r)
+        return json.load(r)
+
+def ask(url, model, prompt, max_tokens, timeout, extra=None, system=None, review=False):
+    msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    body = {"model": model, "messages": msgs, "max_tokens": max_tokens}
+    body.update(extra or {})
+    t0 = time.time()
+    d = _post(url, body, timeout)
     m = d["choices"][0]["message"]
-    return (time.time() - t0, m.get("content") or "", len(m.get("reasoning_content") or m.get("reasoning") or ""),
-            d.get("usage", {}).get("completion_tokens", 0), d["choices"][0].get("finish_reason"))
+    content, rlen = m.get("content") or "", len(m.get("reasoning_content") or m.get("reasoning") or "")
+    toks, fin = d.get("usage", {}).get("completion_tokens", 0), d["choices"][0].get("finish_reason")
+    if review and content:    # second turn: the model checks and corrects its own answer (no execution)
+        body["messages"] = msgs + [{"role": "assistant", "content": content}, {"role": "user", "content": REVIEW}]
+        d = _post(url, body, timeout)
+        m = d["choices"][0]["message"]
+        if m.get("content"):
+            content = m["content"]
+        rlen += len(m.get("reasoning_content") or m.get("reasoning") or "")
+        toks += d.get("usage", {}).get("completion_tokens", 0); fin = d["choices"][0].get("finish_reason")
+    return time.time() - t0, content, rlen, toks, fin
 
 def main():
     ap = argparse.ArgumentParser()
@@ -124,6 +143,8 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--timeout", type=int, default=1200)
     ap.add_argument("--body", default="{}", help='extra JSON merged into each request, e.g. \'{"reasoning_effort": "xhigh"}\'')
+    ap.add_argument("--system", help="system prompt sent with every task")
+    ap.add_argument("--review", action="store_true", help="add a second turn asking the model to review and fix its answer")
     ap.add_argument("--label", help="model name written to the results (default: --model)")
     a = ap.parse_args()
     pool = {"base": _BASE, "hard": tasks_hard.TASKS, "all": _BASE + tasks_hard.TASKS}[a.suite]
@@ -138,7 +159,8 @@ def main():
     for t in tasks:
         content = ""
         try:
-            secs, content, rlen, toks, fin = ask(a.url, a.model, t["prompt"].strip(), a.max_tokens, a.timeout, json.loads(a.body))
+            secs, content, rlen, toks, fin = ask(a.url, a.model, t["prompt"].strip(), a.max_tokens, a.timeout, json.loads(a.body),
+                                                 a.system, a.review)
             code = extract(t, content)
             p, n, why = grade(t, code) if code else (0, 1, "no answer (finish=%s)" % fin)
         except Exception as e:

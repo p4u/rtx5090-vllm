@@ -632,6 +632,11 @@ select_model() {
       # total with 4 at once — the fastest entry here. Tool calls, reasoning
       # effort (off/low/high/xhigh, Qwen's own encoder) and the abliteration
       # verified. Basalt answers ONLY to the key.
+      # --temperature 0.6 (default for requests that set none; the checkpoint's
+      # is 1.0): on the coding benchmark 80% vs 78% over 5 runs at 1.0 —
+      # within noise (+-7 points between identical runs) but among the best of
+      # every setting tried, and the fastest (2.3 min per pass). Requests that
+      # send their own temperature still win.
       RUNTIME="basalt"
       SNAPSHOT_REPO="Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt"
       BASALT_FILE="Qwen4-35B-A3B-Abliterated-NVFP4.basalt"
@@ -640,6 +645,7 @@ select_model() {
         --kv int8
         --ple-io ram
         --vision dynamic
+        --temperature 0.6
       )
       ;;
     inkling2-mini)

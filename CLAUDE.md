@@ -195,7 +195,10 @@ differs from the other two in ways the stack absorbs:
   `reasoning_effort: "xhigh"`): fastest model here, but 74% on the coding
   benchmark against 98% for the Qwen3.8-27B RVN pack. The stock and a second
   abliterated pack score the same, so don't blame (or re-pick) the
-  abliteration for it.
+  abliteration for it. Already tried, all within the ±7-point run-to-run
+  noise: temperature 0.6 (shipped as `--temperature 0.6`), xhigh, a system
+  prompt, a review turn, the Unbound fine-tune, a Q8_0 n-gram table, an
+  8-bit GGUF on llama.cpp. Retries with tests are what work (pass@3 96%).
 
 The branch is deliberately narrow — everything the rest of the stack depends on
 is preserved rather than special-cased downstream:

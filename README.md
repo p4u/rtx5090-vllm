@@ -431,7 +431,9 @@ runs five local models and Claude Opus / Sonnet / Haiku 5.5 through 23 graded
 programming tasks. Locally, `qwen38-uncensored-basalt` solves 98% (as Haiku does)
 in 21 minutes for the set, `inkling2-mini` 89% in 5, and `qwen4-uncensored` 74%
 in 2.6 — as fast as the cloud models, but Qwen4-35B-A3B thinks little and slips
-more (the stock Qwen4 pack scores the same, so it is not the abliteration). The
+more (the stock Qwen4 pack scores the same, so it is not the abliteration).
+Its slips rarely repeat, though: with tests to retry against, 3 attempts solve
+96% of the tasks, which no prompt, effort level or 8-bit build matched. The
 same RVN weights on llama.cpp solve 83%, because llama.cpp sets no thinking budget.
 
 ### Three runtimes
