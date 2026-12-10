@@ -26,7 +26,8 @@ MAX_TOKENS=2000  # enough for reasoning models
 ALL_MODELS=(
   "bonsai2|262144|Bonsai 2 ternary 27B PQ2_0 + vision [llama.cpp fork]"
   "qwen38-uncensored-basalt|262144|RVN NVFP4 Basalt pack, shared KV-pool slots, int8 KV [Basalt]"
-  "qwen4-uncensored|1048576|Qwen4-35B-A3B abliterated Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
+  "qwen4-uncensored|1048576|Qwen4-35B-A3B abliterated 8-bit MXFP8 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
+  "qwen4-uncensored-fast|1048576|Qwen4-35B-A3B abliterated 4-bit NVFP4 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
   "qwen38-fable|524288|DavidAU TURBO Fable Q4_K_M+MTP, YaRN x4, q4_0 KV [llama.cpp fork]"
   "qwen38-uncensored|442368|Qwen3.8 RVN abliterated Q5_K_M+MTP, 4 unified slots, YaRN x4, q4_0 KV [llama.cpp fork]"

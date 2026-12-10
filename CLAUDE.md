@@ -155,13 +155,19 @@ saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
 
 A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
-drafter — which nothing else reads (`qwen4-uncensored`, `inkling2-mini`,
-`qwen38-uncensored-basalt`). Qwen4-35B-A3B needs Basalt ≥ 0.7.0.
+drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
+`inkling2-mini`, `qwen38-uncensored-basalt`). Qwen4-35B-A3B needs Basalt
+≥ 0.7.0, its MXFP8 (8-bit) pack ≥ 0.7.2.
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
 release tag (`BASALT_REF`; `run.sh`'s `BASALT_IMAGE` tag follows it). Packs
 come from HF like weights (`BASALT_FILE`), or, when nobody publishes one, from
 `build-basalt-pack.sh <recipe>` (`BASALT_RECIPE` in the case block; built on
-a miss into `cache/basalt-packs/`). The qwen38-rvn recipe grafts the stock
+a miss into `cache/basalt-packs/`). A pack published in pieces lists them in
+`BASALT_PARTS` (plus `BASALT_SHA256` of the whole): run.sh fetches each with
+`resolve_cached_file`, joins them into `cache/basalt-packs/BASALT_FILE`, checks
+the hash and deletes the parts — walking each part's whole symlink chain, since
+newer `hf` versions link the repo blob onward into a shared `cache/blobs/`
+store (deleting only `readlink -f`'s target left dangling links). The qwen38-rvn recipe grafts the stock
 release's 15 `mtp.*` tensors into an overlay checkpoint (range requests, no
 55 GB download) because the RVN NVFP4 checkpoint lost them and Basalt's qwen35
 converter requires them; the graft must be named like a shard
@@ -185,20 +191,26 @@ differs from the other two in ways the stack absorbs:
 - Since 0.7 `--parallel` is **gone** (a launch carrying it stops at start):
   slots come from one elastic KV pool, up to 64, each able to reach the whole
   `--max-context`; `--max-running N` caps them, and the override panel's
-  `--max-num-seqs` maps to it. So `--max-context` is the per-request ceiling
+  `--max-num-seqs` maps to it. 0.7.2 made `--max-running` default to **1**,
+  so every Basalt entry sets `--max-running 64` explicitly. So `--max-context` is the per-request ceiling
   (capped at the model's native length: qwen35 refuses 360448 > 262144) and
   the UI meter reads it as `--max-model-len`.
 - run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
   (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
   Docker's 8 MiB default makes that fail ("PLE table lock incomplete").
 - Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per coding task, ~2K at
-  `reasoning_effort: "xhigh"`): fastest model here, but 74% on the coding
-  benchmark against 98% for the Qwen3.8-27B RVN pack. The stock and a second
-  abliterated pack score the same, so don't blame (or re-pick) the
-  abliteration for it. Already tried, all within the ±7-point run-to-run
-  noise: temperature 0.6 (shipped as `--temperature 0.6`), xhigh, a system
-  prompt, a review turn, the Unbound fine-tune, a Q8_0 n-gram table, an
-  8-bit GGUF on llama.cpp. Retries with tests are what work (pass@3 96%).
+  `reasoning_effort: "xhigh"`): fastest model here, but less accurate on the
+  coding benchmark than the Qwen3.8-27B RVN pack (98%). The stock and a second
+  abliterated pack score no better, so don't blame (or re-pick) the
+  abliteration for it. The one change that helped: 8-bit MXFP8 experts —
+  86% (hard tier 13/18) vs 80% (8/18) for the 4-bit NVFP4 pack on the same
+  engine, and the stock pack moved 72%→80% the same way — so the 8-bit pack is
+  `qwen4-uncensored` and the 4-bit one `qwen4-uncensored-fast` (~20% faster).
+  Already tried, all within the ±7-point run-to-run noise: temperature 0.6
+  (shipped as `--temperature 0.6`), xhigh, a system prompt, a review turn, the
+  Unbound fine-tune, a Q8_0 n-gram table, an 8-bit GGUF on llama.cpp (whose
+  ~78 t/s makes it pointless anyway). Retries with tests work best (pass@3 96%
+  on the 4-bit pack).
 
 The branch is deliberately narrow — everything the rest of the stack depends on
 is preserved rather than special-cased downstream:

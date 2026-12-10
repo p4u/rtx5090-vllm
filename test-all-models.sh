@@ -29,6 +29,7 @@ PROMPT="Reply with exactly one sentence confirming you are working."
 ALL_MODELS=(
   bonsai2
   qwen4-uncensored
+  qwen4-uncensored-fast
   qwen38-uncensored
   qwen38-uncensored-basalt
   qwen38-fable

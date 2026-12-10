@@ -86,7 +86,7 @@ for m in MODELS:
                     va="center", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7, shrinkA=0, shrinkB=5))
     else:
         ax.annotate(text, (x, y), xytext=(10, 0), textcoords="offset points", fontsize=9.5, color=INK, va="center")
-ax.set_xlabel("minutes to answer every task once (base + hard suite, mean of 2 runs)")
+ax.set_xlabel("minutes to answer every task once (base + hard suite, mean of 2–3 runs)")
 ax.set_ylabel("tasks solved (pass@1)")
 ax.yaxis.set_major_formatter(PercentFormatter(1.0)); ax.set_ylim(0, 1.24); ax.set_yticks([0, .2, .4, .6, .8, 1.0])
 ax.set_xlim(0, max(suite_minutes(m) for m in MODELS) * 1.55)

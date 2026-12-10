@@ -1,12 +1,13 @@
 # Coding benchmark: local models on one RTX 5090 vs Claude
 
 Eight models on 23 real programming tasks, each answer executed and graded,
-each task asked twice:
+each task asked two or three times:
 - **Five local models**, served by this repo on a single RTX 5090 (32 GB),
   each with the exact launch flags `run.sh` ships.
 - **Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5**, in Anthropic's cloud.
 
-Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
+Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08 and
+re-measured 2026-12-10 as the 8-bit pack it now serves.
 
 ![Quality vs time](coding/charts/quality_vs_time.png)
 
@@ -19,7 +20,7 @@ Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
 | **Claude Haiku 5.5** | cloud | 98% (45/46) | 33/34 | **12/12** | **2.5 min** | **4.7 s** |
 | **`qwen38-uncensored-basalt`** | RTX 5090 · Basalt | **98%** (45/46) | **34/34** | 11/12 | 21.0 min | 48.6 s |
 | **`inkling2-mini`** | RTX 5090 · Basalt | 89% (41/46) | 32/34 | 9/12 | 5.0 min | 7.5 s |
-| **`qwen4-uncensored`** | RTX 5090 · Basalt | 74% (34/46) | 27/34 | 7/12 | **2.6 min** | **2.5 s** |
+| **`qwen4-uncensored`** | RTX 5090 · Basalt | 86% (59/69) | 46/51 | 13/18 | 3.2 min | **3.0 s** |
 | **`qwen38-uncensored`** | RTX 5090 · llama.cpp | 83% (38/46) | 33/34 | 5/12 | 55.5 min | 99.2 s |
 | **`bonsai2`** | RTX 5090 · llama.cpp | 76% (35/46) | 30/34 | 5/12 | 39.9 min | 70.4 s |
 
@@ -31,15 +32,15 @@ Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
   It solved every base task and 11 of 12 hard ones, but needed about 8× the
   time (21 vs 2.5 minutes). It is the local choice when correctness matters,
   privately and without refusals.
-- **`qwen4-uncensored` (Qwen4-35B-A3B) is the fastest model here, local or
-  cloud, and the least accurate but one.** It finished the set in 2.6 minutes
-  (as fast as Sonnet) by thinking very little (median 1.7K tokens per task),
-  and solved 74% (78% over five runs). Every miss was a real bug, none a
-  timeout. The stock Qwen4 pack and a second abliteration score the same, so
-  it is the model, not the uncensoring
-  ([below](#qwen4-35b-a3b-is-it-the-abliteration)). Prompting, effort,
-  fine-tunes and 8-bit weights don't raise it either, but its misses rarely
-  repeat: 3 attempts solve 96%, 5 solve every task
+- **`qwen4-uncensored` (Qwen4-35B-A3B) is the fastest local model, close to
+  the cloud ones.** It finished the set in 3.2 minutes by thinking very
+  little (median 1.8K tokens per task) and solved 86%. Every miss was a real
+  bug, none a timeout. The stock Qwen4 pack and a second abliteration score no
+  better, so it is the model, not the uncensoring
+  ([below](#qwen4-35b-a3b-is-it-the-abliteration)). The one change that raised
+  it was 8-bit experts: the 4-bit pack (now `qwen4-uncensored-fast`) solves
+  80%. Prompting, effort and fine-tunes don't, but its misses rarely repeat:
+  3 attempts of the 4-bit pack solve 96%, 5 solve every task
   ([below](#qwen4-35b-a3b-can-it-be-made-more-accurate)).
 - **`inkling2-mini` is the balanced fast local model.** It finished in 5
   minutes, within 2× of the cloud models, at 89%.
@@ -54,7 +55,7 @@ Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08.
 
 | model | runs on | weights | how it ran |
 |---|---|---|---|
-| `qwen4-uncensored` | RTX 5090, Basalt v0.7.1 | Qwen4-35B-A3B (MoE, ~3B active), Heretic ARA abliteration ([Shockem](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt)), NVFP4 experts, DFlash 2 drafter | 1M KV pool, int8 KV, reasoning effort `high` (the default) |
+| `qwen4-uncensored` | RTX 5090, Basalt v0.7.2 | Qwen4-35B-A3B (MoE, ~3B active), abliterated ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt)), 8-bit MXFP8 experts, DFlash 2 drafter | int8 KV, temperature 0.6, reasoning effort `high` (the default); 3 runs |
 | `qwen38-uncensored-basalt` | RTX 5090, Basalt v0.5.5 | Qwen3.8-27B, RVN abliteration, NVFP4, DFlash 2 drafter | 2 slots × 176K, int8 KV |
 | `inkling2-mini` | RTX 5090, Basalt v0.5.5 | Inkling 2 Mini (MoE, 3.4B active), NVFP4 experts, DSpark drafter | 2 slots × 262K, fp8 KV |
 | `qwen38-uncensored` | RTX 5090, llama.cpp (prism fork `d12ca13`) | same RVN weights, GGUF Q5_K_M + MTP | 4 slots sharing 432K (YaRN ×4), q4_0 KV |
@@ -129,7 +130,7 @@ they split:**
 | Claude Opus / Sonnet / Haiku | 100% |
 | `qwen38-uncensored-basalt` | 92% |
 | `inkling2-mini` | 75% |
-| `qwen4-uncensored` | 58% |
+| `qwen4-uncensored` | 72% |
 | `qwen38-uncensored` (llama.cpp) | 42% |
 | `bonsai2` | 42% |
 
@@ -137,7 +138,7 @@ they split:**
 
 The local models spend most of their time thinking:
 - **`qwen4-uncensored`** answers most tasks in 1–7 s, faster than the cloud
-  models: it decodes at ~440 tokens/s and thinks for a median 1.7K tokens.
+  models: it decodes at ~360 tokens/s and thinks for a median 1.8K tokens.
 - **`inkling2-mini`** stays within a few seconds of the cloud models on easy
   tasks, because it thinks briefly and decodes at ~300 tokens/s.
 - **The two Qwen builds and `bonsai2`** think 9–12K tokens per task, so they
@@ -176,14 +177,16 @@ The fix to try is a thinking budget on the llama.cpp entries
 
 ### Qwen4-35B-A3B: is it the abliteration?
 
-`qwen4-uncensored` scored well below the Qwen3.8-27B builds, so the same 23
-tasks × 2 ran on three more Qwen4-35B-A3B configurations on the same engine
-(Basalt 0.7.1, same flags; rows in `coding/results/variants/`):
+The first `qwen4-uncensored` (the 4-bit Shockem pack, now
+`qwen4-uncensored-fast`) scored well below the Qwen3.8-27B builds, so the same
+23 tasks × 2 ran on three more Qwen4-35B-A3B configurations on the same engine
+(Basalt 0.7.1, same flags, temperature 1.0; rows in `coding/results/variants/`,
+the Shockem runs as `qwen4-uncensored-t1`):
 
 | Qwen4-35B-A3B pack | uncensoring | solved | base | hard | full pass |
 |---|---|---:|---:|---:|---:|
 | [jesdga official](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt) | none (stock) | 72% (33/46) | 26/34 | 7/12 | 2.9 min |
-| **[Shockem](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt) (`qwen4-uncensored`)** | Heretic ARA, KL 0.048 | 74% (34/46) | 27/34 | 7/12 | 2.6 min |
+| **[Shockem](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt) (`qwen4-uncensored-fast`)** | Heretic ARA, KL 0.048 | 74% (34/46) | 27/34 | 7/12 | 2.6 min |
 | [SC117](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-Basalt) | rank-2 transplant | 76% (35/46) | 28/34 | 7/12 | 3.3 min |
 | Shockem, `reasoning_effort: "xhigh"` | Heretic ARA | 78% (36/46) | 30/34 | 6/12 | 2.7 min |
 
@@ -198,14 +201,15 @@ strengths are elsewhere: speed (444 t/s decode, 34K t/s prefill), a verified
 
 ### Qwen4-35B-A3B: can it be made more accurate?
 
-Measured 2026-12-09, same 23 tasks, on Basalt 0.7.1 unless noted. Three more
+Measured 2026-12-09 on the 4-bit Shockem pack (`qwen4-uncensored-fast`), same
+23 tasks, on Basalt 0.7.1 unless noted. Three more
 default runs came first, to size the noise. They scored 81%, against 74% for
 the first two, so **identical settings differ by about ±7 points between
 runs**, and the default is best read as the five runs pooled:
 
 | what was tried | runs | solved | full pass |
 |---|---:|---:|---:|
-| `qwen4-uncensored` default (temperature 1.0), pooled | 5 | 78% (90/115) | 2.7 min |
+| default (temperature 1.0), pooled | 5 | 78% (90/115) | 2.7 min |
 | temperature 0.6 | 2 | 80% (37/46) | **2.3 min** |
 | a second turn: "review your solution for bugs, then give the final code" | 2 | 80% (37/46) | 7.3 min |
 | a careful-thinking system prompt + `reasoning_effort: "xhigh"` | 2 | 76% (35/46) | 3.8 min |
@@ -215,14 +219,34 @@ runs**, and the default is best read as the five runs pooled:
 | [SC117](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF) UD-Q8_K_XL GGUF (8-bit experts) on upstream llama.cpp `c09e86b`, 12 layers of experts in RAM, ~78 t/s | 1+ (base only, stopped) | 80% (16/20) | 5.4 min (base only) |
 
 **Nothing here moves it beyond the noise.** Prompting, more thinking, a
-review turn, a better-tuned fine-tune and 8-bit weights all land at 71–83%.
-The review turn triples the time for nothing measurable. The 8-bit GGUF runs
-at about a sixth of Basalt's decode speed, with no gain on the 20 answers
-measured before it was stopped. `run.sh` ships
-`--temperature 0.6` anyway: it is cheap, among the best results and the
-fastest, though its edge is not proven.
+review turn and a better-tuned fine-tune all land at 71–83%. The review turn
+triples the time for nothing measurable. The 8-bit GGUF runs at about a sixth
+of Basalt's decode speed, with no gain on the 20 answers measured before it was
+stopped. `run.sh` ships `--temperature 0.6` anyway: it is cheap, among the best
+results and the fastest, though its edge is not proven.
 
-**What does work is retrying.** Across the five default runs, the share of
+**8-bit experts on Basalt are the exception.** Basalt 0.7.2 (2026-12-09) added
+MXFP8 packs: routed experts in 8 bits with a shared scale per 32 values
+(~2.7% weight error, against ~8–9% for NVFP4). Measured 2026-12-10, all on
+Basalt 0.7.2, temperature 0.6, 3 runs each:
+
+| Qwen4-35B-A3B pack | bits | solved | base | hard | full pass | decode |
+|---|---|---:|---:|---:|---:|---:|
+| **[KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt) abliterated (`qwen4-uncensored`)** | MXFP8 | **86% (59/69)** | 46/51 | **13/18** | 3.2 min | 358 t/s |
+| [jesdga official](https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt) (stock) | MXFP8 | 80% (55/69) | 46/51 | 9/18 | 4.1 min | 348 t/s |
+| Shockem abliterated (`qwen4-uncensored-fast`) | NVFP4 | 80% (55/69) | 47/51 | 8/18 | **2.3 min** | **444 t/s** |
+
+Both 8-bit packs beat their 4-bit counterparts (the stock pack scored 72% in
+NVFP4), and the gain is in the hard tier, where the base suite is already
+saturated. Each comparison alone is within the noise; together they are the
+most consistent signal in this section, so the 8-bit pack became
+`qwen4-uncensored` and the 4-bit one stays as `qwen4-uncensored-fast` (about
+20% faster in decode, 60% in prefill). The 8-bit pack is 57.6 GB; at 1M
+context, 5.6 GiB of its experts stay in RAM. The cost in speed is real: 358 vs
+444 t/s decode, 21K vs 34K t/s prefill, 700 vs 970 t/s with four requests at
+once.
+
+**What also works is retrying.** Across the five default 4-bit runs, the share of
 tasks solved by at least one of *k* attempts:
 
 | attempts | 1 | 2 | 3 | 5 |
@@ -240,38 +264,39 @@ guesses.
 
 | task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 |---|---|---|---|---|---|---|---|---|
-| A1 parse_duration | 1/2 · 9 s | 2/2 · 48 s | 2/2 · 10 s | 1/2 · 86 s | 2/2 · 86 s | 2/2 · 9 s | 2/2 · 8 s | 1/2 · 7 s |
-| A2 simplify_path | 2/2 · 1 s | 2/2 · 22 s | 2/2 · 3 s | 2/2 · 63 s | 2/2 · 38 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| A3 topo_lex | 2/2 · 1 s | 2/2 · 29 s | 2/2 · 2 s | 2/2 · 45 s | 2/2 · 33 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
-| A4 wrap_text | 2/2 · 2 s | 2/2 · 54 s | 2/2 · 27 s | 2/2 · 98 s | 2/2 · 129 s | 2/2 · 6 s | 2/2 · 6 s | 2/2 · 4 s |
-| B1 subarrays_div_k | 2/2 · 1 s | 2/2 · 7 s | 2/2 · 2 s | 2/2 · 8 s | 2/2 · 35 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| B2 grid_break_walls | 2/2 · 2 s | 2/2 · 54 s | 1/2 · 6 s | 2/2 · 54 s | 2/2 · 81 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 4 s |
-| B3 weighted_intervals | 2/2 · 2 s | 2/2 · 35 s | 2/2 · 4 s | 2/2 · 44 s | 2/2 · 51 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
-| B4 min_insert_palindrome | 1/2 · 7 s | 2/2 · 52 s | 2/2 · 4 s | 1/2 · 44 s | 2/2 · 146 s | 2/2 · 9 s | 2/2 · 4 s | 2/2 · 5 s |
-| B5 offline_deletions | 1/2 · 3 s | 2/2 · 43 s | 2/2 · 8 s | 2/2 · 47 s | 2/2 · 69 s | 2/2 · 7 s | 2/2 · 6 s | 2/2 · 6 s |
-| C1 lru_fix | 2/2 · 1 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 11 s | 2/2 · 12 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| C2 csv_fix | 1/2 · 6 s | 2/2 · 95 s | 2/2 · 18 s | 2/2 · 118 s | 2/2 · 126 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 6 s |
-| C3 business_days_fix | 1/2 · 3 s | 2/2 · 85 s | 2/2 · 4 s | 2/2 · 111 s | 2/2 · 169 s | 2/2 · 4 s | 2/2 · 4 s | 2/2 · 5 s |
-| D1 token_bucket | 2/2 · 4 s | 2/2 · 37 s | 1/2 · 6 s | 2/2 · 111 s | 2/2 · 147 s | 2/2 · 8 s | 2/2 · 4 s | 2/2 · 3 s |
-| D2 event_emitter | 2/2 · 7 s | 2/2 · 93 s | 2/2 · 22 s | 1/2 · 203 s | 2/2 · 292 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 5 s |
-| D3 transactional_kv | 1/2 · 6 s | 2/2 · 78 s | 2/2 · 12 s | 2/2 · 150 s | 1/2 · 329 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 10 s |
-| E1 top_paid_per_dept | 2/2 · 0 s | 2/2 · 1 s | 2/2 · 1 s | 2/2 · 4 s | 2/2 · 5 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 3 s |
-| E2 monthly_revenue | 1/2 · 1 s | 2/2 · 48 s | 2/2 · 5 s | 1/2 · 69 s | 2/2 · 26 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 5 s |
-| **H1 expr_eval** | 1/2 · 12 s | 1/2 · 101 s | 1/2 · 46 s | 0/2 · 234 s | 0/2 · 345 s | 2/2 · 21 s | 2/2 · 14 s | 2/2 · 18 s |
-| **H2 regex_engine** | 0/2 · 31 s | 2/2 · 113 s | 1/2 · 58 s | 0/2 · 234 s | 0/2 · 362 s | 2/2 · 24 s | 2/2 · 16 s | 2/2 · 22 s |
-| **H3 range_add_max** | 1/2 · 49 s | 2/2 · 106 s | 2/2 · 14 s | 0/2 · 234 s | 0/2 · 349 s | 2/2 · 21 s | 2/2 · 34 s | 2/2 · 12 s |
-| **H4 distinct_substrings** | 2/2 · 1 s | 2/2 · 97 s | 1/2 · 15 s | 2/2 · 206 s | 1/2 · 263 s | 2/2 · 8 s | 2/2 · 6 s | 2/2 · 10 s |
-| **H5 sql_cohort_retention** | 2/2 · 1 s | 2/2 · 15 s | 2/2 · 13 s | 2/2 · 56 s | 2/2 · 43 s | 2/2 · 6 s | 2/2 · 5 s | 2/2 · 7 s |
-| **H6 multi_bug_fix** | 1/2 · 4 s | 2/2 · 43 s | 2/2 · 16 s | 1/2 · 165 s | 2/2 · 195 s | 2/2 · 8 s | 2/2 · 7 s | 2/2 · 7 s |
+| A1 parse_duration | 1/3 · 5 s | 2/2 · 48 s | 2/2 · 10 s | 1/2 · 86 s | 2/2 · 86 s | 2/2 · 9 s | 2/2 · 8 s | 1/2 · 7 s |
+| A2 simplify_path | 3/3 · 1 s | 2/2 · 22 s | 2/2 · 3 s | 2/2 · 63 s | 2/2 · 38 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| A3 topo_lex | 2/3 · 1 s | 2/2 · 29 s | 2/2 · 2 s | 2/2 · 45 s | 2/2 · 33 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| A4 wrap_text | 3/3 · 3 s | 2/2 · 54 s | 2/2 · 27 s | 2/2 · 98 s | 2/2 · 129 s | 2/2 · 6 s | 2/2 · 6 s | 2/2 · 4 s |
+| B1 subarrays_div_k | 3/3 · 1 s | 2/2 · 7 s | 2/2 · 2 s | 2/2 · 8 s | 2/2 · 35 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| B2 grid_break_walls | 3/3 · 2 s | 2/2 · 54 s | 1/2 · 6 s | 2/2 · 54 s | 2/2 · 81 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 4 s |
+| B3 weighted_intervals | 3/3 · 2 s | 2/2 · 35 s | 2/2 · 4 s | 2/2 · 44 s | 2/2 · 51 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| B4 min_insert_palindrome | 3/3 · 24 s | 2/2 · 52 s | 2/2 · 4 s | 1/2 · 44 s | 2/2 · 146 s | 2/2 · 9 s | 2/2 · 4 s | 2/2 · 5 s |
+| B5 offline_deletions | 2/3 · 4 s | 2/2 · 43 s | 2/2 · 8 s | 2/2 · 47 s | 2/2 · 69 s | 2/2 · 7 s | 2/2 · 6 s | 2/2 · 6 s |
+| C1 lru_fix | 3/3 · 1 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 11 s | 2/2 · 12 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| C2 csv_fix | 3/3 · 5 s | 2/2 · 95 s | 2/2 · 18 s | 2/2 · 118 s | 2/2 · 126 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 6 s |
+| C3 business_days_fix | 3/3 · 4 s | 2/2 · 85 s | 2/2 · 4 s | 2/2 · 111 s | 2/2 · 169 s | 2/2 · 4 s | 2/2 · 4 s | 2/2 · 5 s |
+| D1 token_bucket | 3/3 · 6 s | 2/2 · 37 s | 1/2 · 6 s | 2/2 · 111 s | 2/2 · 147 s | 2/2 · 8 s | 2/2 · 4 s | 2/2 · 3 s |
+| D2 event_emitter | 3/3 · 7 s | 2/2 · 93 s | 2/2 · 22 s | 1/2 · 203 s | 2/2 · 292 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 5 s |
+| D3 transactional_kv | 2/3 · 8 s | 2/2 · 78 s | 2/2 · 12 s | 2/2 · 150 s | 1/2 · 329 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 10 s |
+| E1 top_paid_per_dept | 3/3 · 0 s | 2/2 · 1 s | 2/2 · 1 s | 2/2 · 4 s | 2/2 · 5 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 3 s |
+| E2 monthly_revenue | 3/3 · 1 s | 2/2 · 48 s | 2/2 · 5 s | 1/2 · 69 s | 2/2 · 26 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 5 s |
+| **H1 expr_eval** | 1/3 · 26 s | 1/2 · 101 s | 1/2 · 46 s | 0/2 · 234 s | 0/2 · 345 s | 2/2 · 21 s | 2/2 · 14 s | 2/2 · 18 s |
+| **H2 regex_engine** | 3/3 · 29 s | 2/2 · 113 s | 1/2 · 58 s | 0/2 · 234 s | 0/2 · 362 s | 2/2 · 24 s | 2/2 · 16 s | 2/2 · 22 s |
+| **H3 range_add_max** | 1/3 · 50 s | 2/2 · 106 s | 2/2 · 14 s | 0/2 · 234 s | 0/2 · 349 s | 2/2 · 21 s | 2/2 · 34 s | 2/2 · 12 s |
+| **H4 distinct_substrings** | 3/3 · 2 s | 2/2 · 97 s | 1/2 · 15 s | 2/2 · 206 s | 1/2 · 263 s | 2/2 · 8 s | 2/2 · 6 s | 2/2 · 10 s |
+| **H5 sql_cohort_retention** | 2/3 · 2 s | 2/2 · 15 s | 2/2 · 13 s | 2/2 · 56 s | 2/2 · 43 s | 2/2 · 6 s | 2/2 · 5 s | 2/2 · 7 s |
+| **H6 multi_bug_fix** | 3/3 · 5 s | 2/2 · 43 s | 2/2 · 16 s | 1/2 · 165 s | 2/2 · 195 s | 2/2 · 8 s | 2/2 · 7 s | 2/2 · 7 s |
 
 ### How they failed
 
 - **Claude Opus 5.5, Claude Sonnet 5.5:** no failures.
-- **`qwen4-uncensored` (12 failures), all real bugs, none out of tokens:**
-  wrong answers or crashes spread over 11 tasks (only H2, the regex engine,
-  failed in both runs), e.g. the same `"1h30m"` slip as Haiku (A1), a
-  segment-tree index error (H3), a CSV quoting miss (C2), and a SQL alias
-  that does not exist (E2).
+- **`qwen4-uncensored` (10 failures in 69 attempts), all real bugs, none out of
+  tokens:** spread over 7 tasks; A1 (the same `"1h30m"` slip as Haiku), H1
+  (crashes in the expression evaluator) and H3 (a segment-tree index error, a
+  wrong answer) failed twice. The rest: a union-find index error (B5), a
+  `__slots__` clash (D3), a `heappush` call missing an argument (A3), and a
+  cohort query off in its values (H5).
 - **Claude Haiku 5.5 (1 failure):** its duration parser rejected `"1h30m"` (A1,
   one run).
 - **`qwen38-uncensored-basalt` (1 failure):** its expression parser rejected a
@@ -304,12 +329,13 @@ guesses.
    local model to use when the answer has to be right and the work has to
    stay on your hardware or uncensored. The cost is time: about 50 s per task
    and 2 minutes on hard ones.
-3. **`qwen4-uncensored` is the fastest model, not the most accurate one.**
+3. **`qwen4-uncensored` is the fastest local model, not the most accurate one.**
    Qwen4-35B-A3B on Basalt answers in seconds, reads 1M tokens in a minute and
-   serves 64 requests at once, but solved 74%. Use it for chat, agents that
-   test and retry, long-document work and uncensored drafting; for code that
-   must be right the first time, `qwen38-uncensored-basalt` stays the local
-   pick. Its abliteration costs no measurable quality.
+   serves 64 requests at once, and solved 86% as an 8-bit pack (80% in 4
+   bits, `qwen4-uncensored-fast`). Use it for chat, agents that test and
+   retry, long-document work and uncensored drafting; for code that must be
+   right the first time, `qwen38-uncensored-basalt` stays the local pick. Its
+   abliteration costs no measurable quality.
 4. **`inkling2-mini` is the balanced fast local model.** It solved 89% at near-cloud
    latency on everyday tasks. In an agent loop that runs tests and retries, its
    quick, non-repeating slips are cheap to recover from.
@@ -321,9 +347,9 @@ guesses.
 
 ## Caveats
 
-- **Small numbers.** 23 tasks × 2 runs per model. Differences of one or two
-  attempts are within noise; the large gaps are not (hard tier 100 / 92 / 75
-  / 58 / 42%; 2.5–55 minutes per pass).
+- **Small numbers.** 23 tasks × 2 runs per model (3 for `qwen4-uncensored`).
+  Differences of one or two attempts are within noise; the large gaps are not
+  (hard tier 100 / 92 / 75 / 72 / 42%; 2.5–55 minutes per pass).
 - **The Claude models hit the ceiling.** A harder tier would be needed to
   rank them.
 - **Not like-for-like across local and cloud:**
@@ -340,9 +366,9 @@ guesses.
   output cap; a larger cap would turn some "no answer" results into slow
   answers. Sampling was each model's own default, so the two runs differ by
   chance.
-- **Engine versions.** `qwen4-uncensored` ran on Basalt 0.7.1, the other two
-  Basalt models on 0.5.5 (they were measured before the upgrade; `run.sh` now
-  runs all three on 0.7.1).
+- **Engine versions.** `qwen4-uncensored` ran on Basalt 0.7.2, the other two
+  Basalt models on 0.5.5 (they were measured before the upgrades; `run.sh` now
+  runs all of them on 0.7.2).
 - **One re-run.** The `qwen38-uncensored-basalt` H6 attempt in run 2 was
   re-asked after a watchdog bug restarted the server mid-request. The YaRN-off
   test was also re-run after a second watchdog bug (a stale snapshot from an

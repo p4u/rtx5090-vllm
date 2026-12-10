@@ -12,7 +12,7 @@
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
-BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.1}"
+BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.2}"
 PACK_DIR="$SCRIPT_DIR/cache/basalt-packs"
 
 # recipe | output file | checkpoint repo@rev | drafter repo@rev | pack name | MTP donor repo@rev (optional)

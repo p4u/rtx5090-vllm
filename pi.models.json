@@ -91,7 +91,24 @@
         },
         {
           "id": "qwen4-uncensored",
-          "name": "Qwen4-35B-A3B abliterated NVFP4 MoE 3B-active (Basalt) — 1M, ~440 t/s, vision + tools",
+          "name": "Qwen4-35B-A3B abliterated MXFP8 MoE 3B-active (Basalt) — 1M, ~360 t/s, vision + tools, 8-bit",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1048576,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen4-uncensored-fast",
+          "name": "Qwen4-35B-A3B abliterated NVFP4 MoE 3B-active (Basalt) — 1M, ~440 t/s, vision + tools, 4-bit",
           "reasoning": true,
           "input": [
             "text",

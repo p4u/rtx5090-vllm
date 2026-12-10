@@ -44,7 +44,7 @@
 # the only engine that can execute its ternary tensors — see its case block.
 # qwen38-uncensored and qwen38-fable ride the same fork image (plain GGUF +
 # embedded MTP head: llama.cpp's draft-mtp beats every vLLM build on this card).
-# inkling2-mini, qwen4-uncensored and qwen38-uncensored-basalt run on a third
+# inkling2-mini, qwen4-uncensored(-fast) and qwen38-uncensored-basalt run on a third
 # engine, Basalt (RUNTIME=basalt, ./build-basalt.sh): its .basalt pack format
 # is readable by nothing else.
 #
@@ -53,7 +53,8 @@
 #   bonsai2            27B dense+vis  ternary PQ2_0 262K    jinja         ⭐ FASTEST: ~157 t/s, 6.8 GB weights [llama.cpp fork, NOT vLLM]
 #   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    432K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, 4 slots, YaRN x4 + q4_0 KV [llama.cpp fork]
 #   qwen38-fable       27B dense+vis  Q4_K_M+MTP    512K    jinja         DavidAU TURBO Fable fine-tune, uncensored, short thinking, ~109 t/s [llama.cpp fork]
-#   qwen4-uncensored   MoE 3B act+vis NVFP4+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, ~440 t/s, 34K t/s prefill, 64 slots [Basalt]
+#   qwen4-uncensored   MoE 3B act+vis MXFP8+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, 8-bit, ~360 t/s, 21K t/s prefill, 64 slots [Basalt]
+#   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
 #   qwen38-27b         27B dense      NVFP4-dyn     262K    qwen3_xml     ⭐ Qwen3.8 QUALITY flavor (mm off) [needs vLLM>=0.28]
@@ -74,7 +75,8 @@
 #   ctx = verified boot+completion ceiling on a single 32 GB 5090.
 #
 # ─── Picking one at a glance ────────────────────────────────────────────────
-#   Newest Qwen, uncensored, fastest, 1M?   → qwen4-uncensored (Qwen4-35B-A3B abliterated, Basalt)
+#   Newest Qwen, uncensored, fast, 1M?      → qwen4-uncensored (Qwen4-35B-A3B abliterated, 8-bit, Basalt)
+#   ...and even faster, 4-bit?              → qwen4-uncensored-fast
 #   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
 #   Fastest decode, and vision too?         → bonsai2        (~157 t/s ternary 27B, llama.cpp)
 #   Uncensored, fast, several agents?       → qwen38-uncensored-basalt (same weights, 3x faster, Basalt)
@@ -152,7 +154,7 @@ LLAMACPP_IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
 # Third runtime (RUNTIME=basalt): Basalt, a Blackwell-only engine for .basalt
 # packs (one file: weights, vision, tokenizer, template, drafter). Built from
 # its pinned release by ./build-basalt.sh; auto-built on a miss like the above.
-BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.1}"
+BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.2}"
 CONTAINER_NAME="vllm"
 HOST_PORT="${HOST_PORT:-8080}"
 CONTAINER_PORT=8000
@@ -205,7 +207,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  bonsai2 qwen4-uncensored qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
+  bonsai2 qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -239,7 +241,8 @@ MODELS=(
   "bonsai2|27B dense ternary PQ2_0 (prism-ml), 262K, vision — ⭐ FASTEST 27B: ~157 t/s, 6.8 GB weights [llama.cpp fork, not vLLM]"
   "qwen38-fable|27B dense Q4_K_M+MTP DavidAU TURBO Fable Cold Fusion (heretic fine-tune), 512K, vision — uncensored coder, short thinking, ~109 t/s [llama.cpp fork]"
   "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 262K (shared KV pool), vision (CPU) — uncensored Qwen3.8, ~200-325 t/s [Basalt]"
-  "qwen4-uncensored|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — newest Qwen, uncensored, ~440 t/s [Basalt]"
+  "qwen4-uncensored|Qwen4-35B-A3B abliterated, MoE 3B active, 8-bit MXFP8 experts, 1M, vision — newest Qwen, uncensored, ~360 t/s [Basalt]"
+  "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
   "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 432K, 4 parallel slots, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
   "qwen38-27b|27B dense NVFP4-dynamic (unsloth), 262K — ⭐ NEWEST: Qwen3.8 QUALITY flavor, mm off (needs vLLM>=0.28)"
@@ -604,9 +607,52 @@ select_model() {
         --max-context 262144
         --kv int8
         --vision cpu
+        --max-running 64
       )
       ;;
     qwen4-uncensored)
+      # Qwen4-35B-A3B (Qwen, 2026-12-03, Apache-2.0), abliterated, as an 8-BIT
+      # Basalt pack: KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt (57.6
+      # GB), built with Basalt 0.7.2's converter from benthecarman's
+      # abliterated BF16 checkpoint: MXFP8 routed experts (E4M3 + a UE8M0
+      # scale per 32 values; ~2.7% weight error vs ~8-9% for NVFP4), Q8_0
+      # dense projections, Q8_0 n-gram table, int8 head, vision, the 12-07
+      # MTP drafter and DFlash 2. Needs Basalt >= 0.7.2. Published as two
+      # parts: run.sh joins them (BASALT_PARTS) and checks the publisher's
+      # sha256 of the result. Architecture as in qwen4-uncensored-fast.
+      #
+      # Why 8-bit (coding benchmark, Basalt 0.7.2, 3 runs each): 86% (hard
+      # tier 13/18) vs 80% (8/18) for the 4-bit qwen4-uncensored-fast at the
+      # same settings, and 80% vs 72% for the stock pack in 8 vs 4 bits —
+      # consistent, though near the +-7-point run-to-run noise.
+      #
+      # 1,048,576 ctx, --kv int8, VERIFIED 2026-12-10 (Basalt 0.7.2): the 33
+      # GiB of MXFP8 experts do not all fit, so 28.1 GiB load on the card and
+      # 5.6 GiB stay in RAM (copied back as the caches leave room); the
+      # n-gram table (20.3 GiB at Q8_0) lives in RAM (--ple-io ram; host RAM
+      # needed ~26 GiB). Needle at 10% depth of a 1,039,685-token prompt
+      # recalled, read in 62 s, 31.3 GB on the card. --max-running 64: 0.7.2
+      # made 1 the default, so without it every request after the first
+      # queues.
+      # SPEED (bench-speed.sh): ~358 t/s decode, 21K t/s prefill (16K), ~700
+      # t/s total with 4 at once — ~20% under the 4-bit pack. --temperature
+      # 0.6 as on the 4-bit pack (default for requests that set none).
+      RUNTIME="basalt"
+      SNAPSHOT_REPO="KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt"
+      BASALT_FILE="Qwen4-35B-A3B-Uncensored-MXFP8.basalt"
+      BASALT_PARTS=(Qwen4-35B-A3B-Uncensored-MXFP8.part1.bin Qwen4-35B-A3B-Uncensored-MXFP8.part2.bin)
+      BASALT_SHA256="ca6e2471a6e933d04aa266591ccc7fd89e2816b6730f001e88ab0db0e32d87e2"
+      MODEL_ARGS=(
+        --max-context 1048576
+        --kv int8
+        --ple-io ram
+        --vision dynamic
+        --temperature 0.6
+        --max-running 64
+      )
+      ;;
+    qwen4-uncensored-fast)
+      # The 4-bit sibling of qwen4-uncensored: faster, a little less accurate.
       # Qwen4-35B-A3B (Qwen, 2026-12-03, Apache-2.0), abliterated, as one
       # Basalt pack: Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt (32.0 GiB).
       # Heretic 2 Arbitrary-Rank Ablation of the official BF16 on layers 18-27:
@@ -646,6 +692,7 @@ select_model() {
         --ple-io ram
         --vision dynamic
         --temperature 0.6
+        --max-running 64
       )
       ;;
     inkling2-mini)
@@ -680,6 +727,7 @@ select_model() {
         --max-context 524288
         --kv fp8
         --vision dynamic
+        --max-running 64
       )
       ;;
     qwen38-27b)
@@ -1137,6 +1185,8 @@ GGUF_FILE=""         # llamacpp: weights file inside the snapshot dir
 MMPROJ_FILE=""       # llamacpp: optional vision projector next to it
 BASALT_FILE=""       # basalt: the .basalt pack inside the snapshot dir
 BASALT_RECIPE=""     # basalt: build BASALT_FILE locally (build-basalt-pack.sh) instead of downloading it
+BASALT_PARTS=()      # basalt: the pack is published in pieces — joined in this order into cache/basalt-packs/BASALT_FILE
+BASALT_SHA256=""     # basalt: expected sha256 of the joined pack (checked once, after joining)
 VLLM_IMAGE=""        # vllm: pin this entry to a release (e.g. vllm/vllm-openai:v0.32.0) when :latest regresses it
 select_model "$target"
 
@@ -1166,6 +1216,39 @@ elif [[ "$RUNTIME" == "basalt" && -n "$BASALT_RECIPE" ]]; then
     echo ">>> $BASALT_FILE missing — building it from its recipe ($BASALT_RECIPE)" >&2
     BASALT_IMAGE="$BASALT_IMAGE" "$SCRIPT_DIR/build-basalt-pack.sh" "$BASALT_RECIPE" >&2 || {
       echo "run.sh: failed to build $BASALT_FILE" >&2; exit 1; }
+  fi
+  PACK_CONTAINER="$(cache_path_in_container "$PACK_HOST")"
+  SNAPSHOT_HOST="$(dirname "$PACK_HOST")"   # display only
+elif [[ "$RUNTIME" == "basalt" && ${#BASALT_PARTS[@]} -gt 0 ]]; then
+  # A pack published in pieces (HF caps single files; the publisher splits the
+  # pack with no container format): fetch each piece, join them in order into
+  # cache/basalt-packs/, check the joined file against BASALT_SHA256, then drop
+  # the pieces (blob + snapshot link) so the pack is not on disk twice.
+  PACK_HOST="$SCRIPT_DIR/cache/basalt-packs/$BASALT_FILE"
+  if [[ ! -f "$PACK_HOST" ]]; then
+    echo ">>> $BASALT_FILE missing — fetching ${#BASALT_PARTS[@]} parts from $SNAPSHOT_REPO and joining them" >&2
+    mkdir -p "$(dirname "$PACK_HOST")"
+    part_paths=()
+    for part in "${BASALT_PARTS[@]}"; do part_paths+=("$(resolve_cached_file "$SNAPSHOT_REPO" "$part")"); done
+    cat "${part_paths[@]}" > "$PACK_HOST.partial" || { echo "run.sh: joining $BASALT_FILE failed" >&2; rm -f "$PACK_HOST.partial"; exit 1; }
+    if [[ -n "$BASALT_SHA256" ]]; then
+      echo ">>> checking $BASALT_FILE (sha256, ~1 min)" >&2
+      got=$(sha256sum "$PACK_HOST.partial" | cut -d' ' -f1)
+      [[ "$got" == "$BASALT_SHA256" ]] || {
+        echo "run.sh: $BASALT_FILE sha256 $got != expected $BASALT_SHA256 — parts left in cache, nothing joined" >&2
+        rm -f "$PACK_HOST.partial"; exit 1; }
+    fi
+    mv "$PACK_HOST.partial" "$PACK_HOST"
+    # The parts are now duplicates of the pack: drop each one's whole link
+    # chain (snapshot -> repo blob -> shared blob store, depending on the hf
+    # version) and the file at its end.
+    for p in "${part_paths[@]}"; do
+      while [[ -L "$p" ]]; do
+        next="$(readlink "$p")"; [[ "$next" == /* ]] || next="$(dirname "$p")/$next"
+        rm -f "$p"; p="$next"
+      done
+      rm -f "$p"
+    done
   fi
   PACK_CONTAINER="$(cache_path_in_container "$PACK_HOST")"
   SNAPSHOT_HOST="$(dirname "$PACK_HOST")"   # display only

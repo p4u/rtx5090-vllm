@@ -337,7 +337,7 @@ Twenty models, each filling a specific role. `make list` prints the keys,
 dumps the full per-model rationale (the VRAM math and OOM boundaries).
 
 Most run on the vLLM image. `bonsai2`, `qwen38-uncensored` and `qwen38-fable`
-run on a llama.cpp fork, and `qwen4-uncensored`, `qwen38-uncensored-basalt` and
+run on a llama.cpp fork, and `qwen4-uncensored(-fast)`, `qwen38-uncensored-basalt` and
 `inkling2-mini` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
 key is in [Speed](#speed-measured-on-one-rtx-5090).
 
@@ -345,7 +345,8 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 |--------------------|---------------|------------|------------|--------|------|
 | `bonsai2`          | 27B dense+vis | ternary PQ2_0 | 262K    | ✓      | ⭐ **Fastest**: ~157 t/s decode, 6.8 GB weights — runs on the llama.cpp fork, **not vLLM** |
 | `qwen38-uncensored`| 27B dense+vis | Q5_K_M+MTP | **432K**   | ✓      | Abliterated Qwen3.8 ([RVN](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF): 0–1/100 refusals, KL 0.0085), ~100 t/s, 4 parallel slots sharing the context, YaRN ×4 + q4_0 KV — llama.cpp fork |
-| `qwen4-uncensored` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048) on **Basalt**: fastest entry (~440 t/s, 34K t/s prefill, 1M read in 59 s, up to 64 slots); writes buggier code than the Qwen3.8 27Bs ([benchmark](benchmarks/BENCHMARK.md)) |
+| `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots; 86% on the coding benchmark, behind the Qwen3.8 27Bs ([benchmark](benchmarks/BENCHMARK.md)) |
+| `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill), 80% on the coding benchmark |
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
 | `qwen38-fable`     | 27B dense+vis | Q4_K_M+MTP | **512K**   | ✓      | [DavidAU TURBO Fable Cold Fusion](https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF) fine-tune: uncensored (11/100 refusals), 1/2–1/10 the thinking tokens, ~109 t/s — llama.cpp fork |
@@ -396,7 +397,8 @@ ships with one:
 
 | key | engine | decode t/s | ttft s | prefill t/s (16K) | 4 at once t/s |
 |---|---|---:|---:|---:|---:|
-| `qwen4-uncensored` | Basalt | **444** | 0.05 | **34,353** | **970** |
+| `qwen4-uncensored-fast` | Basalt | **444** | 0.05 | **34,353** | **970** |
+| `qwen4-uncensored` | Basalt | **358** | 0.07 | 21,182 | 700 |
 | `gpt-oss` | vLLM 0.34 | **304** | 0.02 | 23,443 | 901 |
 | `inkling2-mini` | Basalt | 281 | 0.04 | 20,107 | 537 |
 | `qwen3-coder` | vLLM 0.32 | 260 | 0.01 | 15,041 | 735 |
@@ -429,11 +431,12 @@ better than prose (Basalt's own numbers for Inkling: 613 t/s structured).
 How *good* they are is a separate question: [benchmarks/BENCHMARK.md](benchmarks/BENCHMARK.md)
 runs five local models and Claude Opus / Sonnet / Haiku 5.5 through 23 graded
 programming tasks. Locally, `qwen38-uncensored-basalt` solves 98% (as Haiku does)
-in 21 minutes for the set, `inkling2-mini` 89% in 5, and `qwen4-uncensored` 74%
-in 2.6 — as fast as the cloud models, but Qwen4-35B-A3B thinks little and slips
-more (the stock Qwen4 pack scores the same, so it is not the abliteration).
-Its slips rarely repeat, though: with tests to retry against, 3 attempts solve
-96% of the tasks, which no prompt, effort level or 8-bit build matched. The
+in 21 minutes for the set, `inkling2-mini` 89% in 5, and `qwen4-uncensored` 86%
+in 3.2 — as fast as the cloud models, but Qwen4-35B-A3B thinks little and slips
+more (the stock Qwen4 pack scores no better, so it is not the abliteration).
+The 8-bit pack is what raised it from 80% (`qwen4-uncensored-fast`, 4-bit);
+no prompt or effort level did. Its slips rarely repeat, though: with tests to
+retry against, 3 attempts of the 4-bit pack solve 96% of the tasks. The
 same RVN weights on llama.cpp solve 83%, because llama.cpp sets no thinking budget.
 
 ### Three runtimes
@@ -509,17 +512,19 @@ prompt. Tool calling (`--jinja`), vision, and the Qwen thinking toggle
 for `.basalt` packs: one file holding the weights, vision encoder, tokenizer,
 chat template and a speculative drafter. On this card it is the fastest engine
 in the repo by a wide margin — the same RVN weights run ~2–3× faster in decode
-and ~5× faster in prefill than on llama.cpp, and Qwen4-35B-A3B decodes at ~440
-t/s — and it can spill a MoE's least-used experts to RAM (how `inkling2-mini`
+and ~5× faster in prefill than on llama.cpp, and Qwen4-35B-A3B decodes at
+~360–440 t/s — and it can spill a MoE's least-used experts to RAM (how `inkling2-mini`
 boots at 1M) or keep a lookup table in RAM (Qwen4's 10.7 GiB n-gram embedding,
-`--ple-io ram`, which is how `qwen4-uncensored` fits 1M on the card).
+`--ple-io ram`, which is how `qwen4-uncensored` fits 1M on the card; at 8
+bits it also leaves ~5.6 GiB of experts in RAM).
 
 ```bash
 make build-basalt          # image from upstream's Dockerfile, pinned release (run.sh also does this on a miss)
 ```
 
 - **Packs** come from Hugging Face like any weights (`inkling2-mini`,
-  `qwen4-uncensored`), or are
+  `qwen4-uncensored-fast`; `qwen4-uncensored`'s is published in two parts,
+  which run.sh joins and checks against the publisher's sha256), or are
   built locally when nobody publishes one: `qwen38-uncensored-basalt` converts
   Dirys' NVFP4 checkpoint of RVN with Basalt's own converter on first launch
   (`./build-basalt-pack.sh qwen38-rvn`, about a minute of CPU). That checkpoint
@@ -533,14 +538,16 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Slots** come from one elastic KV pool (Basalt ≥ 0.7, which dropped
   `--parallel`): up to 64 requests run at once, any of them may grow to the
   whole `--max-context`, and requests queue when the pool is full.
-  `--max-running N` caps them. 4 requests at once give 970 / 537 / 477 t/s in
-  total on `qwen4-uncensored` / `inkling2-mini` / `qwen38-uncensored-basalt`.
+  `--max-running N` caps them (Basalt 0.7.2 made it default to 1, so every
+  entry sets 64). 4 requests at once give 970 / 700 / 537 / 477 t/s in total on
+  `qwen4-uncensored-fast` / `qwen4-uncensored` / `inkling2-mini` /
+  `qwen38-uncensored-basalt`.
 - Override-panel flags are mapped too: `--max-model-len` → `--max-context`,
   `--max-num-seqs` → `--max-running`.
 
 ### Picking one at a glance
 
-- **Newest Qwen, uncensored, fastest, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B on Basalt, ~440 t/s, 64 slots; less accurate on code)
+- **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 86% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 80%)
 - **Fast, agentic, vision, 524K context** → `inkling2-mini` (Basalt, ~280 t/s)
 - **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 98% on the coding benchmark)
 - **Fastest decode, with vision** → `bonsai2` (~157 t/s ternary 27B on llama.cpp; prefill is the trade)
