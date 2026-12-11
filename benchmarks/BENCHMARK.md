@@ -11,7 +11,7 @@ re-measured 2026-12-10 as the 8-bit pack it now serves; `deepseek-uncensored`
 (DeepSeek-V4.1-Flash) added 2026-12-11, together with one pass of every other
 lineup entry ([below](#deepseek-v41-flash-the-biggest-model-the-box-can-hold)).
 
-![Quality vs time](coding/charts/quality_vs_time.png)
+![Quality vs time](coding/charts/quality_vs_time.png?v=2026-12-11)
 
 ## TL;DR
 
@@ -126,9 +126,9 @@ family follows the format of a public benchmark:
 
 ## Results
 
-![Pass rate](coding/charts/pass_rate.png)
+![Pass rate](coding/charts/pass_rate.png?v=2026-12-11)
 
-![Pass rate by family](coding/charts/by_family.png)
+![Pass rate by family](coding/charts/by_family.png?v=2026-12-11)
 
 The charts leave out `bonsai2` (removed from the lineup; its numbers stay in
 the tables) to keep eight colors. The everyday families (A–E) separate little:
@@ -146,7 +146,7 @@ they split:**
 | `qwen38-uncensored` (llama.cpp) | 42% |
 | `bonsai2` | 42% |
 
-![Time by family](coding/charts/time_by_family.png)
+![Time by family](coding/charts/time_by_family.png?v=2026-12-11)
 
 The local models spend most of their time thinking:
 - **`qwen4-uncensored`** answers most tasks in 1–7 s, faster than the cloud
@@ -158,7 +158,7 @@ The local models spend most of their time thinking:
 - **The two Qwen builds and `bonsai2`** think 9–12K tokens per task, so they
   need 30 s to 6 min per task.
 
-![Tokens](coding/charts/tokens.png)
+![Tokens](coding/charts/tokens.png?v=2026-12-11)
 
 ### Same weights, two engines
 
