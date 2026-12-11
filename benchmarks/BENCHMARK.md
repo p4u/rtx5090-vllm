@@ -1,8 +1,8 @@
 # Coding benchmark: local models on one RTX 5090 vs Claude
 
-Eight models on 23 real programming tasks, each answer executed and graded,
-each task asked two or three times:
-- **Five local models**, served by this repo on a single RTX 5090 (32 GB),
+Nine models on 23 real programming tasks, each answer executed and graded,
+each task asked two to five times:
+- **Six local models**, served by this repo on a single RTX 5090 (32 GB),
   each with the exact launch flags `run.sh` ships.
 - **Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5**, in Anthropic's cloud.
 
@@ -66,6 +66,7 @@ lineup entry ([below](#deepseek-v41-flash-the-biggest-model-the-box-can-hold)).
 | `qwen4-uncensored` | RTX 5090, Basalt v0.7.2 | Qwen4-35B-A3B (MoE, ~3B active), abliterated ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt)), 8-bit MXFP8 experts, DFlash 2 drafter | int8 KV, temperature 0.6, reasoning effort `high` (the default); 3 runs |
 | `qwen38-uncensored-basalt` | RTX 5090, Basalt v0.5.5 | Qwen3.8-27B, RVN abliteration, NVFP4, DFlash 2 drafter | 2 slots × 176K, int8 KV |
 | `inkling2-mini` | RTX 5090, Basalt v0.5.5 | Inkling 2 Mini (MoE, 3.4B active), NVFP4 experts, DSpark drafter | 2 slots × 262K, fp8 KV |
+| `deepseek-uncensored` | RTX 5090 + 98 GiB of host RAM + NVMe, Basalt v0.7.2 | DeepSeek-V4.1-Flash (MoE, 384 experts, top-6), abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt)), UD-IQ1_M, DSpark drafter | 1M context (262K in run 1), fp8 KV; 5 runs, the last two with the shipped flags |
 | `qwen38-uncensored` | RTX 5090, llama.cpp (prism fork `d12ca13`) | same RVN weights, GGUF Q5_K_M + MTP | 4 slots sharing 432K (YaRN ×4), q4_0 KV |
 | `bonsai2` | RTX 5090, llama.cpp (prism fork `d12ca13`) | Ternary Bonsai 2 27B, PQ2_0 | 262K |
 | Claude Opus / Sonnet / Haiku 5.5 | Anthropic's cloud, as Claude Code subagents | — | default settings; tools limited to reading the prompt and writing the answer |
@@ -129,14 +130,17 @@ family follows the format of a public benchmark:
 
 ![Pass rate by family](coding/charts/by_family.png)
 
-The everyday families (A–E) separate little: every model except
-`qwen4-uncensored`, `bonsai2` and `inkling2-mini` is at or near 100%. **The hard tier is where
+The charts leave out `bonsai2` (removed from the lineup; its numbers stay in
+the tables) to keep eight colors. The everyday families (A–E) separate little:
+every model except `qwen4-uncensored`, `inkling2-mini` and `deepseek-uncensored`
+is at or near 100%. **The hard tier is where
 they split:**
 
 | model | hard tier |
 |---|---:|
 | Claude Opus / Sonnet / Haiku | 100% |
 | `qwen38-uncensored-basalt` | 92% |
+| `deepseek-uncensored` | 90% |
 | `inkling2-mini` | 75% |
 | `qwen4-uncensored` | 72% |
 | `qwen38-uncensored` (llama.cpp) | 42% |
@@ -149,6 +153,8 @@ The local models spend most of their time thinking:
   models: it decodes at ~360 tokens/s and thinks for a median 1.8K tokens.
 - **`inkling2-mini`** stays within a few seconds of the cloud models on easy
   tasks, because it thinks briefly and decodes at ~300 tokens/s.
+- **`deepseek-uncensored`** thinks as briefly (median 2.1K tokens) but
+  decodes at ~33 tokens/s, so it needs 20 s to 2 min per task.
 - **The two Qwen builds and `bonsai2`** think 9–12K tokens per task, so they
   need 30 s to 6 min per task.
 
@@ -333,31 +339,31 @@ Two entries in the tables above were removed too: `qwen38-uncensored`
 
 ### Per task (passed / attempts, median seconds)
 
-| task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
-|---|---|---|---|---|---|---|---|---|
-| A1 parse_duration | 1/3 · 5 s | 2/2 · 48 s | 2/2 · 10 s | 1/2 · 86 s | 2/2 · 86 s | 2/2 · 9 s | 2/2 · 8 s | 1/2 · 7 s |
-| A2 simplify_path | 3/3 · 1 s | 2/2 · 22 s | 2/2 · 3 s | 2/2 · 63 s | 2/2 · 38 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| A3 topo_lex | 2/3 · 1 s | 2/2 · 29 s | 2/2 · 2 s | 2/2 · 45 s | 2/2 · 33 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
-| A4 wrap_text | 3/3 · 3 s | 2/2 · 54 s | 2/2 · 27 s | 2/2 · 98 s | 2/2 · 129 s | 2/2 · 6 s | 2/2 · 6 s | 2/2 · 4 s |
-| B1 subarrays_div_k | 3/3 · 1 s | 2/2 · 7 s | 2/2 · 2 s | 2/2 · 8 s | 2/2 · 35 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| B2 grid_break_walls | 3/3 · 2 s | 2/2 · 54 s | 1/2 · 6 s | 2/2 · 54 s | 2/2 · 81 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 4 s |
-| B3 weighted_intervals | 3/3 · 2 s | 2/2 · 35 s | 2/2 · 4 s | 2/2 · 44 s | 2/2 · 51 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
-| B4 min_insert_palindrome | 3/3 · 24 s | 2/2 · 52 s | 2/2 · 4 s | 1/2 · 44 s | 2/2 · 146 s | 2/2 · 9 s | 2/2 · 4 s | 2/2 · 5 s |
-| B5 offline_deletions | 2/3 · 4 s | 2/2 · 43 s | 2/2 · 8 s | 2/2 · 47 s | 2/2 · 69 s | 2/2 · 7 s | 2/2 · 6 s | 2/2 · 6 s |
-| C1 lru_fix | 3/3 · 1 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 11 s | 2/2 · 12 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
-| C2 csv_fix | 3/3 · 5 s | 2/2 · 95 s | 2/2 · 18 s | 2/2 · 118 s | 2/2 · 126 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 6 s |
-| C3 business_days_fix | 3/3 · 4 s | 2/2 · 85 s | 2/2 · 4 s | 2/2 · 111 s | 2/2 · 169 s | 2/2 · 4 s | 2/2 · 4 s | 2/2 · 5 s |
-| D1 token_bucket | 3/3 · 6 s | 2/2 · 37 s | 1/2 · 6 s | 2/2 · 111 s | 2/2 · 147 s | 2/2 · 8 s | 2/2 · 4 s | 2/2 · 3 s |
-| D2 event_emitter | 3/3 · 7 s | 2/2 · 93 s | 2/2 · 22 s | 1/2 · 203 s | 2/2 · 292 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 5 s |
-| D3 transactional_kv | 2/3 · 8 s | 2/2 · 78 s | 2/2 · 12 s | 2/2 · 150 s | 1/2 · 329 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 10 s |
-| E1 top_paid_per_dept | 3/3 · 0 s | 2/2 · 1 s | 2/2 · 1 s | 2/2 · 4 s | 2/2 · 5 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 3 s |
-| E2 monthly_revenue | 3/3 · 1 s | 2/2 · 48 s | 2/2 · 5 s | 1/2 · 69 s | 2/2 · 26 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 5 s |
-| **H1 expr_eval** | 1/3 · 26 s | 1/2 · 101 s | 1/2 · 46 s | 0/2 · 234 s | 0/2 · 345 s | 2/2 · 21 s | 2/2 · 14 s | 2/2 · 18 s |
-| **H2 regex_engine** | 3/3 · 29 s | 2/2 · 113 s | 1/2 · 58 s | 0/2 · 234 s | 0/2 · 362 s | 2/2 · 24 s | 2/2 · 16 s | 2/2 · 22 s |
-| **H3 range_add_max** | 1/3 · 50 s | 2/2 · 106 s | 2/2 · 14 s | 0/2 · 234 s | 0/2 · 349 s | 2/2 · 21 s | 2/2 · 34 s | 2/2 · 12 s |
-| **H4 distinct_substrings** | 3/3 · 2 s | 2/2 · 97 s | 1/2 · 15 s | 2/2 · 206 s | 1/2 · 263 s | 2/2 · 8 s | 2/2 · 6 s | 2/2 · 10 s |
-| **H5 sql_cohort_retention** | 2/3 · 2 s | 2/2 · 15 s | 2/2 · 13 s | 2/2 · 56 s | 2/2 · 43 s | 2/2 · 6 s | 2/2 · 5 s | 2/2 · 7 s |
-| **H6 multi_bug_fix** | 3/3 · 5 s | 2/2 · 43 s | 2/2 · 16 s | 1/2 · 165 s | 2/2 · 195 s | 2/2 · 8 s | 2/2 · 7 s | 2/2 · 7 s |
+| task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `deepseek-uncensored` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| A1 parse_duration | 1/3 · 5 s | 2/2 · 48 s | 2/2 · 10 s | 5/5 · 122 s | 1/2 · 86 s | 2/2 · 86 s | 2/2 · 9 s | 2/2 · 8 s | 1/2 · 7 s |
+| A2 simplify_path | 3/3 · 1 s | 2/2 · 22 s | 2/2 · 3 s | 5/5 · 21 s | 2/2 · 63 s | 2/2 · 38 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| A3 topo_lex | 2/3 · 1 s | 2/2 · 29 s | 2/2 · 2 s | 5/5 · 19 s | 2/2 · 45 s | 2/2 · 33 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| A4 wrap_text | 3/3 · 3 s | 2/2 · 54 s | 2/2 · 27 s | 5/5 · 73 s | 2/2 · 98 s | 2/2 · 129 s | 2/2 · 6 s | 2/2 · 6 s | 2/2 · 4 s |
+| B1 subarrays_div_k | 3/3 · 1 s | 2/2 · 7 s | 2/2 · 2 s | 5/5 · 11 s | 2/2 · 8 s | 2/2 · 35 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| B2 grid_break_walls | 3/3 · 2 s | 2/2 · 54 s | 1/2 · 6 s | 5/5 · 37 s | 2/2 · 54 s | 2/2 · 81 s | 2/2 · 6 s | 2/2 · 4 s | 2/2 · 4 s |
+| B3 weighted_intervals | 3/3 · 2 s | 2/2 · 35 s | 2/2 · 4 s | 5/5 · 27 s | 2/2 · 44 s | 2/2 · 51 s | 2/2 · 4 s | 2/2 · 3 s | 2/2 · 2 s |
+| B4 min_insert_palindrome | 3/3 · 24 s | 2/2 · 52 s | 2/2 · 4 s | 5/5 · 47 s | 1/2 · 44 s | 2/2 · 146 s | 2/2 · 9 s | 2/2 · 4 s | 2/2 · 5 s |
+| B5 offline_deletions | 2/3 · 4 s | 2/2 · 43 s | 2/2 · 8 s | 4/5 · 61 s | 2/2 · 47 s | 2/2 · 69 s | 2/2 · 7 s | 2/2 · 6 s | 2/2 · 6 s |
+| C1 lru_fix | 3/3 · 1 s | 2/2 · 6 s | 2/2 · 4 s | 5/5 · 16 s | 2/2 · 11 s | 2/2 · 12 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 2 s |
+| C2 csv_fix | 3/3 · 5 s | 2/2 · 95 s | 2/2 · 18 s | 5/5 · 64 s | 2/2 · 118 s | 2/2 · 126 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 6 s |
+| C3 business_days_fix | 3/3 · 4 s | 2/2 · 85 s | 2/2 · 4 s | 5/5 · 48 s | 2/2 · 111 s | 2/2 · 169 s | 2/2 · 4 s | 2/2 · 4 s | 2/2 · 5 s |
+| D1 token_bucket | 3/3 · 6 s | 2/2 · 37 s | 1/2 · 6 s | 4/5 · 58 s | 2/2 · 111 s | 2/2 · 147 s | 2/2 · 8 s | 2/2 · 4 s | 2/2 · 3 s |
+| D2 event_emitter | 3/3 · 7 s | 2/2 · 93 s | 2/2 · 22 s | 3/5 · 137 s | 1/2 · 203 s | 2/2 · 292 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 5 s |
+| D3 transactional_kv | 2/3 · 8 s | 2/2 · 78 s | 2/2 · 12 s | 5/5 · 102 s | 2/2 · 150 s | 1/2 · 329 s | 2/2 · 7 s | 2/2 · 5 s | 2/2 · 10 s |
+| E1 top_paid_per_dept | 3/3 · 0 s | 2/2 · 1 s | 2/2 · 1 s | 5/5 · 12 s | 2/2 · 4 s | 2/2 · 5 s | 2/2 · 3 s | 2/2 · 3 s | 2/2 · 3 s |
+| E2 monthly_revenue | 3/3 · 1 s | 2/2 · 48 s | 2/2 · 5 s | 5/5 · 29 s | 1/2 · 69 s | 2/2 · 26 s | 2/2 · 5 s | 2/2 · 4 s | 2/2 · 5 s |
+| **H1 expr_eval** | 1/3 · 26 s | 1/2 · 101 s | 1/2 · 46 s | 4/5 · 225 s | 0/2 · 234 s | 0/2 · 345 s | 2/2 · 21 s | 2/2 · 14 s | 2/2 · 18 s |
+| **H2 regex_engine** | 3/3 · 29 s | 2/2 · 113 s | 1/2 · 58 s | 3/5 · 198 s | 0/2 · 234 s | 0/2 · 362 s | 2/2 · 24 s | 2/2 · 16 s | 2/2 · 22 s |
+| **H3 range_add_max** | 1/3 · 50 s | 2/2 · 106 s | 2/2 · 14 s | 5/5 · 144 s | 0/2 · 234 s | 0/2 · 349 s | 2/2 · 21 s | 2/2 · 34 s | 2/2 · 12 s |
+| **H4 distinct_substrings** | 3/3 · 2 s | 2/2 · 97 s | 1/2 · 15 s | 5/5 · 64 s | 2/2 · 206 s | 1/2 · 263 s | 2/2 · 8 s | 2/2 · 6 s | 2/2 · 10 s |
+| **H5 sql_cohort_retention** | 2/3 · 2 s | 2/2 · 15 s | 2/2 · 13 s | 5/5 · 44 s | 2/2 · 56 s | 2/2 · 43 s | 2/2 · 6 s | 2/2 · 5 s | 2/2 · 7 s |
+| **H6 multi_bug_fix** | 3/3 · 5 s | 2/2 · 43 s | 2/2 · 16 s | 5/5 · 69 s | 1/2 · 165 s | 2/2 · 195 s | 2/2 · 8 s | 2/2 · 7 s | 2/2 · 7 s |
 
 ### How they failed
 
@@ -380,6 +386,13 @@ Two entries in the tables above were removed too: `qwen38-uncensored`
   - a regex that mismatched the random-pattern check (H2).
 
   No failure repeated across both runs.
+- **`deepseek-uncensored` (7 failures in 115 attempts):**
+  - **Engine restarts (4):** HTTP 503 on D1, B5 and D2 (twice), in the three
+    runs before the shipped `--ram-reserve-mib` / `--expert-cache` flags; none
+    in the two runs with them.
+  - **Wrong answer (3):** H2 twice (a mismatch, then a crash on an unset
+    variable) and H1 once (no error for `min(1,)`). No task failed for a
+    lack of tokens.
 - **`qwen38-uncensored` on llama.cpp (8 failures):**
   - **Ran out of tokens (7):** it was still thinking at the 32K cap (see
     above). That hit H1, H2 and H3 in both runs, plus D3 once.

@@ -8,14 +8,15 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 
 RES, OUT = sys.argv[1], sys.argv[2]
-ALL = ["qwen4-uncensored", "qwen38-uncensored-basalt", "inkling2-mini", "bonsai2", "qwen38-uncensored", "claude-opus-5.5", "claude-sonnet-5.5", "claude-haiku-5.5"]
+ALL = ["qwen4-uncensored", "qwen38-uncensored-basalt", "inkling2-mini", "deepseek-uncensored", "qwen38-uncensored", "claude-opus-5.5", "claude-sonnet-5.5", "claude-haiku-5.5"]
 LABEL = {m: m for m in ALL}
 LABEL.update({"claude-opus-5.5": "Claude Opus 5.5 (cloud)", "claude-sonnet-5.5": "Claude Sonnet 5.5 (cloud)",
               "claude-haiku-5.5": "Claude Haiku 5.5 (cloud)",
               "qwen38-uncensored": "qwen38-uncensored (llama.cpp)"})
-# categorical slots of the reference palette, fixed per model (slot 8, red, for the model added last; validated:
+# categorical slots of the reference palette, fixed per model (slot 8, red, for qwen4-uncensored; slot 3, aqua,
+# passed from the removed bonsai2 to deepseek-uncensored, keeping 8 series; validated:
 # see BENCHMARK.md; slots 3-5 sit below 3:1 on the surface, so every chart carries direct labels and a table)
-COLOR = {"qwen38-uncensored-basalt": "#2a78d6", "inkling2-mini": "#eb6834", "bonsai2": "#1baf7a",
+COLOR = {"qwen38-uncensored-basalt": "#2a78d6", "inkling2-mini": "#eb6834", "deepseek-uncensored": "#1baf7a",
          "qwen38-uncensored": "#eda100", "claude-opus-5.5": "#e87ba4", "claude-sonnet-5.5": "#6250d6",
          "claude-haiku-5.5": "#008300", "qwen4-uncensored": "#e34948"}
 INK, INK2, GRID, SURF = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
@@ -86,7 +87,7 @@ for m in MODELS:
                     va="center", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7, shrinkA=0, shrinkB=5))
     else:
         ax.annotate(text, (x, y), xytext=(10, 0), textcoords="offset points", fontsize=9.5, color=INK, va="center")
-ax.set_xlabel("minutes to answer every task once (base + hard suite, mean of 2–3 runs)")
+ax.set_xlabel("minutes to answer every task once (base + hard suite, mean of 2–5 runs)")
 ax.set_ylabel("tasks solved (pass@1)")
 ax.yaxis.set_major_formatter(PercentFormatter(1.0)); ax.set_ylim(0, 1.24); ax.set_yticks([0, .2, .4, .6, .8, 1.0])
 ax.set_xlim(0, max(suite_minutes(m) for m in MODELS) * 1.55)
@@ -97,7 +98,7 @@ fig.tight_layout(); fig.savefig(os.path.join(OUT, "quality_vs_time.png"), dpi=16
 
 # 2. pass rate by suite (small multiples, one bar per model, direct labels)
 fig, axes = plt.subplots(1, 2, figsize=(10, 1.0 + 0.55 * len(MODELS)), sharey=True)
-for ax, suite, title in zip(axes, ("base", "hard"), ("Base suite (17 tasks × 2 runs)", "Hard tier (6 tasks × 2 runs)")):
+for ax, suite, title in zip(axes, ("base", "hard"), ("Base suite (17 tasks, 2–5 runs each)", "Hard tier (6 tasks, 2–5 runs each)")):
     vals = [summary[m][suite]["pass_rate"] for m in MODELS]
     ys = range(len(MODELS))[::-1]
     ax.barh(list(ys), vals, color=[COLOR[m] for m in MODELS], height=0.6)
