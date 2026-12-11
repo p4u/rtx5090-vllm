@@ -27,27 +27,13 @@ MAX_TOKENS="${MAX_TOKENS:-2000}"
 PROMPT="Reply with exactly one sentence confirming you are working."
 
 ALL_MODELS=(
-  bonsai2
   qwen4-uncensored
   qwen4-uncensored-fast
-  qwen38-uncensored
   qwen38-uncensored-basalt
-  qwen38-fable
   inkling2-mini
-  qwen38-27b
-  qwen38-fast
-  qwen38-vision
-  qwen36-27b-awq
-  qwen36-27b-nvfp4
-  qwen36-27b-unsloth
-  qwen36-fast
-  cascade2
-  qwen36
-  qwen3-coder
+  deepseek-uncensored
   gemma4
-  gemma4-vision
   gpt-oss
-  nemotron3
 )
 
 MODELS=("${@:-${ALL_MODELS[@]}}")

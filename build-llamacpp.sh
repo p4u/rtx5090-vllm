@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Build the llama.cpp image used by RUNTIME=llamacpp models (see run.sh).
 #
-# Why this exists: Bonsai's ternary weights need prism-ml's llama.cpp fork —
-# stock llama.cpp rejects PQ2_0/PTQ1_0, and vLLM cannot read them at all (ggml
-# type id 142 plus a Hadamard activation transform live only in the fork).
-# prism-ml publishes no Docker image, so we build one.
+# Why this exists: it was built for bonsai2 (removed 2026-12-11), whose ternary
+# weights need prism-ml's llama.cpp fork — stock llama.cpp rejects
+# PQ2_0/PTQ1_0, and vLLM cannot read them at all (ggml type id 142 plus a
+# Hadamard activation transform live only in the fork). The fork also runs
+# ordinary GGUFs, so it stays for future RUNTIME=llamacpp entries; none is in
+# the lineup now. prism-ml publishes no Docker image, so we build one.
 #
 # Usage:
 #   ./build-llamacpp.sh                 # detect this GPU's compute capability
@@ -19,15 +21,17 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
 FORK_URL="${FORK_URL:-https://github.com/PrismML-Eng/llama.cpp}"
 # Pinned to the commit the llama.cpp entries were verified on (branch `prism`,
-# d12ca13 of 2026-11-21, verified 2026-11-23: every entry boots + answers;
-# needles bonsai2 257,699 / qwen38-fable 512,219 / qwen38-uncensored ~430K;
-# speed in bench-speed-results / README). Previous pins: c96baf4 (2026-10-25),
-# 1a07bfa (2026-09-17).
+# cefef7c of 2026-12-10, verified 2026-12-11: bonsai2 and qwen38-fable boot,
+# answer, call tools and read images; needles bonsai2 257,415 / qwen38-fable
+# 509,309 recalled; 16K prefill +14% / +9% over d12ca13 (Gated DeltaNet and
+# MTP prefill kernels), decode unchanged — speed in README). Previous pins:
+# d12ca13 (2026-11-21), c96baf4 (2026-10-25), 1a07bfa (2026-09-17).
 # The branch tip moves, so building it would hand a fresh clone an engine
 # nobody here has tested. To move the pin: build with FORK_REF=prism, re-run
-# the bonsai2 checks, then update this SHA. Do NOT build prism-v6 (stale
-# mid-migration) or prism-v5 (frozen, legacy format only).
-FORK_REF="${FORK_REF:-d12ca13bb9f2136c8e03bfceccf20b06d115fc52}"
+# the boot, needle, tool and vision checks on a GGUF entry, then update this
+# SHA. Do NOT build prism-v6 (stale mid-migration) or prism-v5 (frozen,
+# legacy format only).
+FORK_REF="${FORK_REF:-cefef7c9d1415814ef2d00ca721ee1b8a6984d55}"
 WORK_DIR="${WORK_DIR:-$SCRIPT_DIR/.build/llamacpp}"
 
 # CUDA arch: compile for THIS host's GPU only — building every architecture

@@ -3,7 +3,7 @@
 # 127.0.0.1:8080 (unauthenticated, no restart policy), run the base and hard
 # suites RUNS times each, then render the charts. See ../BENCHMARK.md.
 #
-#   benchmarks/coding/bench.sh qwen38-uncensored-basalt inkling2-mini bonsai2
+#   benchmarks/coding/bench.sh qwen38-uncensored-basalt inkling2-mini qwen4-uncensored
 #
 # Answers execute in the vllm-pysandbox image (make ui builds it): no network,
 # read-only rootfs, 1 GB / 2 CPUs. Results append to results/*.jsonl.

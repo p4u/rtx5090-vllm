@@ -12,7 +12,7 @@
 #   systemd:   a vllm-watchdog.service (Type=oneshot) + vllm-watchdog.timer (OnUnitActiveSec=60s)
 #
 # It also detects LIVELOCKED inference (seen in the field 2026-09-05 on
-# qwen38-fast: /health kept answering 200 while one request held the engine
+# qwen38-fast, a since-removed vLLM entry: /health kept answering 200 while one request held the engine
 # for 5+ hours at 99% GPU / 460W producing ~zero tokens — with
 # --max-num-seqs 1 that blocks every other request, and the healthcheck
 # never trips). Detection: requests are running but the prompt+generation

@@ -4,8 +4,8 @@
 # `make help` lists everything.
 #
 # Variables:
-#   MODEL=<key>     model for up/run/test-all/bench  (make up MODEL=qwen38-27b)
-#   ARGS="..."      extra vllm serve args for run    (make run MODEL=qwen36 ARGS="--max-model-len 65536")
+#   MODEL=<key>     model for up/run/test-all/bench  (make up MODEL=qwen4-uncensored)
+#   ARGS="..."      extra vllm serve args for run    (make run MODEL=gemma4 ARGS="--max-model-len 65536")
 #   PROMPT="..."    prompt for test-chat
 #   REPO=user/repo  HuggingFace repo for download
 #   GLOB="*.gguf"   restrict a download to matching files
@@ -35,7 +35,7 @@ preflight: ## Check this host has everything needed (run by `up`)
 update: ## Pull the latest vllm/vllm-openai image
 	./update-vllm.sh
 
-build-llamacpp: ## Build the llama.cpp fork image (RUNTIME=llamacpp models, e.g. bonsai2)
+build-llamacpp: ## Build the llama.cpp fork image (RUNTIME=llamacpp entries; none in the lineup now)
 	./build-llamacpp.sh
 
 build-basalt: ## Build the Basalt engine image (RUNTIME=basalt models, e.g. inkling2-mini)

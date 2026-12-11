@@ -7,7 +7,9 @@ each task asked two or three times:
 - **Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5**, in Anthropic's cloud.
 
 Measured 2026-11-23; `qwen4-uncensored` (Qwen4-35B-A3B) added 2026-12-08 and
-re-measured 2026-12-10 as the 8-bit pack it now serves.
+re-measured 2026-12-10 as the 8-bit pack it now serves; `deepseek-uncensored`
+(DeepSeek-V4.1-Flash) added 2026-12-11, together with one pass of every other
+lineup entry ([below](#deepseek-v41-flash-the-biggest-model-the-box-can-hold)).
 
 ![Quality vs time](coding/charts/quality_vs_time.png)
 
@@ -20,9 +22,10 @@ re-measured 2026-12-10 as the 8-bit pack it now serves.
 | **Claude Haiku 5.5** | cloud | 98% (45/46) | 33/34 | **12/12** | **2.5 min** | **4.7 s** |
 | **`qwen38-uncensored-basalt`** | RTX 5090 · Basalt | **98%** (45/46) | **34/34** | 11/12 | 21.0 min | 48.6 s |
 | **`inkling2-mini`** | RTX 5090 · Basalt | 89% (41/46) | 32/34 | 9/12 | 5.0 min | 7.5 s |
+| **`deepseek-uncensored`** | RTX 5090 · Basalt, RAM+NVMe offload | 94% (108/115) | 81/85 | 27/30 | 43.1 min | 48.9 s |
 | **`qwen4-uncensored`** | RTX 5090 · Basalt | 86% (59/69) | 46/51 | 13/18 | 3.2 min | **3.0 s** |
-| **`qwen38-uncensored`** | RTX 5090 · llama.cpp | 83% (38/46) | 33/34 | 5/12 | 55.5 min | 99.2 s |
-| **`bonsai2`** | RTX 5090 · llama.cpp | 76% (35/46) | 30/34 | 5/12 | 39.9 min | 70.4 s |
+| **`qwen38-uncensored`** (removed) | RTX 5090 · llama.cpp | 83% (38/46) | 33/34 | 5/12 | 55.5 min | 99.2 s |
+| **`bonsai2`** (removed) | RTX 5090 · llama.cpp | 76% (35/46) | 30/34 | 5/12 | 39.9 min | 70.4 s |
 
 - **The Claude models top this benchmark and are the fastest.** All three solved
   every hard task in both runs; Haiku missed one base attempt. They answer in
@@ -44,6 +47,11 @@ re-measured 2026-12-10 as the 8-bit pack it now serves.
   ([below](#qwen4-35b-a3b-can-it-be-made-more-accurate)).
 - **`inkling2-mini` is the balanced fast local model.** It finished in 5
   minutes, within 2× of the cloud models, at 89%.
+- **`deepseek-uncensored` (DeepSeek-V4.1-Flash) is the biggest model the box
+  holds.** A 243 GiB pack, ~8× the card, served from VRAM + RAM + NVMe at
+  ~32 t/s. It solved 94% over five runs (98%, 45/46, in the two with the
+  shipped flags; four of its seven misses were engine restarts fixed since)
+  but is the slowest local model per task.
 - **The engine matters as much as the weights.** The same uncensored Qwen
   weights scored **98% on Basalt and 83% on llama.cpp**, and were **2.6×
   faster** on Basalt. The cause is a thinking budget, not decode speed
@@ -260,6 +268,69 @@ suite, the UI chat's `run_python` tool) gets most of the way to
 model's single answer. Without tests to choose by, two attempts are just two
 guesses.
 
+### DeepSeek-V4.1-Flash: the biggest model the box can hold
+
+Measured 2026-12-11 on Basalt 0.7.2. DeepSeek-V4.1-Flash-1017 is a 40-layer MoE
+with 384 experts (top-6), an n-gram (Engram) table and a native 1M context.
+Every usable quant is far larger than the card, so Basalt places experts by
+routing frequency: card → RAM → read from the file on NVMe. On this host (120
+GiB RAM) ~98 GiB of experts sit in RAM and the rest is read from the SSD. The
+goal was the best pack at ≥ 25 t/s decode:
+
+| pack | size | on NVMe | decode t/s | solved | verdict |
+|---|---:|---:|---:|---:|---|
+| **[klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt) abliterated UD-IQ1_M (`deepseek-uncensored`)** | 243 GiB | 18–26 GiB | 32–37 (39–47 on auto) | 94% (108/115, 5 runs) | **shipped** |
+| the same abliteration, UD-IQ2_XXS | 266 GiB | 42–52 GiB | 25–28 (29–36 on auto) | 96% (44/46, 2 runs) | no better beyond noise, slower |
+| unsloth UD-Q2_K_XL + huihui's abliteration patch, converted here | 321 GiB | 79 GiB | 19–20 | — | under 25 t/s |
+| stock STQ-1.75 pack | 254 GiB | 52 GiB | 31–35 | — | censored; crashed under load |
+
+**The IQ1_M pack is as accurate as the bigger ones on these tasks.** By KL
+divergence from BF16 the bigger quants are better (0.31 → 0.26 → 0.15), but
+IQ2_XXS's 96% and IQ1_M's 94% are within the ±7-point noise, and every bigger
+pack spills more onto the SSD and loses the speed target. The winner also
+recalled a needle at 10% depth of a 1,040,683-token prompt (read in ~4.6 min),
+answers every refusal probe the stock pack refuses, and handles tools and
+images.
+
+**Stability came from two flags, not the pack.** In hour-long runs the engine
+restarted itself now and then, failing the request in flight (`HTTP 503`;
+those count as misses above, four of seven):
+- *Host RAM.* Basalt fills whatever RAM is free at start, then guards a 2 GiB
+  floor and kills the engine when anything else on the host grows (here, a
+  download). `--ram-reserve-mib 8192` fixed it; 4 GiB made the 100 GB RAM-tier
+  load thrash for over 15 minutes.
+- *VRAM.* On auto, the card's expert tier (56 of 384 experts per layer)
+  lends slots to prompt workspaces and, after a long prompt, sometimes cannot
+  take them back (`graph instantiate: out of memory`). `--vram-reserve-mib`
+  1.5–2 GiB did not stop it; a fixed `--expert-cache 960` (24 per layer) did:
+  two full runs, a 1M prompt and the triggering task repeated afterwards, no
+  restart. It costs ~15–20% of decode, which is why the shipped speed is
+  32–37 t/s and not 39–47.
+
+So the model needs a big host, not just the card: ~110 GB of free RAM and a
+fast NVMe. Per task it is the slowest local model (median 49 s, thinking a
+median 2.1K tokens at ~32 t/s), for an accuracy close to
+`qwen38-uncensored-basalt`'s.
+
+### The rest of the lineup, one pass each
+
+To decide what to keep, every other entry ran the 23 tasks once on 2026-12-10/11
+(vLLM 0.35, llama.cpp fork `cefef7c`), with its shipped flags. One pass is
+noisy (±7 points), so these rank, they do not measure:
+
+| entry | solved | base | hard | full pass | median per task | kept? |
+|---|---:|---:|---:|---:|---:|---|
+| `gpt-oss` | 91% (21/23) | 17/17 | 4/6 | 2.9 min | 4.6 s | kept |
+| `gemma4` | 91% (21/23) | 16/17 | 5/6 | 2.0 min | 2.8 s | kept |
+| `qwen38-fable` (llama.cpp) | 87% (20/23) | 16/17 | 4/6 | 11.3 min | 24.7 s | removed: `qwen4-uncensored` scores as well in 3 min |
+| `gemma4-vision` | 70% (16/23) | 14/17 | 2/6 | 3.5 min | 6.9 s | removed: the Basalt entries read images faster and score higher |
+| `qwen3-coder` | 43% (10/23) | 10/17 | 0/6 | 1.5 min | 1.8 s | removed |
+
+Two entries in the tables above were removed too: `qwen38-uncensored`
+(llama.cpp; the same weights score 98% on Basalt as
+`qwen38-uncensored-basalt`, ~2× faster) and `bonsai2` (76%, and slower than
+`qwen4-uncensored` on everything but download size).
+
 ### Per task (passed / attempts, median seconds)
 
 | task | `qwen4-uncensored` | `qwen38-uncensored-basalt` | `inkling2-mini` | `bonsai2` | `qwen38-uncensored` | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
@@ -336,10 +407,15 @@ guesses.
    retry, long-document work and uncensored drafting; for code that must be
    right the first time, `qwen38-uncensored-basalt` stays the local pick. Its
    abliteration costs no measurable quality.
-4. **`inkling2-mini` is the balanced fast local model.** It solved 89% at near-cloud
+4. **`deepseek-uncensored` is the biggest model, not the best trade.**
+   DeepSeek-V4.1-Flash solves 94% (98% with its shipped flags) at ~32 t/s,
+   served mostly from RAM and NVMe: use it when a larger model's knowledge
+   matters and the host has the RAM. For code, `qwen38-uncensored-basalt`
+   matches it in half the time.
+5. **`inkling2-mini` is the balanced fast local model.** It solved 89% at near-cloud
    latency on everyday tasks. In an agent loop that runs tests and retries, its
    quick, non-repeating slips are cheap to recover from.
-5. **Use Basalt for these weights, and give llama.cpp a thinking budget.** On
+6. **Use Basalt for these weights, and give llama.cpp a thinking budget.** On
    llama.cpp the same uncensored Qwen weights lost 15 points and took 2.6× as
    long, mostly by thinking past the cap with no answer. `bonsai2` fails the
    same way. A `--reasoning-budget` on the llama.cpp entries is the obvious
@@ -380,7 +456,7 @@ guesses.
 make ui                                  # builds the vllm-pysandbox image the grader uses
 cd benchmarks/coding
 python3 run.py --validate --suite all    # every task's reference solution must pass
-./bench.sh qwen4-uncensored qwen38-uncensored-basalt inkling2-mini bonsai2 qwen38-uncensored   # local models: boot, run both suites twice, chart
+./bench.sh qwen4-uncensored qwen38-uncensored-basalt inkling2-mini deepseek-uncensored   # local models: boot, run both suites twice, chart
 python3 grade_files.py ANSWER_DIR claude-opus-5.5 1   # grade a directory of answer files (how the Claude runs were scored)
 python3 regrade.py                       # re-grade every stored answer with the current extractor
 python3 run.py --url http://127.0.0.1:8080 --model qwen4-uncensored --label qwen4-uncensored-xhigh \

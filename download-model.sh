@@ -20,38 +20,20 @@ mkdir -p "$CACHE_DIR"
 # Every repo referenced by run.sh, keyed by its run.sh model name.
 # Keep this list in sync with the SNAPSHOT_REPO values in run.sh.
 DEFAULT_REPOS=(
-  # bonsai2 runs on the llama.cpp fork, not vLLM, and its repo holds several
-  # mutually exclusive quants (F16 is 53.8 GB) — pull only the two files run.sh
-  # uses. --all therefore skips it; see the bonsai2 block in run.sh.
-  # "prism-ml/Ternary-Bonsai-2-27B-gguf"                   # bonsai2 — see note above:
-  #   ./download-model.sh prism-ml/Ternary-Bonsai-2-27B-gguf "*PQ2_0.gguf"
-  #   ./download-model.sh prism-ml/Ternary-Bonsai-2-27B-gguf "*mmproj-Q8_0.gguf"
-  # qwen38-uncensored likewise (that repo holds ~1.6 TB of quants) — run.sh
-  # fetches just RVN-Q5_K_M-multilingual-mtp.gguf + mmproj-Qwen3.8-27B-Q8_0.gguf.
-  # Same for qwen38-fable (DavidAU repo): one Q4_K_M MTP GGUF + mmproj-F16.gguf.
-  # inkling2-mini (RUNTIME=basalt) is one file too: run.sh fetches
+  # The Basalt entries are single pack files that run.sh fetches itself
+  # (--all skips them): inkling2-mini fetches
   # Inkling-2-Mini-NVFP4-DQ8.basalt from jesdga/Inkling-2-Mini-Basalt, and
   # qwen4-uncensored-fast Qwen4-35B-A3B-Abliterated-NVFP4.basalt from
   # Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt. qwen4-uncensored's pack
   # is published in two parts (KokoAdvice/...-MXFP8-Basalt): run.sh fetches
   # both, joins them into cache/basalt-packs/ and checks the sha256.
+  # deepseek-uncensored fetches DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt
+  # (243 GiB) from klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
   # build-basalt-pack.sh qwen38-rvn (fetches its sources itself).
-  "unsloth/Qwen3.8-27B-NVFP4"                              # qwen38-27b (quality flavor)
-  "sakamakismile/Qwen3.8-27B-MTP-NVFP4"                    # qwen38-fast (speed flavor)
-  "Inferact/Qwen3.8-27B-NVFP4"                             # qwen38-vision (vision flavor)
-  "cyankiwi/Qwen3.6-27B-AWQ-INT4"                          # qwen36-27b-awq  (preferred 27B)
-  "sakamakismile/Qwen3.6-27B-NVFP4"                        # qwen36-27b-nvfp4
-  "unsloth/Qwen3.6-27B-NVFP4"                              # qwen36-27b-unsloth
-  "unsloth/Qwen3.6-35B-A3B-NVFP4-Fast"                     # qwen36-fast
-  "chankhavu/Nemotron-Cascade-2-30B-A3B-NVFP4"             # cascade2
-  "RedHatAI/Qwen3.6-35B-A3B-NVFP4"                         # qwen36
-  "cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit"        # qwen3-coder
   "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"                  # gemma4
-  "necroyancer/gemma-4-31B-it-NVFP4-turbo-vision"          # gemma4-vision
   "openai/gpt-oss-20b"                                     # gpt-oss
   "RedHatAI/gpt-oss-20b-speculator.eagle3"                 # gpt-oss EAGLE3 draft head
-  "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4"   # nemotron3
 )
 
 download_one() {

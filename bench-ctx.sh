@@ -5,7 +5,7 @@
 #
 # Usage:
 #   ./bench-ctx.sh               # all models
-#   ./bench-ctx.sh gemma4 qwen36 # specific models
+#   ./bench-ctx.sh gemma4 gpt-oss # specific models
 #
 # Output: bench-ctx-results.txt
 
@@ -24,27 +24,13 @@ MAX_TOKENS=2000  # enough for reasoning models
 
 # Format: "key|target_ctx|notes" — target_ctx matches run.sh's configured ceiling.
 ALL_MODELS=(
-  "bonsai2|262144|Bonsai 2 ternary 27B PQ2_0 + vision [llama.cpp fork]"
   "qwen38-uncensored-basalt|262144|RVN NVFP4 Basalt pack, shared KV-pool slots, int8 KV [Basalt]"
   "qwen4-uncensored|1048576|Qwen4-35B-A3B abliterated 8-bit MXFP8 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "qwen4-uncensored-fast|1048576|Qwen4-35B-A3B abliterated 4-bit NVFP4 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
-  "qwen38-fable|524288|DavidAU TURBO Fable Q4_K_M+MTP, YaRN x4, q4_0 KV [llama.cpp fork]"
-  "qwen38-uncensored|442368|Qwen3.8 RVN abliterated Q5_K_M+MTP, 4 unified slots, YaRN x4, q4_0 KV [llama.cpp fork]"
-  "qwen38-27b|262144|Qwen3.8 DeltaNet 27B NVFP4-dyn (mm off)"
-  "qwen38-fast|262144|Qwen3.8 27B NVFP4+MTP spec decode (mm off)"
-  "qwen38-vision|131072|Qwen3.8 27B NVFP4 + vision (Inferact)"
-  "qwen36-27b-awq|262144|DeltaNet 27B AWQ"
-  "qwen36-27b-nvfp4|262144|DeltaNet 27B NVFP4"
-  "qwen36-27b-unsloth|262144|DeltaNet 27B NVFP4-dyn (mm off)"
-  "qwen36-fast|262144|DeltaNet 35B MoE NVFP4-dyn (mm off)"
-  "qwen36|196608|DeltaNet 35B MoE (tight VRAM)"
-  "qwen3-coder|221184|30B Coder MoE"
-  "cascade2|131072|Mamba2+MoE 30B"
+  "deepseek-uncensored|1048576|DeepSeek-V4.1-Flash abliterated UD-IQ1_M Basalt pack, experts offloaded to RAM+SSD, fp8 KV [Basalt]"
   "gemma4|262144|Gemma4 MoE 26B"
-  "gemma4-vision|131072|Gemma4 dense 31B + vision"
   "gpt-oss|131072|gpt-oss-20b (hard YaRN limit)"
-  "nemotron3|229376|Nemotron3 Omni 31B (mm disabled)"
 )
 
 if [[ $# -gt 0 ]]; then

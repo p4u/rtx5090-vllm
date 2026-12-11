@@ -1249,7 +1249,7 @@ $("file-input").addEventListener("change", async () => {
     if (file.type.startsWith("image/")) {
       if (!currentModelHasVision()) {
         alert(`${file.name}: the running model (${runningKey || "none"}) has no vision — ` +
-              "start a vision model (e.g. qwen38-vision) to send images.");
+              "start a vision model (e.g. qwen4-uncensored) to send images.");
         continue;
       }
       if (file.size > IMAGE_MAX) { alert(`${file.name}: image too large (max 8 MB)`); continue; }

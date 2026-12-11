@@ -14,15 +14,15 @@
 #
 # Usage:
 #   ./up.sh                  # keep the current model; DEFAULT_MODEL on a fresh host
-#   MODEL=qwen38-27b ./up.sh # serve this key (replaces the current model)
+#   MODEL=qwen4-uncensored ./up.sh # serve this key (replaces the current model)
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
 
-# Bonsai 2: smallest download in the lineup (7.4 GB) and the fastest decode, so
-# it is the least painful first run. Used only when no model container exists
-# yet; MODEL=<key> always wins (and replaces whatever is serving).
-DEFAULT_MODEL="bonsai2"
+# Qwen4-35B-A3B abliterated, 8-bit: the best all-rounder here (~360 t/s, 1M
+# context, vision, 64 slots) for a 58 GB download. Used only when no model
+# container exists yet; MODEL=<key> always wins (and replaces whatever is serving).
+DEFAULT_MODEL="qwen4-uncensored"
 MODEL_EXPLICIT="${MODEL:+1}"
 MODEL="${MODEL:-$DEFAULT_MODEL}"
 WAIT_HEALTHY_S="${WAIT_HEALTHY_S:-900}"

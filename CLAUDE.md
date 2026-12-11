@@ -18,7 +18,7 @@ served model (preflight → `run-ui.sh` → `run.sh` → wait for healthy). It i
 idempotent: already-running pieces are left alone — **including the model**.
 Only an explicit `MODEL=` switches what is served; a bare `make` keeps whatever
 the container holds (e.g. a model picked in the UI) and uses `DEFAULT_MODEL`
-(`bonsai2`) only when no model container exists. It also hands the model the
+(`qwen4-uncensored`) only when no model container exists. It also hands the model the
 UI's bearer token, so a `make`-launched model port is gated exactly like a
 UI-launched one.
 
@@ -117,7 +117,7 @@ Everything lives in `run.sh` (~1000 lines). The flow, top to bottom:
    container: it passes repo/glob as env (never spliced into the inner script)
    and `chown -h`s root-owned files back to the caller afterwards. `RUNTIME=llamacpp` entries use **`resolve_cached_file()`** instead:
    it fetches one named file at a time (a GGUF repo holds several mutually
-   exclusive quants — Bonsai's F16 alone is 53.8 GB) and resolves each to
+   exclusive quants — the removed bonsai2's F16 alone was 53.8 GB) and resolves each to
    whichever `snapshots/<rev>/` actually holds it, newest first. Those two files
    genuinely can land under different revisions, since HuggingFace opens a new
    snapshot dir whenever the repo revision moves, so each gets its own container
@@ -131,24 +131,24 @@ Everything lives in `run.sh` (~1000 lines). The flow, top to bottom:
 
 ### Three runtimes
 
-Almost everything here is vLLM. One model (`bonsai2`) sets `RUNTIME="llamacpp"`
-in its case block and launches `LLAMACPP_IMAGE` — prism-ml's llama.cpp fork,
-built locally by `./build-llamacpp.sh` — because vLLM *cannot* load its weights
-at any version: 402 of 851 tensors use ggml type id 142 (upstream ggml defines
-0–41) and the GGUF carries `prism.hadamard.*` metadata for a runtime activation
-transform. A loader that ignores it emits fluent garbage instead of failing, so
-never "just try it" on the stock engine to check.
+Most of the lineup is Basalt; `gemma4` and `gpt-oss` are vLLM. A case block
+that sets `RUNTIME="llamacpp"` launches `LLAMACPP_IMAGE` — prism-ml's llama.cpp
+fork, built locally by `./build-llamacpp.sh`. No entry uses it since `bonsai2`
+was removed (2026-12-11: 76% on the coding benchmark, dominated by
+`qwen4-uncensored`), but the runtime stays for GGUF entries. It came in because
+vLLM *cannot* load ternary Bonsai weights at any version: 402 of 851 tensors use
+ggml type id 142 (upstream ggml defines 0–41) and the GGUF carries
+`prism.hadamard.*` metadata for a runtime activation transform. A loader that
+ignores it emits fluent garbage instead of failing, so never "just try" such
+weights on a stock engine to check.
 
-`qwen38-uncensored` and `qwen38-fable` (uncensored Qwen3.8 builds that ship
-only as GGUF) use the same image for a different reason: llama.cpp's
-`draft-mtp` speculative decoding with the GGUF's embedded MTP head beats every
-vLLM build of them on this card. They run past the native 262K via YaRN; llama-server caps each slot at the
-GGUF's `n_ctx_train`, so the `context_length` key is overridden
-(`--override-kv`). Without that, a larger `-c` is silently served as 262144,
-so check the `n_ctx_slot` log line, not just that it boots. `qwen38-fable`
-runs `-np 1` (one slot owns the whole pool); `qwen38-uncensored` runs
-`-np 4 --kv-unified` (four slots, one shared pool) because a single slot queued
-multi-agent traffic until clients timed out. Either way run.sh gives every llama.cpp launch a
+Lessons from the since-removed Qwen3.8 GGUF entries (`qwen38-uncensored`,
+`qwen38-fable`) still apply to any GGUF served past its native length via
+YaRN: llama-server caps each slot at the GGUF's `n_ctx_train`, so the
+`context_length` key must be overridden (`--override-kv`) or a larger `-c` is
+silently served as 262144 — check the `n_ctx_slot` log line, not just that it
+boots. Several slots need `-np N --kv-unified` (one shared pool); a single slot
+queued multi-agent traffic until clients timed out. run.sh gives every llama.cpp launch a
 host-RAM prompt cache of 40% of MemTotal (`--cache-ram`, before `MODEL_ARGS` so
 a model or CLI value wins): a second conversation evicts the slot, and only a
 saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
@@ -156,8 +156,9 @@ saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
 A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
 drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
-`inkling2-mini`, `qwen38-uncensored-basalt`). Qwen4-35B-A3B needs Basalt
-≥ 0.7.0, its MXFP8 (8-bit) pack ≥ 0.7.2.
+`inkling2-mini`, `qwen38-uncensored-basalt`, `deepseek-uncensored`).
+Qwen4-35B-A3B needs Basalt ≥ 0.7.0, its MXFP8 (8-bit) pack and DeepSeek
+≥ 0.7.2.
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
 release tag (`BASALT_REF`; `run.sh`'s `BASALT_IMAGE` tag follows it). Packs
 come from HF like weights (`BASALT_FILE`), or, when nobody publishes one, from
@@ -198,6 +199,17 @@ differs from the other two in ways the stack absorbs:
 - run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
   (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
   Docker's 8 MiB default makes that fail ("PLE table lock incomplete").
+- `deepseek-uncensored` (DeepSeek-V4.1-Flash, a 243 GiB pack) is the one
+  entry bigger than the card: Basalt places experts card → RAM → the file on
+  NVMe by routing frequency, so free host RAM at start decides its speed.
+  Two flags are load-bearing, found by engine restarts (one 503 each) in
+  hour-long runs: `--ram-reserve-mib 8192` (at 2 GiB the RAM guard SIGKILLed
+  the engine when anything else grew; at 4 GiB the 100 GB RAM-tier load
+  thrashed) and `--expert-cache 960` (a total over 40 layers, not per layer;
+  on auto the VRAM tier OOMed taking its slots back after a long prompt,
+  and `--vram-reserve-mib` did not stop it). The cap costs ~15-20% decode.
+  Bigger quants (IQ2_XXS, UD-Q2_K_XL + huihui patch) spill more to NVMe and
+  fell to 19-28 t/s without scoring reliably higher.
 - Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per coding task, ~2K at
   `reasoning_effort: "xhigh"`): fastest model here, but less accurate on the
   coding benchmark than the Qwen3.8-27B RVN pack (98%). The stock and a second
@@ -234,10 +246,10 @@ is preserved rather than special-cased downstream:
   Translate the *meaning*, not the spelling: a bare `-np` turns unified KV off
   and splits `-c` across slots (verified: `-np 4` at 262K → 65K per request,
   while the UI and pi still advertise 262K), hence `--kv-unified`.
-- `build-llamacpp.sh` pins `FORK_REF` to the fork commit bonsai2 was verified
-  on, not the `prism` branch tip — the golden rule applies to the engine too.
-  Moving the pin means rebuilding, re-running the bonsai2 checks (speed,
-  262K needle, vision, tools) and updating the SHA. It fetches by
+- `build-llamacpp.sh` pins `FORK_REF` to the last verified fork commit, not
+  the `prism` branch tip — the golden rule applies to the engine too. Moving
+  the pin means rebuilding, re-running a GGUF entry's checks (speed, deep
+  needle, vision, tools) and updating the SHA. It fetches by
   `init`+`fetch`, since `git clone --branch` rejects a SHA.
 
 `watchdog-vllm.sh` understands all three engines' metrics (`vllm:*`,
@@ -316,8 +328,9 @@ one leaves the repo inconsistent.
 
 Add a new `<key>)` branch. Set `SNAPSHOT_REPO` to the HuggingFace repo and
 `MODEL_ARGS` to the launch flags. (A GGUF model that vLLM cannot load also sets
-`RUNTIME="llamacpp"` plus `GGUF_FILE` / `MMPROJ_FILE` — see `bonsai2`, and note
-its `MODEL_ARGS` are llama-server flags, not vLLM ones. A Basalt pack sets
+`RUNTIME="llamacpp"` plus `GGUF_FILE` / `MMPROJ_FILE` (the removed `bonsai2`
+is in git history as an example); its `MODEL_ARGS` are llama-server flags, not
+vLLM ones. A Basalt pack sets
 `RUNTIME="basalt"` plus `BASALT_FILE`, and `BASALT_RECIPE` when it is built
 locally — see `inkling2-mini` / `qwen38-uncensored-basalt`; Basalt flags.) Write a comment block above it explaining:
 weights size, architecture, why each non-obvious flag is set, and the verified
@@ -393,7 +406,7 @@ Field rules:
 
 ### Helper scripts carry their own model lists — and they drift
 
-Three helpers duplicate the lineup (in sync as of the `bonsai2` addition).
+Three helpers duplicate the lineup (in sync as of the 2026-12-11 cleanup).
 Update them alongside the five above, or fix the drift when you touch them:
 
 - `download-model.sh` → `DEFAULT_REPOS` (drives `--all`; a missing entry means
@@ -417,8 +430,9 @@ Update them alongside the five above, or fix the drift when you touch them:
   boundaries; do not trim them to "clean up."
 - A vLLM entry that a newer `:latest` breaks is pinned in its case block with
   `VLLM_IMAGE=vllm/vllm-openai:vX.Y.Z` plus a comment saying why (0.34.0 left
-  eight entries short of KV at their verified ctx; they run on 0.32.0). Re-test
-  pinned entries on each new release and drop the pin when it fits again.
+  several entries short of KV at their verified ctx; none is pinned since the
+  2026-12-11 cleanup on 0.35.0). Re-test pinned entries on each new release
+  and drop the pin when it fits again.
 - The container tracks `vllm/vllm-openai:latest`. Flags can break across vLLM
   releases (the `unsloth` NVFP4-dynamic entries need ≥0.24; a quantized
   `lm_head` broke the old Gemma 4 text model on ≥0.24). Note the verified vLLM

@@ -9,7 +9,7 @@ go — weights download automatically on first run.
 
 ```bash
 make                        # host check → web UI → a served model, ready to use
-make MODEL=qwen36-27b-awq   # ...with the model you name
+make MODEL=qwen4-uncensored # ...with the model you name
 ```
 
 The server exposes an **OpenAI-compatible HTTP API** at
@@ -51,7 +51,8 @@ Every model in the lineup has been booted and completion-tested on a real
   optional, a Docker-based fallback is built in.
 - Disk: ~45 GB free to start — ~25 GB where weights go (`cache/`) and ~20 GB
   for Docker images (its data root, often the same disk); ~20 GB per
-  additional model, ~400 GB for the whole lineup.
+  additional model, ~200 GB for the whole lineup — plus ~260 GB for
+  `deepseek-uncensored` alone, which also wants ~110 GB of free RAM.
 
 No local Python/PyTorch/CUDA install needed — vLLM runs entirely inside the
 `vllm/vllm-openai:latest` container.
@@ -83,11 +84,11 @@ healthcheck, and prints where everything is:
 
   web UI      : http://localhost:8090/
   OpenAI API  : http://localhost:8090/v1   (bearer token — API access panel in the UI)
-  model       : bonsai2
+  model       : qwen4-uncensored
 ```
 
-On a fresh host the model is [`bonsai2`](#three-runtimes) — the smallest
-download in the lineup and the fastest decode. Pick another with
+On a fresh host the model is `qwen4-uncensored` — the best all-rounder in
+the lineup (Qwen4-35B-A3B, ~360 t/s, 1M context; a 58 GB download). Pick another with
 `make MODEL=<key>` (`make list` shows them all). Re-running `make` is cheap and
 safe: it leaves running pieces alone and only does what's actually missing —
 including the model. A bare `make` keeps whatever is already serving (say, a
@@ -332,58 +333,45 @@ UI's own state (token, overrides) lives in `ui/data/` (gitignored).
 
 ## Model lineup
 
-Twenty models, each filling a specific role. `make list` prints the keys,
+Seven models, each filling a specific role. `make list` prints the keys,
 `make run` with no `MODEL` gives an interactive picker, and `./run.sh --help`
 dumps the full per-model rationale (the VRAM math and OOM boundaries).
 
-Most run on the vLLM image. `bonsai2`, `qwen38-uncensored` and `qwen38-fable`
-run on a llama.cpp fork, and `qwen4-uncensored(-fast)`, `qwen38-uncensored-basalt` and
-`inkling2-mini` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
+`gemma4` and `gpt-oss` run on the vLLM image; `qwen4-uncensored(-fast)`,
+`qwen38-uncensored-basalt`, `inkling2-mini` and `deepseek-uncensored` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
 key is in [Speed](#speed-measured-on-one-rtx-5090).
 
 | key                | params        | quant      | ctx (5090) | vision | role |
 |--------------------|---------------|------------|------------|--------|------|
-| `bonsai2`          | 27B dense+vis | ternary PQ2_0 | 262K    | ✓      | ⭐ **Fastest**: ~157 t/s decode, 6.8 GB weights — runs on the llama.cpp fork, **not vLLM** |
-| `qwen38-uncensored`| 27B dense+vis | Q5_K_M+MTP | **432K**   | ✓      | Abliterated Qwen3.8 ([RVN](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF): 0–1/100 refusals, KL 0.0085), ~100 t/s, 4 parallel slots sharing the context, YaRN ×4 + q4_0 KV — llama.cpp fork |
 | `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots; 86% on the coding benchmark, behind the Qwen3.8 27Bs ([benchmark](benchmarks/BENCHMARK.md)) |
 | `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill), 80% on the coding benchmark |
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
-| `qwen38-fable`     | 27B dense+vis | Q4_K_M+MTP | **512K**   | ✓      | [DavidAU TURBO Fable Cold Fusion](https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF) fine-tune: uncensored (11/100 refusals), 1/2–1/10 the thinking tokens, ~109 t/s — llama.cpp fork |
-| `qwen38-27b`       | 27B dense     | NVFP4-dyn  | 262K       | —      | ⭐ Qwen3.8 **quality** flavor: dynamic quant, mm off (needs vLLM ≥0.28) |
-| `qwen38-fast`      | 27B dense     | NVFP4+MTP  | 262K       | —      | Qwen3.8 **speed** flavor: MTP spec decode ~44.7 t/s (1.6×), mm off (≥0.28) |
-| `qwen38-vision`    | 27B dense+vis | NVFP4      | 131K       | ✓      | Qwen3.8 **vision** flavor: image input, ctx pays for the encoder (≥0.28) |
-| `qwen36-27b-awq`   | 27B dense     | AWQ INT4   | 262K       | —      | ⭐ Best coding quality/token, ~2× decode vs NVFP4 |
-| `qwen36-27b-nvfp4` | 27B dense     | NVFP4      | 262K       | —      | Same model, Blackwell-native FP4 path |
-| `qwen36-27b-unsloth`| 27B dense    | NVFP4-dyn  | 262K       | —      | unsloth dynamic NVFP4, higher-q/slower, mm off (needs vLLM ≥0.24) |
-| `cascade2`         | 30B/3B MoE    | NVFP4      | 131K       | —      | ⭐ Mamba2+attn, perfect tool-use, LiveCodeBench 87.2 |
-| `qwen36`           | 35B/3B MoE    | NVFP4      | 196K       | ✓      | Newest Qwen flagship, fastest capable decode |
-| `qwen36-fast`      | 35B/3B MoE    | NVFP4-dyn  | 262K       | —      | unsloth 35B-A3B, full ctx, thinks heavily, mm off (needs vLLM ≥0.24) |
-| `qwen3-coder`      | 30B/3B MoE    | AWQ INT4   | 221K       | —      | Non-thinking coder specialist, ~277 t/s |
+| `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s, 94% on the coding benchmark (98% with its shipped flags). **Needs ~110 GB of free RAM and a fast NVMe** |
 | `gemma4`           | 26B/4B MoE    | AWQ INT4   | 262K       | —      | Google text+tool, 86.4% τ²-bench (mm disabled) |
-| `gemma4-vision`    | 31B dense+vis | NVFP4      | 128K       | ✓      | Vision+reasoning Gemma 4, 0.24+-compatible (unquantized lm_head), ~69 t/s |
 | `gpt-oss`          | 21B/3.6B MoE  | MXFP4      | 131K       | —      | OpenAI open weights, `Reasoning: low/med/high` |
-| `nemotron3`        | 31B/3B MoE    | NVFP4      | 224K       | —      | NVIDIA Omni reasoning MoE (mm disabled) |
 
-`ctx` = verified boot + completion ceiling on a single 32 GB card with fp8 KV
-(the llama.cpp entries: q8_0/f16 KV for `bonsai2`, q4_0 for `qwen38-uncensored` and
-`qwen38-fable`, which needle-tested recall at 481K and 512K tokens).
-The container tracks `vllm/vllm-openai:latest` (currently **0.34.0**). 0.34 reserves
-more GPU memory for itself than 0.32 did, which leaves the dense 27B entries,
-`qwen3-coder` and the two vision entries 0.1–1.5 GiB short of KV cache at their
-verified context, so those eight are **pinned to 0.32.0** in `run.sh`
-(`VLLM_IMAGE=`, pulled automatically); the MoE entries run on 0.34. Most
-values were first confirmed on 0.22.1; the two `unsloth` NVFP4-dynamic entries
-require vLLM ≥ 0.24. The old LilaRest text-only Gemma 4 was **removed** — its
-quantized `lm_head` breaks on vLLM ≥ 0.24; `gemma4-vision` (unquantized head)
-replaces it and is verified on 0.25.1.
+`ctx` = verified boot + completion ceiling on a single 32 GB card.
+The container tracks `vllm/vllm-openai:latest` (currently **0.35.0**; every vLLM
+entry re-verified on it 2026-12-11). An entry a newer release breaks gets pinned
+in `run.sh` (`VLLM_IMAGE=`, pulled automatically); none is pinned today.
+
+Entries **removed 2026-12-11** as superseded (each was slower *and* less
+accurate than a newer entry in the same role): the Qwen3.6 family (`qwen36`,
+`qwen36-fast`, `qwen36-27b-awq/-nvfp4/-unsloth`), the stock Qwen3.8-27B vLLM
+flavors (`qwen38-27b/-fast/-vision`, 26–56 t/s), `qwen38-uncensored` (the same
+RVN weights now run on Basalt: 98% vs 83% on the coding benchmark, ~2× faster),
+`qwen3-coder` (43% on the coding benchmark vs 86% for `qwen4-uncensored`) and
+`gemma4-vision` (70% at 67 t/s; `qwen4-uncensored` and `inkling2-mini` read
+images at 280–360 t/s) and `qwen38-fable` (87% in 11 minutes on the coding
+benchmark against `qwen4-uncensored`'s 86% in 3, with half the context), and
+the Nemotron Mamba2 MoEs `cascade2` and `nemotron3` (34–47 t/s decode on vLLM).
 
 ### Speed (measured on one RTX 5090)
 
 `make bench-speed` (`./bench-speed.sh [key ...]`) boots each key, measures it and
-stops it; rows land in `bench-speed-results.txt`. Measured 2026-11-23 (the Basalt
-rows 2026-12-08, on Basalt 0.7.1), each key on its own engine (vLLM 0.34 or its
-0.32 pin, the llama.cpp fork, Basalt), every
+stops it; rows land in `bench-speed-results.txt`. Measured 2026-12-10/11 (the
+`qwen4-uncensored` row 2026-12-10), each key on its own engine as shipped, every
 key with its shipped flags — drafting/MTP on where it ships, one slot where it
 ships with one:
 
@@ -397,39 +385,24 @@ ships with one:
 
 | key | engine | decode t/s | ttft s | prefill t/s (16K) | 4 at once t/s |
 |---|---|---:|---:|---:|---:|
-| `qwen4-uncensored-fast` | Basalt | **444** | 0.05 | **34,353** | **970** |
-| `qwen4-uncensored` | Basalt | **358** | 0.07 | 21,182 | 700 |
-| `gpt-oss` | vLLM 0.34 | **304** | 0.02 | 23,443 | 901 |
-| `inkling2-mini` | Basalt | 281 | 0.04 | 20,107 | 537 |
-| `qwen3-coder` | vLLM 0.32 | 260 | 0.01 | 15,041 | 735 |
-| `gemma4` | vLLM 0.34 | 222 | 0.02 | 20,622 | 221 |
-| `qwen38-uncensored-basalt` | Basalt | 199 | 0.08 | 14,709 | 477 |
-| `bonsai2` | llama.cpp | 155 | 0.15 | 3,855 | 355 |
-| `qwen38-fable` | llama.cpp | 97 | 0.16 | 3,214 | 91 |
-| `qwen38-uncensored` | llama.cpp | 92 | 0.17 | 3,128 | 333 |
-| `gemma4-vision` | vLLM 0.32 | 67 | 0.02 | 9,228 | 258 |
-| `qwen38-fast` | vLLM 0.32 | 56 | 0.10 | 9,545 | 56 |
-| `cascade2` | vLLM 0.34 | 51 | 0.05 | 44,112 | 50 |
-| `qwen36-27b-awq` | vLLM 0.32 | 42 | 0.07 | 3,584 | 42 |
-| `qwen36` | vLLM 0.34 | 40 | 0.07 | 31,230 | 40 |
-| `qwen36-fast` | vLLM 0.34 | 38 | 0.08 | 34,945 | 38 |
-| `nemotron3` | vLLM 0.34 | 37 | 0.09 | 41,874 | 36 |
-| `qwen38-27b` | vLLM 0.32 | 30 | 0.09 | 7,856 | 30 |
-| `qwen36-27b-unsloth` | vLLM 0.32 | 30 | 0.08 | 7,876 | 30 |
-| `qwen38-vision` | vLLM 0.32 | 26 | 0.09 | 7,866 | 26 |
-| `qwen36-27b-nvfp4` | vLLM 0.32 | 23 | 0.10 | 10,274 | 23 |
+| `qwen4-uncensored-fast` | Basalt 0.7.2 | **464** | 0.06 | **35,770** | **963** |
+| `qwen4-uncensored` | Basalt 0.7.2 | 358 | 0.07 | 21,182 | 700 |
+| `gpt-oss` | vLLM 0.35 | 314 | 0.02 | 23,882 | 964 |
+| `inkling2-mini` | Basalt 0.7.2 | 272 | 0.04 | 19,894 | 536 |
+| `gemma4` | vLLM 0.35 | 234 | 0.02 | 20,997 | 234 |
+| `qwen38-uncensored-basalt` | Basalt 0.7.2 | 203 | 0.08 | 14,658 | 494 |
+| `deepseek-uncensored` | Basalt 0.7.2 | 33 | 0.50 | 3,529 | 36 |
 
-Reading it: Basalt and the light MoEs (`gpt-oss`, `qwen3-coder`, `gemma4`) are
-in a different class from the rest. The hybrid MoEs (`qwen36`, `qwen36-fast`,
-`cascade2`, `nemotron3`) read prompts fastest of all but decode at ~40–50 t/s
-because their recurrent layers need `--enforce-eager` (no CUDA graphs). The
-dense NVFP4/AWQ 27Bs on vLLM are context-first configs at 23–56 t/s; the same
-27B on llama.cpp with MTP is ~2–3× faster in decode, and on Basalt ~5–7×.
+Reading it: Basalt and the light MoEs (`gpt-oss`, `gemma4`) lead;
+`deepseek-uncensored` (a 243 GiB pack served mostly from RAM and NVMe) is
+bound by host memory bandwidth, not the card. The
+stock Qwen3.8-27B ran at 23–56 t/s on vLLM (those entries were removed); the
+same 27B runs ~2–3× faster in decode on llama.cpp with MTP and ~5–7× on Basalt.
 Drafting speeds depend on the text: structured or repetitive output drafts far
 better than prose (Basalt's own numbers for Inkling: 613 t/s structured).
 
 How *good* they are is a separate question: [benchmarks/BENCHMARK.md](benchmarks/BENCHMARK.md)
-runs five local models and Claude Opus / Sonnet / Haiku 5.5 through 23 graded
+runs the local models and Claude Opus / Sonnet / Haiku 5.5 through 23 graded
 programming tasks. Locally, `qwen38-uncensored-basalt` solves 98% (as Haiku does)
 in 21 minutes for the set, `inkling2-mini` 89% in 5, and `qwen4-uncensored` 86%
 in 3.2 — as fast as the cloud models, but Qwen4-35B-A3B thinks little and slips
@@ -438,73 +411,41 @@ The 8-bit pack is what raised it from 80% (`qwen4-uncensored-fast`, 4-bit);
 no prompt or effort level did. Its slips rarely repeat, though: with tests to
 retry against, 3 attempts of the 4-bit pack solve 96% of the tasks. The
 same RVN weights on llama.cpp solve 83%, because llama.cpp sets no thinking budget.
+`deepseek-uncensored` solves 94% (98% with its shipped flags), but at ~33 t/s
+it needs ~40 minutes for the set.
 
 ### Three runtimes
 
-`run.sh` carries a `RUNTIME` per model: `vllm` (most), `llamacpp` (a llama.cpp
-fork) or `basalt`. Everything around the engine stays the same — container
+`run.sh` carries a `RUNTIME` per model: `vllm`, `basalt` (most of the lineup)
+or `llamacpp` (a llama.cpp fork, unused today). Everything around the engine stays the same — container
 name and port, the `vllm.model-key` label, the bearer token, `/health` and
 `/metrics` for the healthcheck and watchdog, the UI and its proxy.
 
 #### llama.cpp fork
 
-Every vLLM-incompatible GGUF runs here. `bonsai2` is the reason it exists: it
-**cannot** run on vLLM at any version — and that is a property of the weights,
-not a missing feature:
+`RUNTIME=llamacpp` launches prism-ml's llama.cpp fork (`llama-server`) instead of
+vLLM. No entry uses it today: it came in for `bonsai2` (removed 2026-12-11), a
+ternary Qwen3.8-27B whose weights only the fork can run — 402 of its tensors use
+ggml type id 142 and a Walsh-Hadamard activation transform, and any other loader
+returns fluent garbage instead of an error. The fork also runs ordinary GGUFs,
+so the runtime stays for future GGUF entries.
 
-- 402 of its 851 tensors use **ggml type id 142**, which exists only in
-  prism-ml's llama.cpp fork (upstream ggml defines ids 0–41).
-- The checkpoint carries `prism.hadamard.*` metadata for a Walsh-Hadamard
-  transform applied to activations at runtime, plus an inverse transform on the
-  embedding lookup. It is a modified forward pass, not just a quantization.
-- A loader that ignores that metadata returns **fluent-looking garbage rather
-  than an error**, so "just try it on the stock engine" is never safe here.
-
-So `run.sh` carries a `RUNTIME` field per model. `RUNTIME=llamacpp` launches the
-fork's `llama-server` instead of vLLM, and everything around it is unchanged: same
-container name and port, same `vllm.model-key` label, the same alias list (via
-`--alias`), the same bearer token (via `LLAMA_API_KEY`), and `/health` +
-`/metrics` for the healthcheck and watchdog (llama-server keeps `/metrics`
-behind the token; the watchdog and UI send it). Override-panel flags are
-translated, keeping vLLM's meaning: `--max-num-seqs N` becomes `-np N
---kv-unified`, so every slot still gets the full context. Build the image once:
+Everything around it is unchanged: same container name and port, same
+`vllm.model-key` label, the same alias list (via `--alias`), the same bearer
+token (via `LLAMA_API_KEY`), and `/health` + `/metrics` for the healthcheck and
+watchdog (llama-server keeps `/metrics` behind the token; the watchdog and UI
+send it). Override-panel flags are translated, keeping vLLM's meaning:
+`--max-num-seqs N` becomes `-np N --kv-unified`, so every slot still gets the
+full context. A GGUF entry fetches only the files it names (`GGUF_FILE`,
+`MMPROJ_FILE`), never the whole repo. The image is built on first use, or with:
 
 ```bash
 make build-llamacpp
 ```
 
-It detects your GPU's compute capability, fetches the fork at the commit
-`bonsai2` was verified on (pinned in `build-llamacpp.sh`; `FORK_REF=prism`
-tracks the branch tip instead, untested) and compiles CUDA kernels for that one
-architecture (~20 min). `run.sh` also builds
-it automatically the first time you launch a `RUNTIME=llamacpp` model. The
-weights are two files, not the whole repo (`F16` there is 53.8 GB):
-
-```bash
-make download REPO=prism-ml/Ternary-Bonsai-2-27B-gguf GLOB="*PQ2_0.gguf"
-make download REPO=prism-ml/Ternary-Bonsai-2-27B-gguf GLOB="*mmproj-Q8_0.gguf"
-```
-
-`make` does both for you — it fetches only the files the entry actually uses,
-never the whole repo.
-
-**The trade, measured on the 5090** (batch 1, streaming, TTFT excluded). Decode
-is far faster but decays with depth, where the vLLM dense entries stay flat;
-prefill is roughly half of vLLM's, so very deep prompts cost real wall-clock (a
-250K prefill is ~3.5 min):
-
-| context | bonsai2 decode | bonsai2 prefill | `qwen38-27b` decode |
-|---------|----------------|-----------------|---------------------|
-| short   | **142 t/s**    | —               | 28.5 t/s |
-| 8K      | 134 t/s        | 3,765 t/s       | 28.5 t/s |
-| 40K     | 115 t/s        | 3,287 t/s       | 28.5 t/s |
-| 131K    | 81 t/s         | 1,896 t/s       | 28.5 t/s |
-| 250K    | 58.8 t/s       | 1,202 t/s       | 28.5 t/s (~2,100 prefill) |
-
-At `-c 262144` with the vision projector resident it uses **25.4 GB of 32.6 GB**,
-and a needle test recalled two codes planted at 25%/75% depth of a 249,736-token
-prompt. Tool calling (`--jinja`), vision, and the Qwen thinking toggle
-(`chat_template_kwargs.enable_thinking`) are all verified working.
+It detects your GPU's compute capability, fetches the fork at a pinned, verified
+commit (`build-llamacpp.sh`; `FORK_REF=prism` tracks the branch tip instead,
+untested) and compiles CUDA kernels for that one architecture (~20 min).
 
 #### Basalt
 
@@ -550,16 +491,7 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 86% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 80%)
 - **Fast, agentic, vision, 524K context** → `inkling2-mini` (Basalt, ~280 t/s)
 - **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 98% on the coding benchmark)
-- **Fastest decode, with vision** → `bonsai2` (~157 t/s ternary 27B on llama.cpp; prefill is the trade)
-- **Uncensored, several agents at once** → `qwen38-uncensored` (abliterated Qwen3.8, 432K via YaRN shared by 4 parallel slots, ~100 t/s alone with MTP; vision + tools)
-- **Uncensored coder that thinks briefly, 512K** → `qwen38-fable` (DavidAU fine-tune, ~109 t/s with MTP; vision + tools)
-- **Best overall quality (newest Qwen)** → `qwen38-27b` (Qwen3.8 dense, dynamic NVFP4, ~28.5 t/s decode, prefill 6.3K→2.1K t/s from 38K→259K ctx)
-- **Newest Qwen, faster** → `qwen38-fast` (same model, MTP speculative decode ~44.7 t/s, standard quant)
-- **Newest Qwen with vision** → `qwen38-vision` (image input, 131K)
-- **Best coding quality per token** → `qwen36-27b-awq` (dense, 2× decode)
-- **Fastest capable daily driver + vision** → `qwen36` (3B-active MoE)
-- **Tool-loop with predictable latency** → `qwen3-coder` (no thinking blocks)
-- **Strong reasoning + perfect tool-use** → `cascade2`
+- **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s, 94% on code; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4 text+tool** → `gemma4`
 - **OpenAI weights with a reasoning dial** → `gpt-oss`
 
@@ -635,16 +567,16 @@ The container is launched to survive failure, not just to start:
 
 ```bash
 # Push context above the per-model default:
-make run MODEL=qwen3-coder ARGS="--max-model-len 262144"
+make run MODEL=gpt-oss ARGS="--max-model-len 65536"
 
 # Free more VRAM for KV:
-make run MODEL=qwen36 ARGS="--gpu-memory-utilization 0.97"
+make run MODEL=gemma4 ARGS="--gpu-memory-utilization 0.97"
 
 # Different bind address / port:
 HOST_IP=127.0.0.1 HOST_PORT=9090 make run MODEL=gemma4
 
 # Any extra vllm serve args are forwarded verbatim:
-make run MODEL=qwen3-coder ARGS="--max-num-seqs 64"
+make run MODEL=gemma4 ARGS="--max-num-seqs 64"
 ```
 
 `make run` starts the model alone; `make up` (the default) is the one that also
@@ -658,7 +590,7 @@ Arg precedence is last-wins: shared defaults → per-model flags → your CLI ar
 
 ```bash
 make download-all                                        # every model in the lineup
-make download REPO=cyankiwi/Qwen3.6-27B-AWQ-INT4         # a specific repo
+make download REPO=openai/gpt-oss-20b                    # a specific repo
 make download REPO=user/repo GLOB="*.gguf"               # just the matching files
 ```
 
@@ -705,8 +637,7 @@ populating `tool_calls`. Common parsers:
 
 | parser        | emitted format                                          | used by |
 |---------------|---------------------------------------------------------|---------|
-| `qwen3_coder` | `<tool_call>...<function=...>...</tool_call>` XML        | Qwen3-Coder, Qwen3.6 MoE, Nemotron |
-| `qwen3_xml`   | Qwen3 XML variant                                       | Qwen3.6 27B dense |
+| `qwen3_coder` | `<tool_call>...<function=...>...</tool_call>` XML        | Qwen3-Coder, Nemotron |
 | `gemma4`      | `<\|tool_call>call:NAME{args}<tool_call\|>`             | Gemma 4 family |
 | `openai`      | OpenAI JSON / function_call                             | gpt-oss, OpenAI clones |
 
@@ -726,9 +657,9 @@ populating `tool_calls`. Common parsers:
 - **Root-owned cache after first run.** The container runs as root internally,
   so `cache/` and `logs/` end up root-owned, which breaks user-mode
   `hf download`. Fix once: `sudo chown -R "$USER:$USER" cache logs`.
-- **DeltaNet hybrids need prefix caching off.** The Qwen3.6 family carries a
-  recurrent state not reflected in KV blocks; prefix caching produces wrong
-  outputs. Already handled per-model (`--no-enable-prefix-caching` +
+- **Recurrent hybrids may need prefix caching off on vLLM.** DeltaNet/Mamba
+  layers carry a recurrent state not reflected in KV blocks; on older vLLM
+  prefix caching produced wrong outputs. Already handled per-model (`--no-enable-prefix-caching` +
   `--max-num-batched-tokens 4096`).
 - **compressed-tensors vs awq_marlin.** Some AWQ quants ship as
   `compressed-tensors`. If vLLM complains the quantization method doesn't match,

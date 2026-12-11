@@ -17,7 +17,7 @@ PACK_DIR="$SCRIPT_DIR/cache/basalt-packs"
 
 # recipe | output file | checkpoint repo@rev | drafter repo@rev | pack name | MTP donor repo@rev (optional)
 RECIPES=(
-  # 0bserverx's RVN abliteration of Qwen3.8-27B (the qwen38-uncensored weights),
+  # 0bserverx's RVN abliteration of Qwen3.8-27B (served as qwen38-uncensored-basalt),
   # as Dirys' GPTQ-calibrated compressed-tensors NVFP4A16, plus z-lab's DFlash 2
   # block drafter (the revision Basalt's own Qwen3.8-27B pack uses). Dirys
   # rebuilt the checkpoint from RVN's GGUF, which drops Qwen3.8's MTP layer —

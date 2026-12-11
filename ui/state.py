@@ -5,7 +5,7 @@ Holds everything that must survive a UI-container restart:
   session_secret  signs the login session cookies (persisted so sessions
                   survive UI restarts)
   overrides       per-model launch-flag overrides set from the details drawer,
-                  e.g. {"qwen3-coder": {"max_model_len": 131072, "extra_args": []}}
+                  e.g. {"gemma4": {"max_model_len": 131072, "extra_args": []}}
   last_model      last key launched from the UI (informational)
 
 Writes are atomic (tmp + os.replace) so a crash mid-write never corrupts the

@@ -30,47 +30,39 @@
 # Pull the latest image with ./update-vllm.sh.
 #
 # ─── Model lineup (measured on RTX 5090) ────────────────────────────────────
-# Image is vllm/vllm-openai:latest (currently 0.32.0 — every key passed
-# boot+completion on it 2026-10-29; the ctx ceilings were verified on 0.28.0;
-# qwen38-27b REQUIRES >= 0.28 — the Qwen3.8 arch is missing before it). The two unsloth qwen36
-# entries REQUIRE vLLM >= 0.24 (quantized lm_head). NOTE: the LilaRest text-only
-# Gemma 4 (gemma4-coder) was REMOVED — its quantized lm_head breaks the gemma4.py
-# tie_weights() path on vLLM >= 0.24; gemma4-vision (unquantized lm_head) replaces
-# it. Other entries were first verified on 0.22.1 — re-check a model if its
-# numbers look off after an image pull.
+# Image is vllm/vllm-openai:latest; entries a newer release broke are pinned in
+# their case block (VLLM_IMAGE=...). Re-check a model if its numbers look off
+# after an image pull. REMOVED as superseded (2026-12-11): the Qwen3.6 entries
+# (qwen36, qwen36-fast, qwen36-27b-awq/-nvfp4/-unsloth → Qwen4-35B-A3B and
+# Qwen3.8-27B), qwen3-coder (43% on the coding benchmark vs 86% for
+# qwen4-uncensored), gemma4-vision (70% at 67 t/s; qwen4/inkling read images
+# at 280-360 t/s), the stock Qwen3.8-27B vLLM flavors (qwen38-27b/-fast/-vision,
+# 26-56 t/s → qwen38-uncensored-basalt, same model at ~200 t/s) and the
+# llama.cpp RVN build (qwen38-uncensored → the same weights on Basalt: 98% vs
+# 83% on the coding benchmark, ~2x faster) and qwen38-fable (DavidAU's
+# Qwen3.8 fine-tune on llama.cpp: 87% in 11 min vs qwen4-uncensored's 86% in
+# 3 min, half the context); cascade2 and nemotron3 (Nemotron Mamba2 MoEs,
+# 34-47 t/s decode on vLLM); bonsai2 (prism-ml's ternary Qwen3.8-27B on
+# llama.cpp: 6.8 GB of weights, but 76% on the coding benchmark at ~155 t/s —
+# qwen4-uncensored beats it on everything but download size). Earlier: the LilaRest text-only
+# Gemma 4 (gemma4-coder; its quantized lm_head breaks vLLM >= 0.24).
 #
-# Most entries run on that vLLM image. bonsai2 is the exception: RUNTIME=llamacpp
-# launches it on a locally-built prism-ml llama.cpp fork (./build-llamacpp.sh),
-# the only engine that can execute its ternary tensors — see its case block.
-# qwen38-uncensored and qwen38-fable ride the same fork image (plain GGUF +
-# embedded MTP head: llama.cpp's draft-mtp beats every vLLM build on this card).
-# inkling2-mini, qwen4-uncensored(-fast) and qwen38-uncensored-basalt run on a third
-# engine, Basalt (RUNTIME=basalt, ./build-basalt.sh): its .basalt pack format
-# is readable by nothing else.
+# Most entries run on that vLLM image. A second engine, RUNTIME=llamacpp (a
+# locally-built prism-ml llama.cpp fork, ./build-llamacpp.sh), stays supported
+# for GGUF entries, though none is in the lineup since bonsai2 left.
+# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt and
+# deepseek-uncensored run on a third engine, Basalt (RUNTIME=basalt,
+# ./build-basalt.sh): its .basalt pack format is readable by nothing else.
 #
 #   model              params         quant         ctx     tool-parser   notes
 #   ─────────────────  ─────────────  ────────────  ──────  ────────────  ─────────────────
-#   bonsai2            27B dense+vis  ternary PQ2_0 262K    jinja         ⭐ FASTEST: ~157 t/s, 6.8 GB weights [llama.cpp fork, NOT vLLM]
-#   qwen38-uncensored  27B dense+vis  Q5_K_M+MTP    432K    jinja         Qwen3.8 abliterated (RVN), ~100 t/s, 4 slots, YaRN x4 + q4_0 KV [llama.cpp fork]
-#   qwen38-fable       27B dense+vis  Q4_K_M+MTP    512K    jinja         DavidAU TURBO Fable fine-tune, uncensored, short thinking, ~109 t/s [llama.cpp fork]
 #   qwen4-uncensored   MoE 3B act+vis MXFP8+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, 8-bit, ~360 t/s, 21K t/s prefill, 64 slots [Basalt]
 #   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
-#   qwen38-27b         27B dense      NVFP4-dyn     262K    qwen3_xml     ⭐ Qwen3.8 QUALITY flavor (mm off) [needs vLLM>=0.28]
-#   qwen38-fast        27B dense      NVFP4+MTP     262K    qwen3_xml     Qwen3.8 SPEED flavor, ~44.7 t/s spec decode (mm off) [>=0.28]
-#   qwen38-vision      27B dense+vis  NVFP4         131K    qwen3_xml     Qwen3.8 VISION flavor, image input [>=0.28]
-#   qwen36-27b-awq     27B dense      AWQ 4-bit     262K    qwen3_xml     ⭐ PREFERRED 27B, 2x decode vs nvfp4
-#   qwen36-27b-nvfp4   27B dense      NVFP4         262K    qwen3_xml     Blackwell-native FP4
-#   qwen36-27b-unsloth 27B dense      NVFP4-dyn     262K    qwen3_xml     unsloth dynamic NVFP4, higher-q (mm off) [needs vLLM>=0.24]
-#   qwen36-fast        35B/3B  MoE    NVFP4-dyn     262K    qwen3_coder   unsloth 35B-A3B, thinks heavily (mm off) [needs vLLM>=0.24]
-#   cascade2           30B/3B  MoE    NVFP4         131K    qwen3_coder   ⭐ Mamba2+attn, perfect tool, LiveCB 87.2%
-#   qwen36             35B/3B  MoE    NVFP4         196K    qwen3_coder   vision + reasoning, fastest decode
-#   qwen3-coder        30B/3B  MoE    AWQ 4-bit     221K    qwen3_coder   non-thinking coder specialist
+#   deepseek-uncensored DS-V4.1-Flash  UD-IQ1_M      1M     engine        DeepSeek V4.1 Flash abliterated, 243 GiB pack offloaded to RAM+SSD, ~33 t/s [Basalt; 64+ GB RAM]
 #   gemma4             26B/4B  MoE    AWQ 4-bit     262K    gemma4        text+tool, 86.4% τ²-bench (mm disabled)
-#   gemma4-vision      31B dense+vis  NVFP4         128K    gemma4        vision+reasoning Gemma 4, ~69 t/s (verified 0.25.1)
-#   gpt-oss            21B/3.6B MoE   MXFP4         131K    openai        fastest; Reasoning: low|medium|high
-#   nemotron3          31B/3B  MoE    NVFP4         224K    qwen3_coder   NVIDIA Omni, reasoning (mm disabled)
+#   gpt-oss            21B/3.6B MoE   MXFP4         131K    openai        ~314 t/s; Reasoning: low|medium|high
 #
 #   ctx = verified boot+completion ceiling on a single 32 GB 5090.
 #
@@ -78,27 +70,16 @@
 #   Newest Qwen, uncensored, fast, 1M?      → qwen4-uncensored (Qwen4-35B-A3B abliterated, 8-bit, Basalt)
 #   ...and even faster, 4-bit?              → qwen4-uncensored-fast
 #   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
-#   Fastest decode, and vision too?         → bonsai2        (~157 t/s ternary 27B, llama.cpp)
-#   Uncensored, fast, several agents?       → qwen38-uncensored-basalt (same weights, 3x faster, Basalt)
-#   Uncensored, multi-agent, 432K?          → qwen38-uncensored (abliterated Qwen3.8, 4 slots, MTP, llama.cpp)
-#   Uncensored coder, short thinking, 512K? → qwen38-fable   (DavidAU fine-tune, MTP, llama.cpp)
-#   Best overall quality (newest Qwen)?     → qwen38-27b     (Qwen3.8 dense, dynamic NVFP4)
-#   Newest Qwen but faster (some quality)?  → qwen38-fast    (MTP spec decode, ~1.6x)
-#   Newest Qwen with vision?                → qwen38-vision  (image input, 131K)
-#   Best coding quality per token?          → qwen36-27b-awq (dense, 2x decode)
-#   Fastest capable daily driver + vision?  → qwen36         (3B active MoE)
-#   Coder tool-loop, predictable latency?   → qwen3-coder    (no thinking blocks)
-#   Strong reasoning + perfect tool-use?    → cascade2       (Mamba2+attn MoE)
+#   Most accurate local coder, uncensored?  → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt; 98% coding)
+#   Biggest model, DeepSeek, uncensored?    → deepseek-uncensored (V4.1 Flash, ~33 t/s, RAM+SSD offload)
 #   Gemma 4 text+tool+reasoning?            → gemma4         (MoE AWQ, mm disabled)
-#   Gemma 4 dense + vision?                 → gemma4-vision  (dense NVFP4, 0.24+)
 #   OpenAI weights w/ reasoning dial?       → gpt-oss        ("Reasoning: high")
-#   NVIDIA Omni reasoning MoE?              → nemotron3      (NVFP4, 224K)
 #
 # ─── Overrides ──────────────────────────────────────────────────────────────
 #   Push context above the default:
-#     ./run.sh qwen3-coder --max-model-len 262144
+#     ./run.sh gpt-oss --max-model-len 65536
 #   Free more VRAM for KV (turn memory util up):
-#     ./run.sh qwen36 --gpu-memory-utilization 0.97
+#     ./run.sh gemma4 --gpu-memory-utilization 0.97
 #   Bind a different host IP/port (default 0.0.0.0:8080):
 #     HOST_IP=127.0.0.1 HOST_PORT=9090 ./run.sh gemma4
 #   Listen only on one network (binds to this host's address in that subnet):
@@ -106,7 +87,7 @@
 #   Persist any of these in a .env file (auto-sourced); see .env.example:
 #     cp .env.example .env && $EDITOR .env
 #   Extra vllm args:
-#     ./run.sh qwen3-coder --max-num-seqs 64 --enable-chunked-prefill
+#     ./run.sh gemma4 --max-num-seqs 64 --enable-chunked-prefill
 #
 # ─── Gotchas ────────────────────────────────────────────────────────────────
 #   • Only one container at a time binds the port. Stop the previous one first.
@@ -114,8 +95,8 @@
 #     ./run.sh <other>. Loading takes 30–120s depending on model size.
 #   • Weights are bind-mounted from ./cache. Missing weights are downloaded
 #     automatically; or fetch ahead of time with ./download-model.sh <repo>.
-#   • The DeltaNet hybrids (qwen36 family) require prefix caching OFF and
-#     --max-num-batched-tokens >= 4096 — both already set per-model below.
+#   • DeltaNet / Mamba hybrids on vLLM may need prefix caching OFF and
+#     --max-num-batched-tokens >= 4096 — set per-model below where needed.
 
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -142,14 +123,13 @@ if [[ -f "$SCRIPT_DIR/.env" ]]; then
 fi
 
 IMAGE="vllm/vllm-openai:latest"
-# Second runtime (RUNTIME=llamacpp models only; everything else uses IMAGE).
-# Bonsai's ternary weights are unloadable by vLLM AND by stock llama.cpp: 402 of
-# its 851 tensors use ggml type id 142, which exists only in prism-ml's fork,
-# and the checkpoint carries prism.hadamard.* metadata for a Walsh-Hadamard
-# activation transform applied at runtime. A loader that ignores that metadata
-# returns fluent-looking garbage instead of an error, so there is no safe "just
-# try it on the stock engine" path. No image is published — ./build-llamacpp.sh
-# builds it, and run.sh auto-builds on a miss, like download-model.sh for weights.
+# Second runtime (RUNTIME=llamacpp entries only; everything else uses IMAGE; no
+# entry in the current lineup uses it). prism-ml's llama.cpp fork: it was added
+# for the since-removed bonsai2, whose ternary weights (ggml type id 142 plus a
+# Walsh-Hadamard activation transform) only the fork can run — vLLM and stock
+# llama.cpp load them silently into fluent garbage. The fork also runs ordinary
+# GGUFs. No image is published — ./build-llamacpp.sh builds it, and run.sh
+# auto-builds on a miss, like download-model.sh for weights.
 LLAMACPP_IMAGE="${LLAMACPP_IMAGE:-bonsai-llamacpp:prism}"
 # Third runtime (RUNTIME=basalt): Basalt, a Blackwell-only engine for .basalt
 # packs (one file: weights, vision, tokenizer, template, drafter). Built from
@@ -207,7 +187,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  bonsai2 qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored qwen38-uncensored-basalt qwen38-fable inkling2-mini qwen38-27b qwen38-fast qwen38-vision qwen36 qwen36-fast qwen36-27b-nvfp4 qwen36-27b-awq qwen36-27b-unsloth qwen3-coder cascade2 gemma4 gemma4-vision gpt-oss nemotron3
+  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt inkling2-mini deepseek-uncensored gemma4 gpt-oss
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -238,27 +218,13 @@ usage() {
 # Interactive picker, shown when run.sh is invoked with no arguments.
 # Order here doubles as the "1-N" numbering shown to the user.
 MODELS=(
-  "bonsai2|27B dense ternary PQ2_0 (prism-ml), 262K, vision — ⭐ FASTEST 27B: ~157 t/s, 6.8 GB weights [llama.cpp fork, not vLLM]"
-  "qwen38-fable|27B dense Q4_K_M+MTP DavidAU TURBO Fable Cold Fusion (heretic fine-tune), 512K, vision — uncensored coder, short thinking, ~109 t/s [llama.cpp fork]"
   "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 262K (shared KV pool), vision (CPU) — uncensored Qwen3.8, ~200-325 t/s [Basalt]"
   "qwen4-uncensored|Qwen4-35B-A3B abliterated, MoE 3B active, 8-bit MXFP8 experts, 1M, vision — newest Qwen, uncensored, ~360 t/s [Basalt]"
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
-  "qwen38-uncensored|27B dense Q5_K_M+MTP abliterated (0bserverx RVN), 432K, 4 parallel slots, vision — uncensored Qwen3.8, ~100 t/s [llama.cpp fork]"
-  "qwen38-27b|27B dense NVFP4-dynamic (unsloth), 262K — ⭐ NEWEST: Qwen3.8 QUALITY flavor, mm off (needs vLLM>=0.28)"
-  "qwen38-fast|27B dense NVFP4+MTP (sakamakismile), 262K — Qwen3.8 SPEED flavor: MTP spec decode, mm off (needs vLLM>=0.28)"
-  "qwen38-vision|27B dense NVFP4 (Inferact), 131K — Qwen3.8 VISION flavor: image input (needs vLLM>=0.28)"
-  "qwen36-27b-awq|27B dense AWQ-INT4 (cyankiwi), 262K — ⭐ PREFERRED 27B: best quality/token, 2x faster decode"
-  "qwen36-27b-nvfp4|27B dense NVFP4 (sakamakismile), 262K — Blackwell-native FP4, 27B dense"
-  "qwen36-27b-unsloth|27B dense NVFP4-dynamic (unsloth), 262K — higher-quality NVFP4, mm off (needs vLLM>=0.24)"
-  "qwen36-fast|35B/3B MoE NVFP4-dynamic (unsloth), 262K — 35B-A3B, thinks heavily, mm off (needs vLLM>=0.24)"
-  "cascade2|30B/3B MoE NVFP4 (chankhavu), 131K — ⭐ Mamba2+attn, perfect tool-use, LiveCodeBench 87.2%"
-  "qwen36|35B/3B MoE NVFP4 (RedHatAI), 196K, vision — newest Qwen flagship MoE, fastest capable decode"
-  "qwen3-coder|30B/3B MoE AWQ (cyankiwi), 221K — non-thinking coder specialist, ~277 t/s"
+  "deepseek-uncensored|DeepSeek-V4.1-Flash abliterated, 384-expert MoE IQ1_M (243 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~33 t/s; needs 64+ GB RAM [Basalt]"
   "gemma4|26B/4B MoE AWQ (cyankiwi), 262K — text+tool, mm disabled (86.4% τ²-bench)"
-  "gemma4-vision|31B dense+vision NVFP4 (necroyancer), 128K — vision+reasoning Gemma4, ~69 t/s (verified 0.25.1)"
   "gpt-oss|21B/3.6B MoE MXFP4 (openai), 131K — ⭐ OpenAI small, Reasoning: low/med/high"
-  "nemotron3|31B/3B MoE NVFP4 (NVIDIA Omni), 224K — reasoning, mm disabled, text-only"
 )
 
 pick_model() {
@@ -303,281 +269,13 @@ list_only() {
 # Resolve model name → MODEL_ARGS array + SNAPSHOT_REPO (+ any EXTRA_ENV/VOLS).
 select_model() {
   case "$1" in
-    qwen36)
-      # RedHatAI/Qwen3.6-35B-A3B-NVFP4 (~25 GB weights). Alibaba's newest Qwen
-      # flagship MoE: hybrid Gated DeltaNet + Gated Attention, 35B total / 3B
-      # active, native vision. NVFP4 via NVIDIA Model Optimizer runs natively on
-      # the 5090's FP4 tensor cores (no dequant step).
-      #
-      # 25 GB weights is TIGHT on 32 GB — ~6 GB headroom for KV. DeltaNet hybrid
-      # needs --max-num-batched-tokens >= block_size (vLLM default 2048 trips an
-      # AssertionError). --no-enable-prefix-caching: DeltaNet layers carry a
-      # recurrent state not reflected in KV blocks, so caching KV produces wrong
-      # outputs. --max-num-seqs 1: KV headroom can't support concurrent seqs.
-      # ctx 196K: 16 full-attention layers × fp8 KV ≈ 6.3 GB; 262K would need
-      # ~8.4 GB which exceeds headroom.
-      SNAPSHOT_REPO="RedHatAI/Qwen3.6-35B-A3B-NVFP4"
-      MODEL_ARGS=(
-        --max-model-len 196608
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_coder
-        --reasoning-parser qwen3
-      )
-      ;;
-    qwen3-coder)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.09 GiB (10.03 of 10.12 at 221184) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit (~18 GB weights).
-      # 30B / 3B active MoE, 262K native ctx. AWQ INT4 (group_size=32, better
-      # quality than typical 128). Tool parser qwen3_coder (canonical for this
-      # family). No reasoning parser (Instruct = no thinking blocks).
-      # NOTE: packed as compressed-tensors (not awq_marlin) — let vLLM
-      # auto-detect by omitting --quantization.
-      # ctx 221K: 262144 OOMs on KV allocation (needs 12 GiB KV, only ~11 GiB
-      # available after weights). 221184 is the confirmed ceiling.
-      SNAPSHOT_REPO="cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit"
-      MODEL_ARGS=(
-        --max-model-len 221184
-        --kv-cache-dtype fp8
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_coder
-      )
-      ;;
-    qwen36-27b-nvfp4)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.34 GiB (7.81 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # sakamakismile/Qwen3.6-27B-NVFP4 (~19.7 GB weights). NVFP4 via NVIDIA
-      # Model Optimizer with Blackwell sm_120 GEMM kernels, vision tower in BF16.
-      # Tool parser: qwen3_xml works better than qwen3_coder for the 27B dense
-      # variant (qwen3_coder was tuned for the Coder model).
-      # ctx 262K: native ceiling. KV grows only on 16 full-attention layers
-      # (DeltaNet layers have fixed recurrent state, no KV).
-      SNAPSHOT_REPO="sakamakismile/Qwen3.6-27B-NVFP4"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --enable-chunked-prefill
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      ;;
-    qwen36-27b-awq)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.39 GiB (7.76 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # cyankiwi/Qwen3.6-27B-AWQ-INT4 (~20.4 GB). Same Qwen3.6-27B base as the
-      # NVFP4 variant but calibrated AWQ-INT4 (group_size=32). Essentially the
-      # same quality as NVFP4 but ~2x faster decode → PREFERRED 27B option.
-      # ctx 262K: native ceiling; KV only on 16 full-attention layers.
-      SNAPSHOT_REPO="cyankiwi/Qwen3.6-27B-AWQ-INT4"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    bonsai2)
-      # prism-ml/Ternary-Bonsai-2-27B-gguf, PQ2_0 (6.8 GB) + mmproj Q8_0
-      # (601 MB). RUNTIME=llamacpp — this is the ONE model here that vLLM
-      # cannot serve, at any version. Qwen3.8-27B retrained so its language
-      # weights carry a ternary (-1/0/+1) representation packed at 2.13
-      # bits/weight into ggml type 142, a type private to prism-ml's fork;
-      # inference also applies a Walsh-Hadamard transform to activations
-      # (prism.hadamard.* in the GGUF header) and an inverse transform on the
-      # embedding lookup. Stock llama.cpp REFUSES PQ2_0/PTQ1_0 outright but
-      # loads a legacy Q2_0 silently and emits gibberish — never "just try it".
-      #
-      # Same Gated DeltaNet hybrid backbone as qwen38-27b (64 layers, full
-      # attention every 4th, ~75% linear) so KV stays cheap at depth. At 3x
-      # smaller weights than the NVFP4 27Bs, the whole 262K context fits with
-      # room to spare: VERIFIED 25,408 MiB of 32,607 at -c 262144 WITH the
-      # vision projector resident (7.2 GB headroom). No --gpu-memory-utilization
-      # knob exists here: llama.cpp allocates the KV cache from -c, it does not
-      # carve a fraction of the card.
-      #
-      # ctx 262K (full native), VERIFIED: needle test recalled two codes planted
-      # at 25%/75% depth in a 249,736-token prompt (also at 131,013).
-      # SPEED (measured, batch 1, streaming): decode 142.1 t/s on short prompts
-      # — 5x qwen38-27b (28.5) and 3.2x qwen38-fast (44.7). Decode DOES decay
-      # with depth, unlike the vLLM dense entries which stay flat: 134 t/s @8K,
-      # 115 @40K, 81 @131K, 58.8 @250K (still 2x qwen38-27b at full context).
-      # Prefill is the trade — roughly half of vLLM's: 3,765 t/s @8K, 3,287
-      # @40K, 1,896 @131K, 1,202 @250K (vLLM does ~2,100 at 259K). Deep prompts
-      # cost real wall-clock: a 250K prefill is ~3.5 min. Short-to-mid context
-      # chat is where this model wins outright.
-      # Fork pin c96baf4 (2026-10-25, fused PQ2_0 Hadamard/q8_1 kernels): short-
-      # prompt decode 156.8 t/s (server timings, vs 142.9 on the old pin at the
-      # same measure); needle recalled at 257,699 tokens, prefill 1,168 t/s
-      # there; vision + tool calls re-checked.
-      #
-      # --jinja is REQUIRED for OpenAI tool calling (verified: emits proper
-      # tool_calls). Thinking is always on (reasoning_content streams); cap it
-      # per request with --reasoning-budget N. Vision verified through the
-      # projector. The loader suggests --image-min-tokens 1024 for Qwen-VL
-      # grounding accuracy; left unset here (untested, costs prefill).
-      # Sampling defaults are the publisher's for Bonsai 2 (temp 1.0).
-      RUNTIME="llamacpp"
-      SNAPSHOT_REPO="prism-ml/Ternary-Bonsai-2-27B-gguf"
-      GGUF_FILE="Ternary-Bonsai-2-27B-PQ2_0.gguf"
-      MMPROJ_FILE="Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf"
-      MODEL_ARGS=(
-        -c 262144
-        -ngl 99
-        -fa on
-        --jinja
-        --temp 1.0
-        --top-p 0.95
-        --top-k 20
-      )
-      ;;
-    qwen38-uncensored)
-      # 0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF, "RVN":
-      # Qwen3.8-27B with refusals removed by ARA (Heretic's arbitrary-rank
-      # ablation) plus two refinement passes. Publisher's numbers: refusals
-      # 0-1/100 harmful prompts, KL 0.0085 vs base — the lowest-damage, fewest-
-      # refusal Qwen3.8 abliteration found (2026-10-29 survey; JonathanColetti
-      # 12/100 KL 0.119, llmfan46 3/100 KL 0.024, the NVFP4/AWQ vLLM builds
-      # publish worse or no numbers). GGUF-only, so it runs on the llama.cpp
-      # fork image (standard quants; qwen35 arch + draft-mtp both supported).
-      #
-      # Q5_K_M "-multilingual-mtp" (19.7 GB): main weights + the official MTP
-      # head (abliteration never touched it, so drafts stay output-equivalent).
-      # Q6_K-mtp (22.5 GB) was tested and does NOT leave room for long context:
-      # Q5_K_M at 262K/q8_0 KV already sits at 30.2 of 32.6 GB.
-      #
-      # ctx 432K shared by 4 slots (was 480K with -np 1 — see SLOTS below).
-      # Context history, VERIFIED 2026-10-30 at -np 1: beyond the native
-      # 262,144 via Qwen's official YaRN recipe (factor 4 over 262144, rated to
-      # ~1M). llama-server caps each slot at the GGUF's n_ctx_train, so
-      # context_length is overridden to 1048576 (without it, -c 393216 silently
-      # serves 262144). KV is q4_0 to fit: 31.5 GB of 32.6 at -c 491520 with
-      # the projector loaded; -c 524288 OOMs on the compute buffer. Needle
-      # recalled at 481,173 tokens (prefill 878 t/s, ~9 min), 378,765 and
-      # 257,699. Trade-offs: q4_0 KV and static YaRN cost a little quality at
-      # every length (Qwen's caveat); for native-262K behaviour drop the YaRN
-      # flags and use -c 262144 -ctk q8_0 -ctv q8_0 (verified: needle at
-      # 257,699, 30.2 GB).
-      # SPEED: decode ~99-106 t/s short prompts (MTP depth 2 on CUDA,
-      # acceptance ~0.69-0.75), vs 28.5 qwen38-27b / 44.7 qwen38-fast on vLLM.
-      # SLOTS: -np 4 --kv-unified (changed 2026-11-22). At -np 1 a multi-agent
-      # workload (several agents/subagents at once) queued behind whichever
-      # request was producing a 10K+ token answer: 9 requests deferred, 244 of
-      # 302 cancelled in 6 h, 193 of the 194 that waited 60 s+ never got a
-      # token. Four slots share ONE pool, so a request alone can still use all
-      # of it, but concurrent long contexts can exhaust it ("context exceeded").
-      # The extra slots' DeltaNet + MTP-draft states cost VRAM: -c 491520 OOMs
-      # (MTP draft context, +600 MiB); -c 442368 = 31.7 GB, 31.8 after vision.
-      # Measured with live traffic: aggregate ~98 t/s over 4 requests, 43-62
-      # t/s each (MTP acceptance 0.51-0.64 under parallel load). A long prefill
-      # in one slot slows decode in the others — llama.cpp does not prioritise
-      # decode over prefill: after a restart (RAM cache empty) 3-4 agents re-
-      # prefilling 25-136K at once ran at 92-600 t/s each, decode fell to <1
-      # t/s, and the pool overflowed ("Context size has been exceeded"): 13
-      # failed requests in 10 min. Warm, it then ran 32 completed / 0 failed
-      # over the next hour. -np 2 is the fallback if cold bursts recur.
-      # Needle at 99,386 tokens with
-      # parallel slots. --n-predict 32768 caps any single answer (pi's maxTokens)
-      # so a runaway generation cannot hold a slot for minutes.
-      # Vision + tool calls (--jinja) verified with MTP on. Sampling = Qwen3.8
-      # thinking-mode defaults (temp 1.0, top-p 0.95, top-k 20).
-      RUNTIME="llamacpp"
-      SNAPSHOT_REPO="0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF"
-      GGUF_FILE="RVN-Q5_K_M-multilingual-mtp.gguf"
-      MMPROJ_FILE="mmproj-Qwen3.8-27B-Q8_0.gguf"
-      MODEL_ARGS=(
-        -c 442368
-        -ngl 99
-        -fa on
-        -np 4
-        --kv-unified
-        --n-predict 32768
-        -ctk q4_0
-        -ctv q4_0
-        --rope-scaling yarn
-        --rope-scale 4
-        --yarn-orig-ctx 262144
-        --override-kv qwen35.context_length=int:1048576
-        --spec-type draft-mtp
-        --jinja
-        --temp 1.0
-        --top-p 0.95
-        --top-k 20
-      )
-      ;;
-    qwen38-fable)
-      # DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-
-      # NEO-CODER-MAX-MTP-GGUF: a FINE-TUNE, not a plain abliteration. Qwen3.8-
-      # 27B merged/tuned with DavidAU's "Cold Fusion" + Fable Fusion 711 recipes
-      # (Fable/Opus/GPT-5 reasoning traces), Heretic-ARA'd at both ends.
-      # Publisher's numbers: refusals 11/100 (stage-2 KL 0.0025), ARC-C 0.735 /
-      # ARC-E 0.882 (mxfp8), and "TURBO" = thinking blocks 1/2 to 1/10 the size
-      # of stock Qwen3.8. Compare qwen38-uncensored (RVN: 0-1/100, KL 0.0085, no
-      # tuning) — this one trades some uncensoring for the tune.
-      #
-      # Q4_K_M "NEO-CODER-MAX" MTP (18.5 GB; NEO dual imatrix, output/embed kept
-      # higher, MTP head Q8_0) + mmproj-F16 (0.93 GB). The publisher's floor is
-      # Q4_K_M; Q5_K_M-MTP (21.2 GB) was tested too but tops out ~400K
-      # (30.9 GB at -c 393216), so context priority picked Q4_K_M.
-      #
-      # ctx 512K, VERIFIED 2026-11-01: YaRN x4 over the native 262144 + q4_0
-      # KV + the n_ctx_train override (see qwen38-uncensored for why each is
-      # needed). -c 524288 = 31.7 GB of 32.6 with the projector loaded — the
-      # ceiling (+32K ≈ +0.75 GB would not fit). Needle
-      # recalled at 512,219 tokens (prefill 842 t/s, ~10 min).
-      # SPEED: decode ~109 t/s short prompts, MTP acceptance 0.88-0.95 (the tune
-      # writes predictable text). Vision + tool calls (--jinja) verified with
-      # MTP on. temp 0.6: the publisher's setting for this coder build and
-      # for MTP (higher temps cut acceptance); rep-pen stays off. Its embedded
-      # template also takes chat_template_kwargs reasoning_effort
-      # (xhigh default | medium | low).
-      RUNTIME="llamacpp"
-      SNAPSHOT_REPO="DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF"
-      GGUF_FILE="Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf"
-      MMPROJ_FILE="mmproj-F16.gguf"
-      MODEL_ARGS=(
-        -c 524288
-        -ngl 99
-        -fa on
-        -np 1
-        -ctk q4_0
-        -ctv q4_0
-        --rope-scaling yarn
-        --rope-scale 4
-        --yarn-orig-ctx 262144
-        --override-kv qwen35.context_length=int:1048576
-        --spec-type draft-mtp
-        --jinja
-        --temp 0.6
-        --top-p 0.95
-        --top-k 20
-      )
-      ;;
     qwen38-uncensored-basalt)
-      # The qwen38-uncensored weights (0bserverx's RVN abliteration of
-      # Qwen3.8-27B) on Basalt instead of llama.cpp: 3x the decode, ~5x the
-      # prefill. No published pack, so run.sh builds one on a miss
+      # 0bserverx's RVN abliteration of Qwen3.8-27B (Heretic ARA + two
+      # refinement passes; publisher: 0-1/100 refusals, KL 0.0085 — the
+      # lowest-damage Qwen3.8 abliteration in a 2026-10-29 survey) on Basalt.
+      # It replaced the GGUF build on llama.cpp (qwen38-uncensored, removed
+      # 2026-12-11): 2-3x the decode, ~5x the prefill, 98% vs 83% on the
+      # coding benchmark (Basalt's thinking budget). No published pack, so run.sh builds one on a miss
       # (build-basalt-pack.sh qwen38-rvn, ~1 min of CPU): Dirys' GPTQ-calibrated
       # compressed-tensors NVFP4A16 of RVN + the stock release's MTP layer
       # (grafted — RVN never touched it) + z-lab's DFlash 2 block drafter.
@@ -695,6 +393,58 @@ select_model() {
         --max-running 64
       )
       ;;
+    deepseek-uncensored)
+      # DeepSeek-V4.1-Flash-1017 (DeepSeek, MIT), abliterated, as one Basalt
+      # pack: klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt, UD-IQ1_M
+      # (243 GiB: weights, vision, tokenizer/template, DSpark drafter; KLD
+      # 0.31 vs BF16 per the publisher). Abliteration of 54 tensors in
+      # layers 10-36; answers what the stock pack refuses. Needs Basalt >=
+      # 0.7.2 (deepseek41). Architecture: 40 layers x 384 experts, top-6,
+      # an Engram n-gram table read from the file (--ple-io direct, the
+      # default), native ctx 1,048,576, fp8 KV ~1 GiB for the whole 1M.
+      # The pack is ~8x the card: the experts are placed by routing
+      # frequency, card -> RAM -> the file on SSD. On this 120 GiB host
+      # ~98 GiB land in RAM and ~18-26 GiB are read from NVMe per step —
+      # it needs a 64+ GiB-RAM box and a fast NVMe; it is not a 32 GB-RAM
+      # model.
+      #
+      # Picked 2026-12-11 over four other packs (coding benchmark, speed):
+      # IQ2_XXS of the same abliteration (285 GB): 23/23 then 21/23 vs this
+      # pack's 21-22/23 (within noise), but 25-28 t/s once made stable;
+      # unsloth UD-Q2_K_XL + huihui's abliteration patch (best KLD, 0.15):
+      # 19-20 t/s with 79 GiB on SSD; the stock STQ-1.75 pack: censored,
+      # 31-35 t/s, crashed mid-benchmark.
+      #
+      # 1,048,576 ctx, VERIFIED 2026-12-11 (Basalt 0.7.2): needle at 10%
+      # depth of a 1,040,683-token prompt recalled, read in ~5 min, 31 GB
+      # on the card. Coding benchmark 21-22/23 (91-96%) over four runs.
+      # Two flags are what make it hold up under load:
+      #   --ram-reserve-mib 8192: the default 2 GiB left the RAM guard
+      #     SIGKILLing the engine when anything else on the host grew (it
+      #     places experts into whatever RAM is free at start); 4 GiB made the
+      #     100 GB RAM-tier load thrash for >15 min.
+      #   --expert-cache 960 (24 of 384 experts per layer on the card, a
+      #     TOTAL over 40 layers, not per layer): with auto (56/layer idle)
+      #     the VRAM tier failed to take its slots back after a long prompt
+      #     ("graph instantiate: out of memory", engine restart, one 503);
+      #     --vram-reserve-mib 1536/2048 did not stop it. Costs ~15-20% of
+      #     decode (auto: 39-47 t/s) for zero restarts.
+      # SPEED (bench-speed.sh): 33 t/s decode, 3.5K t/s prefill (16K), 36 t/s
+      # total with 4 at once (32-37 decode on code/chat prompts). Coding
+      # benchmark with these flags: 45/46 over two runs, no restart. Tool
+      # calls, --vision dynamic and the abliteration verified. Basalt answers
+      # ONLY to the key.
+      RUNTIME="basalt"
+      SNAPSHOT_REPO="klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt"
+      BASALT_FILE="DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt"
+      MODEL_ARGS=(
+        --max-context 1048576
+        --vision dynamic
+        --ram-reserve-mib 8192
+        --expert-cache 960
+        --max-running 64
+      )
+      ;;
     inkling2-mini)
       # jesdga/Inkling-2-Mini-Basalt: Thinking Machines' Inkling 2 Mini
       # (Apache-2.0) as one .basalt pack (19.7 GB: weights, vision encoder,
@@ -730,237 +480,6 @@ select_model() {
         --max-running 64
       )
       ;;
-    qwen38-27b)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.58 GiB (7.57 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # unsloth/Qwen3.8-27B-NVFP4 (~22 GB). Unsloth Dynamic v3.0 NVFP4 of
-      # Qwen3.8-27B — the direct successor of the Qwen3.6 27B dense VL line
-      # (released 2026-08-13, Apache 2.0). Same Gated DeltaNet hybrid layout:
-      # 64 layers, full attention every 4th → only 16 layers grow KV
-      # (4 KV heads x 256 head_dim → ~32 KB/token at fp8). Mixed-precision
-      # dynamic quant (lm_head kept FP8) = quality-first; ~1.4 GB LIGHTER than
-      # the 3.6 unsloth so full-native ctx has more headroom.
-      # Vision disabled via --limit-mm-per-prompt: text-only focus, skips
-      # encoder profiling, frees memory for KV (context priority).
-      # compressed-tensors → auto-detected (omit --quantization).
-      # REQUIRES vLLM >= 0.28: Qwen3_5ForConditionalGeneration + FP8 lm_head
-      # (verified on 0.28.0; the 0.25.1 image predates the arch).
-      # MTP head ships in the weights — enable speculative decoding with
-      #   --speculative-config '{"method":"mtp","num_speculative_tokens":2}'
-      # only if you can spare the VRAM; it shrinks the KV pool below full ctx.
-      # ctx 262K (full native), VERIFIED on 0.28.0: KV 8.45 GiB → pool 269,809
-      # tokens (1.03x). Needle test at 259K prompt tokens: exact recall of two
-      # planted codes, 122s wall. --enforce-eager is mandatory at full ctx:
-      # CUDA graphs need ~2.5 GiB and only ~0.45 GiB is spare after KV.
-      # SPEED (measured, batch 1, streaming, TTFT excluded): decode ~28.5 t/s
-      # FLAT across thinking / /no_think / JSON output (bandwidth-bound dense
-      # decode — mode changes nothing). Prefill scales with depth: ~6.3K t/s
-      # @38K ctx, ~3.4K @139K, ~2.1K @259K (eager, quadratic attn). TTFT
-      # ~0.09s on short prompts.
-      SNAPSHOT_REPO="unsloth/Qwen3.8-27B-NVFP4"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":0,"video":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    qwen38-fast)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves too
-      # little KV cache for 262144 (it crash-looped at KV planning) — the verified ctx
-      # would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # sakamakismile/Qwen3.8-27B-MTP-NVFP4 (~20 GB). SPEED flavor of the
-      # Qwen3.8 trio (see qwen38-27b for quality, qwen38-vision for vision).
-      # llm-compressor NVFP4 with the model's native MTP draft head kept in
-      # BF16 (it's in quantization_config.ignore — REQUIRED: if the head gets
-      # treated as NVFP4 the draft silently degrades to 0% acceptance) →
-      # vLLM speculative decoding via method "mtp". Standard W4A4 quant =
-      # some quality loss vs the unsloth dynamic quant; that's the trade.
-      # Same DeltaNet hybrid constraints as the family. Vision disabled.
-      # compressed-tensors → auto-detected. REQUIRES vLLM >= 0.28.
-      # ctx 262K (full native), VERIFIED on 0.28.0: KV pool 277,296 tokens
-      # (1.06x) — the MTP head shares embed/lm_head with the target, so spec
-      # decoding costs almost no VRAM and full ctx survives.
-      # SPEED (measured): ~44.7 t/s decode with num_speculative_tokens 3
-      # (accept ~45%; k=2 gave 41, plain decode on this family is ~28.5) —
-      # 1.57x the quality flavor. Tool calls verified faithful under spec.
-      # MEMORY BOUNDARIES (verified crashes 2026-08-31, then fixed):
-      #   --max-num-batched-tokens MUST stay 4096 — 8192 (copied from
-      #   gpt-oss's spec tuning) OOMed AFTER boot on the first ~8K prefill.
-      #   util MUST stay 0.93 — 0.95 booted fine but OOMed on a ~95K-token
-      #   prefill (MTP activation footprint grows with depth).
-      # At 4096/0.93: KV pool 275,549 tokens (1.05x); prefills VERIFIED OK at
-      # 6K, 95K and 200K prompt tokens with spec decode active, engine stable.
-      # KNOWN ISSUE (observed 2026-09-05, vLLM 0.28.0): a request can LIVELOCK
-      # the engine — /health stays 200 while the GPU burns 99%/460W for hours
-      # at ~0 tokens/s, and with --max-num-seqs 1 everything queues behind it.
-      # Suspected MTP spec-decode edge case. watchdog-vllm.sh detects this
-      # (frozen /metrics token counters with running>0) and restarts.
-      SNAPSHOT_REPO="sakamakismile/Qwen3.8-27B-MTP-NVFP4"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.93
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":0,"video":0}'
-        --speculative-config '{"method":"mtp","num_speculative_tokens":3}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    qwen38-vision)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 1.46 GiB (2.69 of 4.15 at 131072) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # Inferact/Qwen3.8-27B-NVFP4 (~25 GB — BF16 vision tower + MTP tensors
-      # make it the heaviest Qwen3.8 quant). VISION flavor: native image +
-      # video understanding left ON. ModelOpt NVFP4 → --quantization modelopt.
-      # Image cap 2 / video off bounds the encoder profiling memory while
-      # keeping two-image prompts usable. REQUIRES vLLM >= 0.28.
-      # ctx 131072 IS THE VERIFIED CEILING (0.28.0): 25 GB weights + encoder
-      # leave 3.64 GiB KV at util 0.95 (est. max 112,896); 0.96 → 123,872;
-      # util 0.97 (the allocator's limit — do not exceed) just fits 131,072
-      # with pool 134,085 tokens (1.02x). VERIFIED: two-color image described
-      # exactly (colors + positions), coherent text, tool parser active.
-      SNAPSHOT_REPO="Inferact/Qwen3.8-27B-NVFP4"
-      MODEL_ARGS=(
-        --quantization modelopt
-        --max-model-len 131072
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.97
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":2,"video":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    qwen36-27b-unsloth)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.58 GiB (7.57 of 8.15 at 262144) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # unsloth/Qwen3.6-27B-NVFP4 (~23.4 GB). Unsloth "dynamic" NVFP4 of the
-      # Qwen3.6-27B dense VL model — mixed-precision (keeps sensitive layers
-      # above 4-bit for quality), so ~3.7 GB heavier than the sakamakismile
-      # NVFP4. DeltaNet hybrid (only the full-attention layers grow KV).
-      # Vision disabled via --limit-mm-per-prompt: text-only focus, skips the
-      # encoder profiling, and frees memory for KV given the heavy weights.
-      # compressed-tensors → auto-detected (omit --quantization).
-      # REQUIRES vLLM >= 0.24: unsloth quantizes the lm_head (ships
-      # lm_head.weight_scale); vLLM 0.22.1's Qwen3_5 loader rejects that
-      # ("no parameter named lm_head.weight_scale"). Verified on 0.24.0.
-      # ctx 262K (full native): KV pool ~274K at 1.05x. Decode ~25 t/s — NVFP4
-      # dense trades speed for quality; the AWQ 27B is ~2x faster.
-      SNAPSHOT_REPO="unsloth/Qwen3.6-27B-NVFP4"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":0,"video":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_xml
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    qwen36-fast)
-      # unsloth/Qwen3.6-35B-A3B-NVFP4-Fast (~23.6 GB). Unsloth speed-tuned NVFP4
-      # of the Qwen3.6-35B-A3B MoE (256 experts / 8 active) VL model, mixed-
-      # precision. Same family as `qwen36` (RedHatAI) but ~1.4 GB lighter.
-      # DeltaNet hybrid MoE. Vision disabled for text-only + memory.
-      # compressed-tensors → auto-detected.
-      # REQUIRES vLLM >= 0.24 (same quantized-lm_head reason as the 27B).
-      # ctx 262K (full native): KV pool ~955K at 3.64x — DeltaNet MoE stores
-      # almost no KV, so context is free. Decode ~27 t/s (mixed-precision
-      # NVFP4). NOTE: thinks heavily — give tool loops a large max_tokens or the
-      # reasoning eats the budget before the tool call is emitted.
-      SNAPSHOT_REPO="unsloth/Qwen3.6-35B-A3B-NVFP4-Fast"
-      MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":0,"video":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_coder
-        --reasoning-parser qwen3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    nemotron3)
-      # nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4 (~20.9 GB weights).
-      # 31B / ~3B active hybrid Mamba2 + attention MoE, NVFP4 with FP8 block
-      # scale. "Omni" adds multimodal input; "Reasoning" adds chain-of-thought
-      # via the nemotron_v3 parser. Multimodal is disabled here for a text-only
-      # focus (avoids encoder profiling OOM).
-      # ctx 229K: 262K OOMs even with mm disabled (vLLM 0.22.1 overhead).
-      # util 0.95 (not 0.97): the FlashInfer fp8_gemm AutoTuner needs ~132 MiB
-      # temp buffers during init; at 0.97 only 89 MiB free → OOM.
-      SNAPSHOT_REPO="nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4"
-      MODEL_ARGS=(
-        --quantization modelopt_fp4
-        --max-model-len 229376
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.95
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_coder
-        --reasoning-parser nemotron_v3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    cascade2)
-      # chankhavu/Nemotron-Cascade-2-30B-A3B-NVFP4 (~19 GB on disk). NVIDIA's
-      # hybrid Mamba2 + attention MoE, 30B / 3B active. Strong reasoning +
-      # perfect tool-use. Base benchmarks (BF16): LiveCodeBench v6 87.2,
-      # SWE-V 50.2, GPQA-Diamond 76.1, AIME25 92.4.
-      # Quant must be specified explicitly (modelopt_fp4, not auto-detected).
-      # ctx 131K: Mamba state is fixed-size (no KV growth); only attention
-      # layers grow KV. ~19 GB weights + 0.94 util leaves ~11 GB KV headroom.
-      SNAPSHOT_REPO="chankhavu/Nemotron-Cascade-2-30B-A3B-NVFP4"
-      MODEL_ARGS=(
-        --quantization modelopt_fp4
-        --max-model-len 131072
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.94
-        --kv-cache-dtype fp8
-        --enforce-eager
-        --no-enable-prefix-caching
-        --enable-auto-tool-choice
-        --tool-call-parser qwen3_coder
-        --reasoning-parser nemotron_v3
-      )
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
     gemma4)
       # cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit (~15 GB weights). AWQ INT4 of
       # Gemma 4 26B/4B MoE. Multimodal disabled via image=1,audio=0 to suppress
@@ -985,40 +504,6 @@ select_model() {
         --chat-template /gemma4-tool-template.jinja
       )
       EXTRA_VOLS+=(-v "$SCRIPT_DIR/templates/gemma4-tool-template.jinja:/gemma4-tool-template.jinja")
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
-      ;;
-    gemma4-vision)
-      # PINNED to vLLM 0.32.0: 0.34.0 reserves more memory for itself and leaves the KV
-      # cache short by 0.14 GiB (7.18 of 7.32 at 131072) — the verified ctx would not start (2026-11-23).
-      VLLM_IMAGE="vllm/vllm-openai:v0.32.0"
-      # necroyancer/gemma-4-31B-it-NVFP4-turbo-vision (~20.4 GB). NVFP4 (modelopt)
-      # of Gemma 4 31B dense WITH the vision tower (Gemma4ForConditionalGeneration).
-      # WHY THIS EXISTS: the earlier LilaRest text-only NVFP4 build (removed)
-      # BROKE on vLLM >= 0.24 — its quantized lm_head hits gemma4.py's
-      # tie_weights() which the modelopt quant method leaves NotImplemented.
-      # necroyancer keeps the lm_head UNQUANTIZED (it's in the quant `ignore`
-      # list), so tie_weights works → this is the 0.24+-compatible Gemma 4.
-      # Reasoning parser is ENABLED and WORKS on 0.25.1 (the SentencePiece
-      # unpickle bug that forced us to disable it on 0.22.1 is fixed). Vision is
-      # left ON (no --limit-mm-per-prompt) — the encoder does NOT OOM here.
-      # VERIFIED on the 5090 (vLLM 0.25.1): boots, coherent, faithful tool-calling,
-      # ~69 t/s decode (thinking off). ctx 128K: KV pool ~179K tokens at 131072
-      # (1.36x) — could push toward native 262144 with more util, vision keeps it
-      # a bit tighter. SPEED is capped ~69 t/s (dense 31B): CUDA graphs are on;
-      # FlashInfer attn is force-fallback'd to TRITON_ATTN (gemma4 sliding-window
-      # + fp8 KV); and EAGLE3 spec decoding is IMPRACTICAL here — the RedHatAI
-      # gemma-4-31B eagle3 draft is ~4.5 GB, which crushes KV to ~10K ctx on 32 GB
-      # (vs gpt-oss's 0.3 GB head). No spec draft that fits leaves room for ctx.
-      SNAPSHOT_REPO="necroyancer/gemma-4-31B-it-NVFP4-turbo-vision"
-      MODEL_ARGS=(
-        --quantization modelopt
-        --max-model-len 131072
-        --kv-cache-dtype fp8
-        --enable-auto-tool-choice
-        --tool-call-parser gemma4
-        --reasoning-parser gemma4
-        # prefix-caching, chunked-prefill, trust-remote-code come from COMMON_ARGS
-      )
       EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     gpt-oss)
@@ -1136,9 +621,10 @@ translate_vllm_args() {
 # Locate ONE file inside a repo's cache, downloading just that file if absent.
 #
 # For GGUF entries we fetch file-by-file rather than whole-repo: such a repo
-# ships several mutually exclusive quants of the same model (Bonsai's F16 is
-# 53.8 GB on its own), so resolve_snapshot's whole-repo download — right for
-# vLLM, where every shard is needed — would pull ~60 GB to use 7.4 GB of it.
+# ships several mutually exclusive quants of the same model (the since-removed
+# bonsai2's repo: its F16 alone is 53.8 GB), so resolve_snapshot's whole-repo
+# download — right for vLLM, where every shard is needed — would pull ~60 GB
+# to use 7.4 GB of it.
 #
 # The catch is that HuggingFace opens a NEW snapshots/<rev>/ directory whenever
 # the repo revision changes, so two files fetched weeks apart legitimately live
