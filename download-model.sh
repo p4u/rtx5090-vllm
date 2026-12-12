@@ -28,7 +28,9 @@ DEFAULT_REPOS=(
   # is published in two parts (KokoAdvice/...-MXFP8-Basalt): run.sh fetches
   # both, joins them into cache/basalt-packs/ and checks the sha256.
   # deepseek-uncensored fetches DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt
-  # (243 GiB) from klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt.
+  # (243 GiB) from klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt, and
+  # qwen38-flash-next Qwen3.8-FN-NVFP4-DQ6_K.basalt (122.6 GiB) from
+  # jesdga/Qwen3.8-Flash-Next-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
   # build-basalt-pack.sh qwen38-rvn (fetches its sources itself).
   "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"                  # gemma4

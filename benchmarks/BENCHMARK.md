@@ -1,18 +1,18 @@
 # Coding benchmark: local models on one RTX 5090 vs Claude
 
-Seven models served by this repo on a single RTX 5090 (32 GB), each with the
+Eight models served by this repo on a single RTX 5090 (32 GB), each with the
 exact launch flags `run.sh` ships, against Claude Sonnet 5.5 and Haiku 5.5 in
 Anthropic's cloud. Every model got the same 35 programming tasks twice. Every
 answer was executed and graded on hidden tests, so a task counts only if the
 code works.
 
-Measured 2026-12-11. This replaces the earlier 23-task benchmark, where models
+Measured 2026-12-11; `qwen38-flash-next` added 2026-12-12. This replaces the earlier 23-task benchmark, where models
 had uneven run counts and all three Claude models sat at the ceiling. The new
 **expert tier** (12 tasks) was added to separate strong models. Opus 5.5 is
 dropped (it scored 100% on the old set), and so are the entries removed from
 the lineup.
 
-![Quality vs time](coding/charts/quality_vs_time.png?v=2026-12-12)
+![Quality vs time](coding/charts/quality_vs_time.png?v=2026-12-12b)
 
 ## TL;DR
 
@@ -21,6 +21,7 @@ the lineup.
 | **Claude Haiku 5.5** | cloud | 99% (69/70) | 33/34 | 12/12 | 24/24 | 6.6 min | 6.7 s | — |
 | **Claude Sonnet 5.5** | cloud | 96% (67/70) | 34/34 | 12/12 | 21/24 | 4.9 min | 4.9 s | — |
 | **`deepseek-uncensored`** | RTX 5090 · Basalt | 93% (65/70) | 34/34 | 12/12 | 19/24 | 99 min | 94 s | 3,180 |
+| **`qwen38-flash-next`** | RTX 5090 · Basalt | 86% (60/70) | 33/34 | 11/12 | 16/24 | 60 min | 129 s | 19,516 |
 | **`gpt-oss`** | RTX 5090 · vLLM | 77% (54/70) | 33/34 | 6/12 | 15/24 | 10 min | 7.1 s | 2,460 |
 | **`qwen38-uncensored-basalt`** | RTX 5090 · Basalt | 76% (53/70) | 33/34 | 9/12 | 11/24 | 40 min | 76 s | 18,468 |
 | **`gemma4`** | RTX 5090 · vLLM | 73% (51/70) | 33/34 | 8/12 | 10/24 | 13 min | 4.7 s | 1,076 |
@@ -39,12 +40,17 @@ the lineup.
   close to Sonnet's 21. It is also by far the slowest: a 243 GiB pack served
   from VRAM, RAM and NVMe at ~33 t/s needs about 100 minutes for the 35 tasks,
   against 5–7 for the cloud models.
+- **`qwen38-flash-next` is second locally: 86%.** Qwen3.8-Flash-Next (a 125B
+  MoE previewing the Qwen4 architecture, stock weights) solved 33/34 base,
+  11/12 hard and 16/24 expert attempts. Its 122 GiB pack keeps ~40 GiB of
+  experts in RAM and decodes at ~180 t/s, but it thinks ~20K tokens per task,
+  so a full pass takes about 60 minutes.
 - **The rest of the local field sits at 66–77%, and the expert tier orders
   it.** The base suite is solved by every local model (85–100%). The hard
   tier ranges 50–92% and the expert tier 33–62%.
 - **`gpt-oss` is the surprise.** The smallest model here (20B, ~3.6B active)
-  is second among the local models at 77%, and best of them on the expert
-  tier after DeepSeek (62%). It recalls specs well (SHA-256, Bech32m, cron)
+  is the best fast local model at 77%, with 15/24 on the expert tier, behind
+  only DeepSeek and Flash-Next among local models. It recalls specs well (SHA-256, Bech32m, cron)
   and finishes all 35 tasks in 10 minutes. It is weakest on the hard tier,
   at 6/12.
 - **`qwen38-uncensored-basalt` is no longer the local pick for code.** It
@@ -66,6 +72,7 @@ the lineup.
 | model | runs on | weights | how it ran |
 |---|---|---|---|
 | `deepseek-uncensored` | RTX 5090 + ~98 GiB host RAM + NVMe, Basalt 0.7.2 | DeepSeek-V4.1-Flash (MoE, 384 experts, top-6), abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt)), UD-IQ1_M, 243 GiB | 1M context, fp8 KV, `--expert-cache 960` |
+| `qwen38-flash-next` | RTX 5090 + ~40 GiB host RAM, Basalt 0.7.2 | Qwen3.8-Flash-Next (125B MoE, 512 experts top-10, ~6B active), stock ([jesdga](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt)), NVFP4 experts + Q6_K dense, MTP drafter, 122.6 GiB | 1M context, int8 KV |
 | `gpt-oss` | RTX 5090, vLLM 0.35 | gpt-oss-20b (MoE, ~3.6B active), MXFP4, EAGLE3 drafter | default reasoning effort |
 | `qwen38-uncensored-basalt` | RTX 5090, Basalt 0.7.2 | Qwen3.8-27B, RVN abliteration, NVFP4, DFlash 2 drafter | int8 KV |
 | `gemma4` | RTX 5090, vLLM 0.35 | Gemma 4 26B-A4B (MoE, ~4B active), AWQ 4-bit | fp8 KV |
@@ -150,7 +157,7 @@ must fail.
 
 ## Results
 
-![Pass rate by suite](coding/charts/pass_rate.png?v=2026-12-12)
+![Pass rate by suite](coding/charts/pass_rate.png?v=2026-12-12b)
 
 The base suite separates little: every model solves 85–100% of it. The hard
 tier spreads them to 50–100% and the expert tier to 33–100%. The two tiers do
@@ -158,27 +165,31 @@ not agree: `inkling2-mini` is second-best locally on hard (11/12) and last on
 expert (8/24), while `gpt-oss` does the reverse (6/12 hard, 15/24 expert).
 Hard rewards careful algorithm work; expert rewards knowing the spec.
 
-![Pass rate by family](coding/charts/by_family.png?v=2026-12-12)
+![Pass rate by family](coding/charts/by_family.png?v=2026-12-12b)
 
-![Expert tier, task by task](coding/charts/expert_tasks.png?v=2026-12-12)
+![Expert tier, task by task](coding/charts/expert_tasks.png?v=2026-12-12b)
 
 The expert tasks split into two kinds:
 - **Classic algorithms the models know well:** Hungarian assignment, max flow,
   longest common substring and the SQL streak. Most models solve these.
 - **Exact specifications:** SHA-256, DEFLATE, CPython's Mersenne Twister
   seeding, Bech32m, TOML and the Orthodox computus. The Claude models and DeepSeek
-  recall most of them, `gpt-oss` some, the other local models few. X3 (reproducing `random.Random`) was
-  solved only by Haiku and Sonnet. X2 (DEFLATE) was solved by Haiku twice and
-  DeepSeek once, and by nobody else.
+  recall most of them, `qwen38-flash-next` and `gpt-oss` some, the other local
+  models few. X3 (reproducing `random.Random`) was solved only by Haiku and
+  Sonnet. X2 (DEFLATE) was solved by Haiku twice and by DeepSeek and
+  Flash-Next once each, and by nobody else.
 
-![Time by suite](coding/charts/time_by_suite.png?v=2026-12-12)
+![Time by suite](coding/charts/time_by_suite.png?v=2026-12-12b)
 
-![Tokens](coding/charts/tokens.png?v=2026-12-12)
+![Tokens](coding/charts/tokens.png?v=2026-12-12b)
 
 Time is mostly thinking:
 - **`gemma4`, `qwen4-uncensored(-fast)` and `gpt-oss`** think briefly (median
   1–3K tokens) and decode fast, so they answer base tasks in 2–4 s, as fast as
   the cloud models.
+- **`qwen38-flash-next`** decodes at ~180 t/s but thinks the longest
+  (~20K tokens per task, 25K on hard and expert ones): about 1 minute per
+  base task and 2.5 minutes per hard or expert one.
 - **`qwen38-uncensored-basalt`** thinks ~18K tokens per task, 9K even on the
   base suite, so it needs about 40 s for an easy task and 100 s for a hard
   one.
@@ -192,43 +203,43 @@ Time is mostly thinking:
 ### Per task (passed / attempts)
 
 
-| task | Haiku 5.5 | Sonnet 5.5 | deepseek | gpt-oss | qwen38-basalt | gemma4 | inkling2-mini | qwen4 | qwen4-fast |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| A1-parse_duration | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 | 1/2 | 0/2 |
-| A2-simplify_path | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| A3-topo_lex | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| A4-wrap_text | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
-| B1-subarrays_div_k | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| B2-grid_break_walls | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
-| B3-weighted_intervals | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| B4-min_insert_palindrome | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| B5-offline_deletions | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
-| C1-lru_fix | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| C2-csv_fix | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| C3-business_days_fix | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| D1-token_bucket | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| D2-event_emitter | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** |
-| D3-transactional_kv | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| E1-top_paid_per_dept | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| E2-monthly_revenue | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
-| H1-expr_eval | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** | 0/2 | **2/2** | 1/2 | 1/2 |
-| H2-regex_engine | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 | 0/2 | **2/2** | 0/2 | 1/2 |
-| H3-range_add_max | **2/2** | **2/2** | **2/2** | 1/2 | 1/2 | **2/2** | **2/2** | 0/2 | 1/2 |
-| H4-distinct_substrings | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** |
-| H5-sql_cohort_retention | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
-| H6-multi_bug_fix | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
-| X1-sha256 | **2/2** | **2/2** | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 1/2 | 1/2 |
-| X2-inflate | **2/2** | 0/2 | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
-| X3-mt19937_python | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
-| X4-bech32m_segwit | **2/2** | 1/2 | **2/2** | **2/2** | 0/2 | 0/2 | 1/2 | 1/2 | 0/2 |
-| X5-hungarian | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 |
-| X6-lcs_k_strings | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** |
-| X7-maxflow_mincut | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** |
-| X8-easter_both_churches | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 | 0/2 | 0/2 | 1/2 | 0/2 |
-| X9-sql_monthly_streak | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** |
-| X10-toml_parser | **2/2** | **2/2** | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 1/2 |
-| X11-cron_next | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 1/2 | 0/2 | **2/2** | 1/2 |
-| X12-myers_edit_distance | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** | 1/2 | 0/2 | 1/2 | 1/2 |
+| task | Haiku 5.5 | Sonnet 5.5 | deepseek | flash-next | gpt-oss | qwen38-basalt | gemma4 | inkling2-mini | qwen4 | qwen4-fast |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A1-parse_duration | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 | 1/2 | 0/2 |
+| A2-simplify_path | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| A3-topo_lex | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| A4-wrap_text | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
+| B1-subarrays_div_k | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| B2-grid_break_walls | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
+| B3-weighted_intervals | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| B4-min_insert_palindrome | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| B5-offline_deletions | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
+| C1-lru_fix | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| C2-csv_fix | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| C3-business_days_fix | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| D1-token_bucket | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| D2-event_emitter | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** |
+| D3-transactional_kv | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| E1-top_paid_per_dept | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| E2-monthly_revenue | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** |
+| H1-expr_eval | **2/2** | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** | 0/2 | **2/2** | 1/2 | 1/2 |
+| H2-regex_engine | **2/2** | **2/2** | **2/2** | 1/2 | 1/2 | 0/2 | 0/2 | **2/2** | 0/2 | 1/2 |
+| H3-range_add_max | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 1/2 | **2/2** | **2/2** | 0/2 | 1/2 |
+| H4-distinct_substrings | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** |
+| H5-sql_cohort_retention | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
+| H6-multi_bug_fix | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 |
+| X1-sha256 | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | 0/2 | 0/2 | 0/2 | 1/2 | 1/2 |
+| X2-inflate | **2/2** | 0/2 | 1/2 | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| X3-mt19937_python | **2/2** | **2/2** | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| X4-bech32m_segwit | **2/2** | 1/2 | **2/2** | 1/2 | **2/2** | 0/2 | 0/2 | 1/2 | 1/2 | 0/2 |
+| X5-hungarian | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 |
+| X6-lcs_k_strings | **2/2** | **2/2** | 1/2 | 1/2 | **2/2** | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** |
+| X7-maxflow_mincut | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** |
+| X8-easter_both_churches | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 0/2 | 0/2 | 0/2 | 1/2 | 0/2 |
+| X9-sql_monthly_streak | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | **2/2** | **2/2** |
+| X10-toml_parser | **2/2** | **2/2** | 1/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 1/2 |
+| X11-cron_next | **2/2** | **2/2** | **2/2** | **2/2** | **2/2** | 1/2 | 1/2 | 0/2 | **2/2** | 1/2 |
+| X12-myers_edit_distance | **2/2** | **2/2** | **2/2** | **2/2** | 0/2 | **2/2** | 1/2 | 0/2 | 1/2 | 1/2 |
 
 ### How they failed
 
@@ -237,6 +248,7 @@ Time is mostly thinking:
 | Claude Haiku 5.5 | 1 | 1 | — | — | — |
 | Claude Sonnet 5.5 | 3 | 3 | — | — | — |
 | `deepseek-uncensored` | 5 | 5 | — | — | — |
+| `qwen38-flash-next` | 10 | 10 | — | — | — |
 | `gpt-oss` | 16 | 15 | 1 | — | — |
 | `qwen38-uncensored-basalt` | 17 | 15 | 1 | — | 1 |
 | `gemma4` | 19 | 10 | 5 | 4 | — |
@@ -339,15 +351,19 @@ being removed:
    only local model near the cloud ones, but it needs about 100 minutes per
    pass and a host with ~110 GB of free RAM and a fast NVMe. Use it when the
    answer matters more than the wait.
-3. **For fast local work, `gpt-oss` or `qwen4-uncensored`.** Both finish the
+3. **For accurate local work faster than DeepSeek, `qwen38-flash-next`.**
+   86% in about 60 minutes per pass, on a host with ~70 GB of free RAM. It
+   decodes at ~180 t/s, so chat without thinking is quick. It is the stock,
+   censored release.
+4. **For fast local work, `gpt-oss` or `qwen4-uncensored`.** Both finish the
    35 tasks in about 10 minutes at 71–77%. `gpt-oss` knows more specs;
    `qwen4-uncensored` is uncensored, reads 1M tokens and serves 64 requests at
    once. In an agent loop that runs tests and retries, either recovers most
    misses quickly.
-4. **`qwen38-uncensored-basalt` lost its place for code.** It scores like
+5. **`qwen38-uncensored-basalt` lost its place for code.** It scores like
    `gpt-oss` at four times the time. It remains the dense-model option for
    long uncensored reasoning, not for code.
-5. **`inkling2-mini` for careful algorithm work, not for specs.** It is
+6. **`inkling2-mini` for careful algorithm work, not for specs.** It is
    near-perfect on the hard tier but cannot recall SHA-256, DEFLATE or TOML.
 
 ## Caveats
@@ -374,7 +390,7 @@ being removed:
 make ui                                  # builds the vllm-pysandbox image the grader uses
 cd benchmarks/coding
 python3 run.py --validate --suite all    # every reference passes, every blocked-module solution fails
-RUNS=2 ./bench.sh gpt-oss gemma4 qwen4-uncensored-fast qwen4-uncensored inkling2-mini qwen38-uncensored-basalt deepseek-uncensored
+RUNS=2 ./bench.sh gpt-oss gemma4 qwen4-uncensored-fast qwen4-uncensored inkling2-mini qwen38-uncensored-basalt qwen38-flash-next deepseek-uncensored
 python3 grade_files.py ANSWER_DIR claude-haiku-5.5 1   # grade a directory of answer files (how the Claude runs were scored)
 python3 regrade.py                       # re-grade every stored answer with the current extractor
 python3 run.py --url http://127.0.0.1:8080 --model qwen4-uncensored --label qwen4-uncensored-xhigh \

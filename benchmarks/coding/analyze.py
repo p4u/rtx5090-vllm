@@ -21,6 +21,7 @@ META = {
     "qwen4-uncensored":         dict(engine="Basalt", label="qwen4-uncensored", weights="Qwen4-35B-A3B, 8-bit"),
     "qwen4-uncensored-fast":    dict(engine="Basalt", label="qwen4-uncensored-fast", weights="Qwen4-35B-A3B, 4-bit"),
     "qwen38-uncensored-basalt": dict(engine="Basalt", label="qwen38-uncensored-basalt", weights="Qwen3.8-27B RVN, NVFP4"),
+    "qwen38-flash-next":        dict(engine="Basalt", label="qwen38-flash-next", weights="Qwen3.8-Flash-Next, NVFP4"),
     "inkling2-mini":            dict(engine="Basalt", label="inkling2-mini", weights="Inkling 2 Mini, NVFP4"),
     "deepseek-uncensored":      dict(engine="Basalt", label="deepseek-uncensored", weights="DeepSeek-V4.1-Flash, IQ1_M"),
     "gemma4":                   dict(engine="vLLM", label="gemma4", weights="Gemma 4 26B-A4B, AWQ"),

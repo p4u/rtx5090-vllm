@@ -52,7 +52,8 @@ Every model in the lineup has been booted and completion-tested on a real
 - Disk: ~45 GB free to start — ~25 GB where weights go (`cache/`) and ~20 GB
   for Docker images (its data root, often the same disk); ~20 GB per
   additional model, ~200 GB for the whole lineup — plus ~260 GB for
-  `deepseek-uncensored` alone, which also wants ~110 GB of free RAM.
+  `deepseek-uncensored` alone, which also wants ~110 GB of free RAM, and ~130 GB
+  for `qwen38-flash-next` (~70 GB of free RAM).
 
 No local Python/PyTorch/CUDA install needed — vLLM runs entirely inside the
 `vllm/vllm-openai:latest` container.
@@ -333,12 +334,12 @@ UI's own state (token, overrides) lives in `ui/data/` (gitignored).
 
 ## Model lineup
 
-Seven models, each filling a specific role. `make list` prints the keys,
+Eight models, each filling a specific role. `make list` prints the keys,
 `make run` with no `MODEL` gives an interactive picker, and `./run.sh --help`
 dumps the full per-model rationale (the VRAM math and OOM boundaries).
 
 `gemma4` and `gpt-oss` run on the vLLM image; `qwen4-uncensored(-fast)`,
-`qwen38-uncensored-basalt`, `inkling2-mini` and `deepseek-uncensored` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
+`qwen38-uncensored-basalt`, `inkling2-mini`, `qwen38-flash-next` and `deepseek-uncensored` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
 key is in [Speed](#speed-measured-on-one-rtx-5090).
 
 | key                | params        | quant      | ctx (5090) | vision | role |
@@ -348,6 +349,7 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
 | `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s, 93% on the coding benchmark, the best local score (Claude Sonnet 5.5: 96%). **Needs ~110 GB of free RAM and a fast NVMe** |
+| `qwen38-flash-next` | 125B MoE, 6B act.+vis | NVFP4 experts+MTP | **1M** | ✓ | **Qwen3.8-Flash-Next**, the open preview of the Qwen4 architecture (stock, [jesdga pack](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt), 122.6 GiB) on **Basalt**, experts in RAM: ~180 t/s, 1M read in 108 s, 86% on the coding benchmark (second locally). **Needs ~70 GB of free RAM**; censored |
 | `gemma4`           | 26B/4B MoE    | AWQ INT4   | 262K       | —      | Google text+tool, 86.4% τ²-bench (mm disabled) |
 | `gpt-oss`          | 21B/3.6B MoE  | MXFP4      | 131K       | —      | OpenAI open weights, `Reasoning: low/med/high` |
 
@@ -391,28 +393,25 @@ ships with one:
 | `inkling2-mini` | Basalt 0.7.2 | 272 | 0.04 | 19,894 | 536 |
 | `gemma4` | vLLM 0.35 | 234 | 0.02 | 20,997 | 234 |
 | `qwen38-uncensored-basalt` | Basalt 0.7.2 | 203 | 0.08 | 14,658 | 494 |
+| `qwen38-flash-next` | Basalt 0.7.2 | 180 | 0.27 | 6,981 | 205 |
 | `deepseek-uncensored` | Basalt 0.7.2 | 33 | 0.50 | 3,529 | 36 |
 
 Reading it: Basalt and the light MoEs (`gpt-oss`, `gemma4`) lead;
-`deepseek-uncensored` (a 243 GiB pack served mostly from RAM and NVMe) is
-bound by host memory bandwidth, not the card. The
+`qwen38-flash-next` and `deepseek-uncensored` (packs 4–8× the card, served
+partly or mostly from RAM and NVMe) are bound by host memory bandwidth, not the
+card. The
 stock Qwen3.8-27B ran at 23–56 t/s on vLLM (those entries were removed); the
 same 27B runs ~2–3× faster in decode on llama.cpp with MTP and ~5–7× on Basalt.
 Drafting speeds depend on the text: structured or repetitive output drafts far
 better than prose (Basalt's own numbers for Inkling: 613 t/s structured).
 
 How *good* they are is a separate question: [benchmarks/BENCHMARK.md](benchmarks/BENCHMARK.md)
-runs the local models and Claude Opus / Sonnet / Haiku 5.5 through 23 graded
-programming tasks. Locally, `qwen38-uncensored-basalt` solves 98% (as Haiku does)
-in 21 minutes for the set, `inkling2-mini` 89% in 5, and `qwen4-uncensored` 86%
-in 3.2 — as fast as the cloud models, but Qwen4-35B-A3B thinks little and slips
-more (the stock Qwen4 pack scores no better, so it is not the abliteration).
-The 8-bit pack is what raised it from 80% (`qwen4-uncensored-fast`, 4-bit);
-no prompt or effort level did. Its slips rarely repeat, though: with tests to
-retry against, 3 attempts of the 4-bit pack solve 96% of the tasks. The
-same RVN weights on llama.cpp solve 83%, because llama.cpp sets no thinking budget.
-`deepseek-uncensored` solves 94% (98% with its shipped flags), but at ~33 t/s
-it needs ~40 minutes for the set.
+runs the local models and Claude Sonnet / Haiku 5.5 through 35 graded
+programming tasks, twice each. Claude leads (Haiku 99%, Sonnet 96%). Locally,
+`deepseek-uncensored` solves 93% but needs ~100 minutes for the set,
+`qwen38-flash-next` 86% in ~60, and the fast models 66–77% in 6–14 minutes
+(`gpt-oss` 77%, `qwen4-uncensored` 71%). An expert tier (specs such as SHA-256,
+DEFLATE or TOML written from memory) is what separates them.
 
 ### Three runtimes
 
@@ -491,6 +490,7 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 71% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 66%)
 - **Fast, agentic, vision, 524K context** → `inkling2-mini` (Basalt, ~280 t/s)
 - **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 76% on the coding benchmark)
+- **Biggest Qwen, accurate, vision, 1M** → `qwen38-flash-next` (Qwen3.8-Flash-Next on Basalt, ~180 t/s, 86% on code; stock; needs ~70 GB free RAM)
 - **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s, 93% on code, the best local model; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4 text+tool** → `gemma4`
 - **OpenAI weights with a reasoning dial** → `gpt-oss` (77% on code in 10 minutes, the best fast local score)

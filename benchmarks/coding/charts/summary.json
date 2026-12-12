@@ -234,6 +234,126 @@
    "label": "deepseek-uncensored",
    "weights": "DeepSeek-V4.1-Flash, IQ1_M"
   },
+  "qwen38-flash-next": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 57.25,
+    "pass_time_min": 19.36,
+    "median_tokens": 8185.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 11,
+    "pass_rate": 0.9166666666666666,
+    "median_s": 147.95,
+    "pass_time_min": 12.165000000000001,
+    "median_tokens": 24860.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 16,
+    "pass_rate": 0.6666666666666666,
+    "median_s": 153.45,
+    "pass_time_min": 28.4975,
+    "median_tokens": 25202.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 60,
+    "pass_rate": 0.8571428571428571,
+    "median_s": 129.25,
+    "pass_time_min": 60.0225,
+    "median_tokens": 19515.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 1.0,
+    "B": 0.9,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.9166666666666666,
+    "X": 0.6666666666666666
+   },
+   "failures": [
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: unexpected end of stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: misplaced underscore"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X6-lcs_k_strings",
+     "run": 2,
+     "finish": "stop",
+     "why": "runtime error: File \"/tmp/sol.py\", line 158\n    m = length_l[p\n                ^\nSyntaxError: '[' was never closed"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: invalid value at position 65"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "B3-weighted_intervals",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "qwen38-flash-next",
+   "weights": "Qwen3.8-Flash-Next, NVFP4"
+  },
   "gpt-oss": {
    "base": {
     "runs": 2,
@@ -1289,6 +1409,7 @@
   "claude-haiku-5.5",
   "claude-sonnet-5.5",
   "deepseek-uncensored",
+  "qwen38-flash-next",
   "gpt-oss",
   "qwen38-uncensored-basalt",
   "gemma4",
@@ -1312,6 +1433,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 102.9
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 102.75
    },
    "gpt-oss": {
     "passed": 2,
@@ -1360,6 +1486,11 @@
     "attempts": 2,
     "median_s": 32.7
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.3
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1406,6 +1537,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 25.700000000000003
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 17.700000000000003
    },
    "gpt-oss": {
     "passed": 2,
@@ -1454,6 +1590,11 @@
     "attempts": 2,
     "median_s": 86.19999999999999
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 78.80000000000001
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1500,6 +1641,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 14.350000000000001
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.35
    },
    "gpt-oss": {
     "passed": 2,
@@ -1548,6 +1694,11 @@
     "attempts": 2,
     "median_s": 49.05
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 91.9
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1594,6 +1745,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 28.9
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 67.9
    },
    "gpt-oss": {
     "passed": 2,
@@ -1642,6 +1798,11 @@
     "attempts": 2,
     "median_s": 40.9
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 64.4
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1688,6 +1849,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 55.15
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 54.45
    },
    "gpt-oss": {
     "passed": 2,
@@ -1736,6 +1902,11 @@
     "attempts": 2,
     "median_s": 22.45
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.7
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1782,6 +1953,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 88.25
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 117.65
    },
    "gpt-oss": {
     "passed": 1,
@@ -1830,6 +2006,11 @@
     "attempts": 2,
     "median_s": 66.65
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 159.8
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1876,6 +2057,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 49.8
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 84.55000000000001
    },
    "gpt-oss": {
     "passed": 2,
@@ -1924,6 +2110,11 @@
     "attempts": 2,
     "median_s": 129.5
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 106.35
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -1970,6 +2161,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 105.2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 144.0
    },
    "gpt-oss": {
     "passed": 2,
@@ -2018,6 +2214,11 @@
     "attempts": 2,
     "median_s": 17.5
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.199999999999999
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2064,6 +2265,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 38.0
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 40.8
    },
    "gpt-oss": {
     "passed": 2,
@@ -2112,6 +2318,11 @@
     "attempts": 2,
     "median_s": 382.95
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 152.95
+   },
    "gpt-oss": {
     "passed": 0,
     "attempts": 2,
@@ -2158,6 +2369,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 300.2
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 147.95
    },
    "gpt-oss": {
     "passed": 1,
@@ -2206,6 +2422,11 @@
     "attempts": 2,
     "median_s": 248.04999999999998
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 164.15
+   },
    "gpt-oss": {
     "passed": 1,
     "attempts": 2,
@@ -2252,6 +2473,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 71.2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 148.0
    },
    "gpt-oss": {
     "passed": 2,
@@ -2300,6 +2526,11 @@
     "attempts": 2,
     "median_s": 57.0
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 21.9
+   },
    "gpt-oss": {
     "passed": 1,
     "attempts": 2,
@@ -2346,6 +2577,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 93.0
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 94.95
    },
    "gpt-oss": {
     "passed": 1,
@@ -2394,6 +2630,11 @@
     "attempts": 2,
     "median_s": 176.95
    },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 141.25
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2440,6 +2681,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 487.70000000000005
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 148.9
    },
    "gpt-oss": {
     "passed": 0,
@@ -2488,6 +2734,11 @@
     "attempts": 2,
     "median_s": 532.0
    },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 164.3
+   },
    "gpt-oss": {
     "passed": 0,
     "attempts": 2,
@@ -2534,6 +2785,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 235.0
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 159.65
    },
    "gpt-oss": {
     "passed": 2,
@@ -2582,6 +2838,11 @@
     "attempts": 2,
     "median_s": 158.85000000000002
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 163.45
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2628,6 +2889,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 345.20000000000005
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 153.3
    },
    "gpt-oss": {
     "passed": 2,
@@ -2676,6 +2942,11 @@
     "attempts": 2,
     "median_s": 215.8
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 142.45
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2722,6 +2993,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 173.8
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 146.85000000000002
    },
    "gpt-oss": {
     "passed": 1,
@@ -2770,6 +3046,11 @@
     "attempts": 2,
     "median_s": 38.5
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 33.75
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2816,6 +3097,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 735.6
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 154.65
    },
    "gpt-oss": {
     "passed": 0,
@@ -2864,6 +3150,11 @@
     "attempts": 2,
     "median_s": 368.75
    },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 155.14999999999998
+   },
    "gpt-oss": {
     "passed": 2,
     "attempts": 2,
@@ -2910,6 +3201,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 367.75
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 146.15
    },
    "gpt-oss": {
     "passed": 0,

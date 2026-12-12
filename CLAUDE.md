@@ -156,7 +156,8 @@ saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
 A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
 drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
-`inkling2-mini`, `qwen38-uncensored-basalt`, `deepseek-uncensored`).
+`inkling2-mini`, `qwen38-uncensored-basalt`, `qwen38-flash-next`,
+`deepseek-uncensored`).
 Qwen4-35B-A3B needs Basalt ≥ 0.7.0, its MXFP8 (8-bit) pack and DeepSeek
 ≥ 0.7.2.
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
@@ -199,8 +200,10 @@ differs from the other two in ways the stack absorbs:
 - run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
   (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
   Docker's 8 MiB default makes that fail ("PLE table lock incomplete").
-- `deepseek-uncensored` (DeepSeek-V4.1-Flash, a 243 GiB pack) is the one
-  entry bigger than the card: Basalt places experts card → RAM → the file on
+- `qwen38-flash-next` (122.6 GiB) and `deepseek-uncensored` (243 GiB) are
+  bigger than the card. Flash-Next keeps ~40 GiB of experts in RAM and
+  nothing on SSD (same `--ram-reserve-mib 8192`). `deepseek-uncensored`
+  (DeepSeek-V4.1-Flash) is the extreme case: Basalt places experts card → RAM → the file on
   NVMe by routing frequency, so free host RAM at start decides its speed.
   Two flags are load-bearing, found by engine restarts (one 503 each) in
   hour-long runs: `--ram-reserve-mib 8192` (at 2 GiB the RAM guard SIGKILLed

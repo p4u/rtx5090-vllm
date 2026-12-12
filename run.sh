@@ -50,8 +50,8 @@
 # Most entries run on that vLLM image. A second engine, RUNTIME=llamacpp (a
 # locally-built prism-ml llama.cpp fork, ./build-llamacpp.sh), stays supported
 # for GGUF entries, though none is in the lineup since bonsai2 left.
-# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt and
-# deepseek-uncensored run on a third engine, Basalt (RUNTIME=basalt,
+# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt,
+# qwen38-flash-next and deepseek-uncensored run on a third engine, Basalt (RUNTIME=basalt,
 # ./build-basalt.sh): its .basalt pack format is readable by nothing else.
 #
 #   model              params         quant         ctx     tool-parser   notes
@@ -60,6 +60,7 @@
 #   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
+#   qwen38-flash-next  125B MoE 6B act NVFP4+MTP    1M     engine        Qwen4-architecture preview, stock, 122 GiB pack (experts in RAM), ~180 t/s, 86% coding [Basalt; ~70 GB free RAM]
 #   deepseek-uncensored DS-V4.1-Flash  UD-IQ1_M      1M     engine        DeepSeek V4.1 Flash abliterated, 243 GiB pack offloaded to RAM+SSD, ~33 t/s [Basalt; 64+ GB RAM]
 #   gemma4             26B/4B  MoE    AWQ 4-bit     262K    gemma4        text+tool, 86.4% τ²-bench (mm disabled)
 #   gpt-oss            21B/3.6B MoE   MXFP4         131K    openai        ~314 t/s; Reasoning: low|medium|high
@@ -70,8 +71,9 @@
 #   Newest Qwen, uncensored, fast, 1M?      → qwen4-uncensored (Qwen4-35B-A3B abliterated, 8-bit, Basalt)
 #   ...and even faster, 4-bit?              → qwen4-uncensored-fast
 #   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
-#   Most accurate local coder, uncensored?  → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt; 98% coding)
-#   Biggest model, DeepSeek, uncensored?    → deepseek-uncensored (V4.1 Flash, ~33 t/s, RAM+SSD offload)
+#   Uncensored dense 27B, several agents?   → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt)
+#   Biggest Qwen, accurate, fast decode?    → qwen38-flash-next (125B MoE, ~180 t/s, 86% coding; stock)
+#   Most accurate local coder, uncensored?  → deepseek-uncensored (V4.1 Flash, 93% coding, ~33 t/s, RAM+SSD offload)
 #   Gemma 4 text+tool+reasoning?            → gemma4         (MoE AWQ, mm disabled)
 #   OpenAI weights w/ reasoning dial?       → gpt-oss        ("Reasoning: high")
 #
@@ -187,7 +189,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt inkling2-mini deepseek-uncensored gemma4 gpt-oss
+  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt inkling2-mini deepseek-uncensored qwen38-flash-next gemma4 gpt-oss
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -223,6 +225,7 @@ MODELS=(
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
   "deepseek-uncensored|DeepSeek-V4.1-Flash abliterated, 384-expert MoE IQ1_M (243 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~33 t/s; needs 64+ GB RAM [Basalt]"
+  "qwen38-flash-next|Qwen3.8-Flash-Next (Qwen4-architecture preview), 125B MoE 6B active NVFP4 (122 GiB, experts in RAM), 1M, vision — stock, ~180 t/s, 86% coding; needs ~70 GB free RAM [Basalt]"
   "gemma4|26B/4B MoE AWQ (cyankiwi), 262K — text+tool, mm disabled (86.4% τ²-bench)"
   "gpt-oss|21B/3.6B MoE MXFP4 (openai), 131K — ⭐ OpenAI small, Reasoning: low/med/high"
 )
@@ -442,6 +445,42 @@ select_model() {
         --vision dynamic
         --ram-reserve-mib 8192
         --expert-cache 960
+        --max-running 64
+      )
+      ;;
+    qwen38-flash-next)
+      # Qwen3.8-Flash-Next (Qwen, Apache-2.0), the open preview of the Qwen4
+      # architecture and the closest thing to the unreleased Qwen4-Flash:
+      # 125B MoE (48 layers: 36 Gated DeltaNet + 12 QSA; 512 experts top-10,
+      # ~6B active) plus a 51B n-gram table, vision, MTP drafter. The stock
+      # (censored) jesdga pack NVFP4-DQ6_K (122.6 GiB): NVIDIA's NVFP4
+      # experts (63.3 GiB), Q6_K dense projections; KLD 0.062 vs BF16 per
+      # the publisher. Same qwen4exp architecture as qwen4-uncensored at
+      # 3.5x its size. Picked over UD-IQ4_XS (91 GiB, KLD 0.082) because it
+      # fits: the uncensored NVFP4 build (OrcaRouter) would convert to this
+      # format too, if one is wanted later.
+      # The pack is ~4x the card: the most-routed experts on the card, ~40
+      # GiB in RAM, NOTHING on SSD on this 120 GiB host ("RAM floor 12.6 GiB
+      # of 106.8 GiB free, 0.0 GiB experts on SSD"); the n-gram table is read
+      # from the file (--ple-io direct, the default) so RAM goes to experts.
+      # --ram-reserve-mib 8192 as on deepseek-uncensored. Loads in ~90 s.
+      #
+      # 1,048,576 ctx, --kv int8, VERIFIED 2026-12-12 (Basalt 0.7.2): needle
+      # at 10% depth of a 1,013,553-token prompt recalled, read in 108 s
+      # (9.4K t/s), 31.3 GB on the card. Tool calls, reasoning and --vision
+      # dynamic (a PNG) verified.
+      # SPEED (bench-speed.sh): 180 t/s decode, 7.0K t/s prefill (16K), 205
+      # t/s total with 4 at once. Coding benchmark (35 tasks x 2): 86%, second
+      # locally after deepseek-uncensored (93%), but it thinks ~20K tokens a
+      # task, so ~60 min per pass. Basalt answers ONLY to the key.
+      RUNTIME="basalt"
+      SNAPSHOT_REPO="jesdga/Qwen3.8-Flash-Next-Basalt"
+      BASALT_FILE="Qwen3.8-FN-NVFP4-DQ6_K.basalt"
+      MODEL_ARGS=(
+        --max-context 1048576
+        --kv int8
+        --vision dynamic
+        --ram-reserve-mib 8192
         --max-running 64
       )
       ;;

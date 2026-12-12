@@ -28,6 +28,7 @@ ALL_MODELS=(
   "qwen4-uncensored|1048576|Qwen4-35B-A3B abliterated 8-bit MXFP8 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "qwen4-uncensored-fast|1048576|Qwen4-35B-A3B abliterated 4-bit NVFP4 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
+  "qwen38-flash-next|1048576|Qwen3.8-Flash-Next stock NVFP4-DQ6_K Basalt pack, experts in RAM, int8 KV [Basalt]"
   "deepseek-uncensored|1048576|DeepSeek-V4.1-Flash abliterated UD-IQ1_M Basalt pack, experts offloaded to RAM+SSD, fp8 KV [Basalt]"
   "gemma4|262144|Gemma4 MoE 26B"
   "gpt-oss|131072|gpt-oss-20b (hard YaRN limit)"

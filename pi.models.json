@@ -98,6 +98,23 @@
           }
         },
         {
+          "id": "qwen38-flash-next",
+          "name": "Qwen3.8-Flash-Next NVFP4-DQ6_K (Basalt) — 1M, ~180 t/s, vision + tools, 125B MoE with experts in RAM, stock",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1048576,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "gemma4",
           "name": "Gemma 4 26B-A4B AWQ-INT4 cyankiwi (vLLM) — 262K, MoE text+tool, 86.4% τ²-bench (mm disabled)",
           "reasoning": false,
