@@ -211,8 +211,9 @@ differs from the other two in ways the stack absorbs:
   Bigger quants (IQ2_XXS, UD-Q2_K_XL + huihui patch) spill more to NVMe and
   fell to 19-28 t/s without scoring reliably higher.
 - Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per coding task, ~2K at
-  `reasoning_effort: "xhigh"`): fastest model here, but less accurate on the
-  coding benchmark than the Qwen3.8-27B RVN pack (98%). The stock and a second
+  `reasoning_effort: "xhigh"`): fastest model here, but mid-field on the
+  coding benchmark (71% on the 35-task set; `gpt-oss` 77%, `deepseek-uncensored`
+  93%; the percentages below are from the older 23-task set). The stock and a second
   abliterated pack score no better, so don't blame (or re-pick) the
   abliteration for it. The one change that helped: 8-bit MXFP8 experts —
   86% (hard tier 13/18) vs 80% (8/18) for the 4-bit NVFP4 pack on the same

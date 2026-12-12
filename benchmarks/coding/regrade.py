@@ -6,8 +6,9 @@ import glob, json, os
 import run
 from tasks import TASKS as BASE
 from tasks_hard import TASKS as HARD
+from tasks_expert import TASKS as EXPERT
 
-BY_ID = {t["id"]: t for t in BASE + HARD}
+BY_ID = {t["id"]: t for t in BASE + HARD + EXPERT}
 here = os.path.dirname(os.path.abspath(__file__))
 for f in sorted(glob.glob(os.path.join(here, "results", "*.jsonl"))):
     rows = [json.loads(l) for l in open(f)]

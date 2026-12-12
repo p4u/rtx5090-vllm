@@ -10,7 +10,7 @@ answer, completion tokens, reasoning characters, and the failure reason.
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.request
 from tasks import TASKS as _BASE, SQL_SETUP
-import tasks_hard
+import tasks_hard, tasks_expert
 
 SANDBOX = ["docker", "run", "--rm", "-i", "--network", "none", "--read-only", "--tmpfs", "/tmp",
            "--memory", "1g", "--cpus", "2", "--pids-limit", "128", "vllm-pysandbox", "python3", "-"]
@@ -22,8 +22,15 @@ def sandbox(script, timeout):
     except subprocess.TimeoutExpired:
         return "", "SANDBOX TIMEOUT"
 
-def grade_func(task, code):
-    script = code + "\n\n__R=[]\n__T=" + repr(task["tests"]) + """
+def ban_prelude(task):
+    """Make the task's banned modules unimportable (sys.modules[name] = None makes
+    `import name` raise ImportError), before the answer's code runs."""
+    if not task.get("banned"):
+        return ""
+    return "import sys as __s\nfor __m in " + repr(task["banned"]) + ":\n    __s.modules[__m] = None\ndel __s, __m\n"
+
+def grade_func(task, code, enforce=True):
+    script = (ban_prelude(task) if enforce else "") + code + "\n\n__R=[]\n__T=" + repr(task["tests"]) + """
 import traceback
 for __t in __T:
     try:
@@ -90,8 +97,10 @@ except Exception as e:
     r = json.loads(m.group(1))[0]
     return r[0], 1, r[1]
 
-def grade(task, code):
-    return {"func": grade_func, "stdio": grade_stdio, "sql": grade_sql}[task["kind"]](task, code)
+def grade(task, code, enforce=True):
+    if task["kind"] == "func":
+        return grade_func(task, code, enforce)
+    return {"stdio": grade_stdio, "sql": grade_sql}[task["kind"]](task, code)
 
 def extract(task, content):
     lang = "sql" if task["kind"] == "sql" else "python"
@@ -139,7 +148,7 @@ def main():
     ap.add_argument("--validate", action="store_true")
     ap.add_argument("--url"); ap.add_argument("--model"); ap.add_argument("--out")
     ap.add_argument("--only", help="comma-separated task ids")
-    ap.add_argument("--suite", choices=["base", "hard", "all"], default="base")
+    ap.add_argument("--suite", choices=["base", "hard", "expert", "all"], default="base")
     ap.add_argument("--max-tokens", type=int, default=32000)
     ap.add_argument("--timeout", type=int, default=1200)
     ap.add_argument("--body", default="{}", help='extra JSON merged into each request, e.g. \'{"reasoning_effort": "xhigh"}\'')
@@ -147,13 +156,17 @@ def main():
     ap.add_argument("--review", action="store_true", help="add a second turn asking the model to review and fix its answer")
     ap.add_argument("--label", help="model name written to the results (default: --model)")
     a = ap.parse_args()
-    pool = {"base": _BASE, "hard": tasks_hard.TASKS, "all": _BASE + tasks_hard.TASKS}[a.suite]
+    pool = {"base": _BASE, "hard": tasks_hard.TASKS, "expert": tasks_expert.TASKS,
+            "all": _BASE + tasks_hard.TASKS + tasks_expert.TASKS}[a.suite]
     tasks = [t for t in pool if not a.only or t["id"] in a.only.split(",")]
     if a.validate:
         ok = True
         for t in tasks:
-            p, n, why = grade(t, t["ref"])
-            print(f"{t['id']:<26} {p}/{n} {why}"); ok &= p == n
+            t0 = time.time(); p, n, why = grade(t, t["ref"], enforce=False)
+            print(f"{t['id']:<26} {p}/{n} {time.time() - t0:5.1f}s {why}"); ok &= p == n
+            if t.get("cheat"):    # the library shortcut must fail once the banned imports are blocked
+                cp, cn, cwhy = grade(t, t["cheat"])
+                print(f"{'':<26} cheat {cp}/{cn} {cwhy[:60]}"); ok &= cp == 0
         sys.exit(0 if ok else 1)
     rows = []
     for t in tasks:

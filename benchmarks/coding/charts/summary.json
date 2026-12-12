@@ -1,1160 +1,2573 @@
 {
- "qwen4-uncensored": {
-  "base": {
-   "attempts": 51,
-   "passed": 46,
-   "pass_rate": 0.9019607843137255,
-   "test_rate": 0.9414758269720102,
-   "median_s": 2.7,
-   "mean_s": 4.425490196078432,
-   "suite_time_s": 75.23333333333333,
-   "median_tokens": 1531,
-   "both_runs_pass": null
+ "models": {
+  "claude-haiku-5.5": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 3.65,
+    "pass_time_min": 1.2491666666666668,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "median_s": 9.0,
+    "pass_time_min": 1.1525,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 24,
+    "pass_rate": 1.0,
+    "median_s": 12.6,
+    "pass_time_min": 4.151666666666666,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 69,
+    "pass_rate": 0.9857142857142858,
+    "median_s": 6.699999999999999,
+    "pass_time_min": 6.553333333333333,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 0.875,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 1.0,
+    "X": 1.0
+   },
+   "failures": [
+    {
+     "task": "A1-parse_duration",
+     "run": 2,
+     "finish": "file",
+     "why": "ValueError: invalid component: '1h30m'"
+    }
+   ],
+   "engine": "Claude",
+   "label": "Claude Haiku 5.5",
+   "weights": "cloud"
   },
-  "hard": {
-   "attempts": 18,
-   "passed": 13,
-   "pass_rate": 0.7222222222222222,
-   "test_rate": 0.8796296296296297,
-   "median_s": 12.15,
-   "mean_s": 19.633333333333333,
-   "suite_time_s": 117.8,
-   "median_tokens": 6652.0,
-   "both_runs_pass": null
+  "claude-sonnet-5.5": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 34,
+    "pass_rate": 1.0,
+    "median_s": 3.4,
+    "pass_time_min": 0.9924999999999999,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "median_s": 9.2,
+    "pass_time_min": 0.9475,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 21,
+    "pass_rate": 0.875,
+    "median_s": 9.1,
+    "pass_time_min": 2.9366666666666665,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 67,
+    "pass_rate": 0.9571428571428572,
+    "median_s": 4.9,
+    "pass_time_min": 4.876666666666667,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 1.0,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 1.0,
+    "X": 0.875
+   },
+   "failures": [
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "file",
+     "why": "UnboundLocalError: cannot access local variable 'out' where it is not associated with a value"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 1,
+     "finish": "file",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "file",
+     "why": "UnboundLocalError: cannot access local variable 'out' where it is not associated with a value"
+    }
+   ],
+   "engine": "Claude",
+   "label": "Claude Sonnet 5.5",
+   "weights": "cloud"
   },
-  "all": {
-   "attempts": 69,
-   "passed": 59,
-   "pass_rate": 0.855072463768116,
-   "test_rate": 0.9195402298850575,
-   "median_s": 3.0,
-   "mean_s": 8.392753623188407,
-   "suite_time_s": 193.03333333333333,
-   "median_tokens": 1811,
-   "both_runs_pass": null
+  "deepseek-uncensored": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 34,
+    "pass_rate": 1.0,
+    "median_s": 47.400000000000006,
+    "pass_time_min": 15.886666666666667,
+    "median_tokens": 1623.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "median_s": 143.0,
+    "pass_time_min": 19.206666666666667,
+    "median_tokens": 5315.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 19,
+    "pass_rate": 0.7916666666666666,
+    "median_s": 294.65,
+    "pass_time_min": 63.931666666666665,
+    "median_tokens": 11408.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 65,
+    "pass_rate": 0.9285714285714286,
+    "median_s": 93.9,
+    "pass_time_min": 99.025,
+    "median_tokens": 3180.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 1.0,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 1.0,
+    "X": 0.7916666666666666
+   },
+   "failures": [
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X6-lcs_k_strings",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: accepted invalid TOML: [[a]]\n[a]"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "deepseek-uncensored",
+   "weights": "DeepSeek-V4.1-Flash, IQ1_M"
   },
-  "families": {
-   "A": 0.75,
-   "B": 0.9333333333333333,
-   "C": 1.0,
-   "D": 0.8888888888888888,
-   "E": 1.0,
-   "H": 0.7222222222222222
+  "gpt-oss": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 4.05,
+    "pass_time_min": 1.584166666666667,
+    "median_tokens": 1364.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 6,
+    "pass_rate": 0.5,
+    "median_s": 7.949999999999999,
+    "pass_time_min": 2.415833333333333,
+    "median_tokens": 2732.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 15,
+    "pass_rate": 0.625,
+    "median_s": 26.35,
+    "pass_time_min": 6.1525,
+    "median_tokens": 6953.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 54,
+    "pass_rate": 0.7714285714285715,
+    "median_s": 7.1,
+    "pass_time_min": 10.1525,
+    "median_tokens": 2460.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 1.0,
+    "B": 1.0,
+    "C": 0.8333333333333334,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.5,
+    "X": 0.625
+   },
+   "failures": [
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "TypeError: unsupported operand type(s) for |: 'list' and 'NoneType'"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: Bare key expected (line 2, column 8)"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "C2-csv_fix",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: unterminated quoted field"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H3-range_add_max",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "H5-sql_cohort_retention",
+     "run": 1,
+     "finish": "stop",
+     "why": "result differs (9 rows vs 9)"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: invalid character '\u2019' (U+2019)"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H6-multi_bug_fix",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    }
+   ],
+   "engine": "vLLM",
+   "label": "gpt-oss",
+   "weights": "gpt-oss-20b, MXFP4"
   },
-  "family_median_s": {
-   "A": 2.55,
-   "B": 2.4,
-   "C": 4.0,
-   "D": 7.0,
-   "E": 0.8,
-   "H": 12.15
+  "qwen38-uncensored-basalt": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 38.75,
+    "pass_time_min": 12.389166666666664,
+    "median_tokens": 9464.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 9,
+    "pass_rate": 0.75,
+    "median_s": 99.44999999999999,
+    "pass_time_min": 7.91,
+    "median_tokens": 24729.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 11,
+    "pass_rate": 0.4583333333333333,
+    "median_s": 102.15,
+    "pass_time_min": 19.93166666666667,
+    "median_tokens": 25246.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 53,
+    "pass_rate": 0.7571428571428571,
+    "median_s": 76.25,
+    "pass_time_min": 40.23083333333333,
+    "median_tokens": 18468.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 1.0,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 0.8333333333333334,
+    "E": 1.0,
+    "H": 0.75,
+    "X": 0.4583333333333333
+   },
+   "failures": [
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "stop",
+     "why": "IndexError: tuple index out of range"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: unexpected end of DEFLATE stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: name 'pos' is parameter and nonlocal"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 2,
+     "finish": "stop",
+     "why": "IndexError: tuple index out of range"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "IndexError: index out of range"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: day is out of range for month"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "SANDBOX TIMEOUT"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: @weekly"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H3-range_add_max",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "D2-event_emitter",
+     "run": 2,
+     "finish": "stop",
+     "why": "TypeError: <lambda>() takes 1 positional argument but 2 were given"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "qwen38-uncensored-basalt",
+   "weights": "Qwen3.8-27B RVN, NVFP4"
   },
-  "failures": [
-   {
-    "task": "H3-range_add_max",
-    "run": 1,
-    "why": "runtime error: in main\n    l = ((int(ops[p + 1]) - 1) | (size - 1)) + size\n              ~~~^^^^^^^\nIndexError: list index out of range"
+  "gemma4": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 2.65,
+    "pass_time_min": 1.3241666666666667,
+    "median_tokens": 611.0,
+    "errors": 0,
+    "capped": 0
    },
-   {
-    "task": "H1-expr_eval",
-    "run": 2,
-    "why": "TypeError: 'float' object is not iterable"
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 8,
+    "pass_rate": 0.6666666666666666,
+    "median_s": 4.85,
+    "pass_time_min": 0.7191666666666666,
+    "median_tokens": 1123.5,
+    "errors": 0,
+    "capped": 0
    },
-   {
-    "task": "H3-range_add_max",
-    "run": 2,
-    "why": "wrong answer"
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 10,
+    "pass_rate": 0.4166666666666667,
+    "median_s": 36.1,
+    "pass_time_min": 10.504999999999999,
+    "median_tokens": 8266.5,
+    "errors": 0,
+    "capped": 4
    },
-   {
-    "task": "H1-expr_eval",
-    "run": 3,
-    "why": "TypeError: float() argument must be a string or a real number, not 'NoneType'"
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 51,
+    "pass_rate": 0.7285714285714285,
+    "median_s": 4.65,
+    "pass_time_min": 12.548333333333336,
+    "median_tokens": 1076.0,
+    "errors": 0,
+    "capped": 4
    },
-   {
-    "task": "H5-sql_cohort_retention",
-    "run": 3,
-    "why": "result differs (9 rows vs 9)"
+   "families": {
+    "A": 0.875,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.6666666666666666,
+    "X": 0.4166666666666667
    },
-   {
-    "task": "A1-parse_duration",
-    "run": 2,
-    "why": "ValueError: invalid duration component: '1h30m'"
+   "failures": [
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "length",
+     "why": "SyntaxError: '[' was never closed"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: Fixed Huffman not implemented in this snippet"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: invalid syntax"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 1,
+     "finish": "length",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 2000"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: unterminated string literal (detected at line 397)"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 0 9 */10 * *"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 2,
+     "finish": "length",
+     "why": "SyntaxError: invalid syntax. Perhaps you forgot a comma?"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "TypeError: 'int' object is not subscriptable"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: invalid syntax"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "length",
+     "why": "ValueError: hrp"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: 1600"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: ':' expected after dictionary key"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "runtime error: answer is at most 3000, so $|n-m| \\le 3000$, meaning $m$ is always in the band.\n        ^^^^\nSyntaxError: invalid syntax"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: Invalid component format"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: Syntax error"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    }
+   ],
+   "engine": "vLLM",
+   "label": "gemma4",
+   "weights": "Gemma 4 26B-A4B, AWQ"
+  },
+  "inkling2-mini": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 32,
+    "pass_rate": 0.9411764705882353,
+    "median_s": 5.9,
+    "pass_time_min": 2.269166666666666,
+    "median_tokens": 2426.0,
+    "errors": 0,
+    "capped": 0
    },
-   {
-    "task": "B5-offline_deletions",
-    "run": 2,
-    "why": "runtime error:   File \"/tmp/sol.py\", line 46, in main\n    while parent[y] != y:\n          ~~~~~~^^^\nIndexError: list index out of range"
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 11,
+    "pass_rate": 0.9166666666666666,
+    "median_s": 30.75,
+    "pass_time_min": 2.8233333333333333,
+    "median_tokens": 11970.0,
+    "errors": 0,
+    "capped": 0
    },
-   {
-    "task": "D3-transactional_kv",
-    "run": 2,
-    "why": "ValueError: '_MISSING' in __slots__ conflicts with class variable"
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 8,
+    "pass_rate": 0.3333333333333333,
+    "median_s": 54.900000000000006,
+    "pass_time_min": 9.245833333333334,
+    "median_tokens": 21860.0,
+    "errors": 0,
+    "capped": 3
    },
-   {
-    "task": "A1-parse_duration",
-    "run": 3,
-    "why": "ValueError: unknown unit 'h30m' in component '1h30m'"
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 51,
+    "pass_rate": 0.7285714285714285,
+    "median_s": 11.6,
+    "pass_time_min": 14.338333333333333,
+    "median_tokens": 4597.5,
+    "errors": 0,
+    "capped": 3
    },
-   {
-    "task": "A3-topo_lex",
-    "run": 3,
-    "why": "TypeError: heappush expected 2 arguments, got 1"
-   }
-  ]
+   "families": {
+    "A": 0.75,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.9166666666666666,
+    "X": 0.3333333333333333
+   },
+   "failures": [
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: invalid hexadecimal literal"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: unexpected end of stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "length",
+     "why": "no answer (finish=length)"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X9-sql_monthly_streak",
+     "run": 1,
+     "finish": "stop",
+     "why": "SQL error: near \"sql\": syntax error"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: expected value"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 1,
+     "finish": "stop",
+     "why": "TypeError: 'module' object is not callable. Did you mean: 'datetime.datetime(...)'?"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 1,
+     "finish": "stop",
+     "why": "time limit (6 s)"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 2,
+     "finish": "stop",
+     "why": "IndexError: list assignment index out of range"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "length",
+     "why": "EOFError: unexpected end of deflate stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: invalid hexadecimal literal"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "SANDBOX TIMEOUT"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "length",
+     "why": "NameError: name 'parse_toml' is not defined"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 2,
+     "finish": "stop",
+     "why": "AttributeError: type object 'datetime.datetime' has no attribute 'datetime'"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "runtime error: stay in a diagonal band of width `2k+1`.\n                                  ^\nSyntaxError: invalid character '\u21d2' (U+21D2)"
+    },
+    {
+     "task": "H4-distinct_substrings",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: invalid duration"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: invalid component: '1h30m'"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "inkling2-mini",
+   "weights": "Inkling 2 Mini, NVFP4"
+  },
+  "qwen4-uncensored": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 33,
+    "pass_rate": 0.9705882352941176,
+    "median_s": 3.2,
+    "pass_time_min": 1.135,
+    "median_tokens": 1810.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 7,
+    "pass_rate": 0.5833333333333334,
+    "median_s": 10.05,
+    "pass_time_min": 1.8366666666666667,
+    "median_tokens": 5689.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 10,
+    "pass_rate": 0.4166666666666667,
+    "median_s": 43.45,
+    "pass_time_min": 7.089166666666667,
+    "median_tokens": 24973.0,
+    "errors": 0,
+    "capped": 1
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 50,
+    "pass_rate": 0.7142857142857143,
+    "median_s": 5.300000000000001,
+    "pass_time_min": 10.060833333333335,
+    "median_tokens": 2938.0,
+    "errors": 0,
+    "capped": 1
+   },
+   "families": {
+    "A": 0.875,
+    "B": 1.0,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.5833333333333334,
+    "X": 0.4166666666666667
+   },
+   "failures": [
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "length",
+     "why": "ValueError: distance 1 too far back"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: invalid decimal literal"
+    },
+    {
+     "task": "X6-lcs_k_strings",
+     "run": 1,
+     "finish": "stop",
+     "why": "runtime error: File \"/tmp/sol.py\", line 1\n    2 / ab / ba        -> 1\n                       ^^\nSyntaxError: invalid syntax"
+    },
+    {
+     "task": "X7-maxflow_mincut",
+     "run": 1,
+     "finish": "stop",
+     "why": "time limit (6 s)"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: Invalid escape sequence (not a hex digit) (line 5, column 13)"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: attempt to assign sequence of size 5 to extended slice of size 2"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: invalid padding in data part"
+    },
+    {
+     "task": "X5-hungarian",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: ([[25, 47, -17, 39, 11, -14], [0, -6, 27, 40, 11, 28], [49, -7, 11, -19, 7, 32], [15, 3, 29, 0, -11, -3], [36, -4, -4, -20, -20, 6]], 56, -65)"
+    },
+    {
+     "task": "X6-lcs_k_strings",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "runtime error: line 77\n    get(b) = M\n    ^^^^^^\nSyntaxError: cannot assign to function call here. Maybe you meant '==' instead of '='?"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H3-range_add_max",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 2,
+     "finish": "stop",
+     "why": "TypeError: cannot unpack non-iterable float object"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H3-range_add_max",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: invalid duration: '1h30m'"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "qwen4-uncensored",
+   "weights": "Qwen4-35B-A3B, 8-bit"
+  },
+  "qwen4-uncensored-fast": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 29,
+    "pass_rate": 0.8529411764705882,
+    "median_s": 1.7,
+    "pass_time_min": 0.6933333333333334,
+    "median_tokens": 1277.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 7,
+    "pass_rate": 0.5833333333333334,
+    "median_s": 6.65,
+    "pass_time_min": 1.1808333333333332,
+    "median_tokens": 4936.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 10,
+    "pass_rate": 0.4166666666666667,
+    "median_s": 28.7,
+    "pass_time_min": 4.5808333333333335,
+    "median_tokens": 20674.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 46,
+    "pass_rate": 0.6571428571428571,
+    "median_s": 3.8,
+    "pass_time_min": 6.454999999999999,
+    "median_tokens": 2530.5,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 0.625,
+    "B": 0.8,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.5833333333333334,
+    "X": 0.4166666666666667
+   },
+   "failures": [
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: truncated DEFLATE stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "SANDBOX TIMEOUT"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X5-hungarian",
+     "run": 1,
+     "finish": "stop",
+     "why": "IndexError: list index out of range"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: truncated deflate stream"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: invalid decimal literal"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X5-hungarian",
+     "run": 2,
+     "finish": "stop",
+     "why": "SANDBOX TIMEOUT"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: 1583"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: line 10: invalid float '+1.0'"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 2,
+     "finish": "stop",
+     "why": "TypeError: can't compare datetime.datetime to datetime.date"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "runtime error: ol.py\", line 44, in main\n    U = V & M\n        ~~^~~\nTypeError: unsupported operand type(s) for &: 'int' and 'bytearray'"
+    },
+    {
+     "task": "H3-range_add_max",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "H6-multi_bug_fix",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: unexpected token '('"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 2,
+     "finish": "stop",
+     "why": "SyntaxError: (unicode error) 'unicodeescape' codec can't decode bytes in position 423-424: truncated \\xXX escape"
+    },
+    {
+     "task": "H5-sql_cohort_retention",
+     "run": 2,
+     "finish": "stop",
+     "why": "result differs (9 rows vs 9)"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: malformed duration component '1h30m' in '1h30m'"
+    },
+    {
+     "task": "A4-wrap_text",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "B5-offline_deletions",
+     "run": 1,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "A1-parse_duration",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: missing space between components at position 2 in '1h30m'"
+    },
+    {
+     "task": "B2-grid_break_walls",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "qwen4-uncensored-fast",
+   "weights": "Qwen4-35B-A3B, 4-bit"
+  }
  },
- "qwen38-uncensored-basalt": {
-  "base": {
-   "attempts": 34,
-   "passed": 34,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 44.45,
-   "mean_s": 46.29705882352941,
-   "suite_time_s": 787.05,
-   "median_tokens": 11893.0,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 11,
-   "pass_rate": 0.9166666666666666,
-   "test_rate": 0.9930555555555556,
-   "median_s": 99.75,
-   "mean_s": 79.25,
-   "suite_time_s": 475.5,
-   "median_tokens": 24835.0,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 45,
-   "pass_rate": 0.9782608695652174,
-   "test_rate": 0.9975369458128078,
-   "median_s": 48.6,
-   "mean_s": 54.893478260869564,
-   "suite_time_s": 1262.55,
-   "median_tokens": 12488.0,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 1.0,
-   "C": 1.0,
-   "D": 1.0,
-   "E": 1.0,
-   "H": 0.9166666666666666
-  },
-  "family_median_s": {
-   "A": 45.150000000000006,
-   "B": 43.05,
-   "C": 78.9,
-   "D": 65.95,
-   "E": 22.9,
-   "H": 99.75
-  },
-  "failures": [
-   {
-    "task": "H1-expr_eval",
-    "run": 1,
-    "why": "ValueError: invalid number: '.'"
-   }
-  ]
- },
- "inkling2-mini": {
-  "base": {
-   "attempts": 34,
-   "passed": 32,
-   "pass_rate": 0.9411764705882353,
-   "test_rate": 0.9427480916030534,
-   "median_s": 4.699999999999999,
-   "mean_s": 8.23235294117647,
-   "suite_time_s": 139.95000000000002,
-   "median_tokens": 1782.5,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 9,
-   "pass_rate": 0.75,
-   "test_rate": 0.9305555555555556,
-   "median_s": 20.3,
-   "mean_s": 26.908333333333335,
-   "suite_time_s": 161.45,
-   "median_tokens": 7593.0,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 41,
-   "pass_rate": 0.8913043478260869,
-   "test_rate": 0.9384236453201971,
-   "median_s": 7.5,
-   "mean_s": 13.104347826086956,
-   "suite_time_s": 301.4,
-   "median_tokens": 3215.0,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 0.9,
-   "C": 1.0,
-   "D": 0.8333333333333334,
-   "E": 1.0,
-   "H": 0.75
-  },
-  "family_median_s": {
-   "A": 5.550000000000001,
-   "B": 3.5,
-   "C": 4.35,
-   "D": 12.35,
-   "E": 2.1500000000000004,
-   "H": 20.3
-  },
-  "failures": [
-   {
-    "task": "H4-distinct_substrings",
-    "run": 1,
-    "why": "wrong answer"
-   },
-   {
-    "task": "H1-expr_eval",
-    "run": 2,
-    "why": "IndexError: list index out of range"
-   },
-   {
-    "task": "H2-regex_engine",
-    "run": 2,
-    "why": "AssertionError: "
-   },
-   {
-    "task": "D1-token_bucket",
-    "run": 1,
-    "why": "SyntaxError: invalid syntax"
-   },
-   {
-    "task": "B2-grid_break_walls",
-    "run": 2,
-    "why": "runtime error: d = used + (1 if grid[nr][nc] == '#' else 0)\n                         ~~~~~~~~^^^^\nIndexError: string index out of range"
-   }
-  ]
- },
- "deepseek-uncensored": {
-  "base": {
-   "attempts": 85,
-   "passed": 81,
-   "pass_rate": 0.9529411764705882,
-   "test_rate": 0.9936507936507937,
-   "median_s": 44.7,
-   "mean_s": 104.51058823529412,
-   "suite_time_s": 1776.68,
-   "median_tokens": 1536,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 30,
-   "passed": 27,
-   "pass_rate": 0.9,
-   "test_rate": 0.9333333333333333,
-   "median_s": 114.6,
-   "mean_s": 135.02333333333334,
-   "suite_time_s": 810.14,
-   "median_tokens": 4766.5,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 115,
-   "passed": 108,
-   "pass_rate": 0.9391304347826087,
-   "test_rate": 0.9717171717171718,
-   "median_s": 50.4,
-   "mean_s": 112.47043478260869,
-   "suite_time_s": 2586.82,
-   "median_tokens": 2072,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 0.96,
-   "C": 1.0,
-   "D": 0.8,
-   "E": 1.0,
-   "H": 0.9
-  },
-  "family_median_s": {
-   "A": 35.55,
-   "B": 33.1,
-   "C": 47.9,
-   "D": 112.0,
-   "E": 21.049999999999997,
-   "H": 114.6
-  },
-  "failures": [
-   {
-    "task": "D1-token_bucket",
-    "run": 1,
-    "why": "request failed: HTTP Error 503: Service Unavailable"
-   },
-   {
-    "task": "B5-offline_deletions",
-    "run": 2,
-    "why": "request failed: HTTP Error 503: Service Unavailable"
-   },
-   {
-    "task": "D2-event_emitter",
-    "run": 2,
-    "why": "request failed: HTTP Error 503: Service Unavailable"
-   },
-   {
-    "task": "D2-event_emitter",
-    "run": 3,
-    "why": "request failed: HTTP Error 503: Service Unavailable"
-   },
-   {
-    "task": "H2-regex_engine",
-    "run": 1,
-    "why": "AssertionError: "
-   },
-   {
-    "task": "H1-expr_eval",
-    "run": 3,
-    "why": "AssertionError: no error for min(1,)"
-   },
-   {
-    "task": "H2-regex_engine",
-    "run": 4,
-    "why": "UnboundLocalError: cannot access local variable 'pos' where it is not associated with a value"
-   }
-  ]
- },
- "qwen38-uncensored": {
-  "base": {
-   "attempts": 34,
-   "passed": 33,
-   "pass_rate": 0.9705882352941176,
-   "test_rate": 0.996078431372549,
-   "median_s": 76.45,
-   "mean_s": 104.24705882352941,
-   "suite_time_s": 1772.2,
-   "median_tokens": 6976.5,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 5,
-   "pass_rate": 0.4166666666666667,
-   "test_rate": 0.7592592592592593,
-   "median_s": 314.5,
-   "mean_s": 259.375,
-   "suite_time_s": 1556.25,
-   "median_tokens": 29028.0,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 38,
-   "pass_rate": 0.8260869565217391,
-   "test_rate": 0.9546925566343042,
-   "median_s": 99.2,
-   "mean_s": 144.71521739130435,
-   "suite_time_s": 3328.45,
-   "median_tokens": 8943.5,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 1.0,
-   "C": 1.0,
-   "D": 0.8333333333333334,
-   "E": 1.0,
-   "H": 0.4166666666666667
-  },
-  "family_median_s": {
-   "A": 55.9,
-   "B": 70.30000000000001,
-   "C": 89.95,
-   "D": 289.2,
-   "E": 7.5,
-   "H": 314.5
-  },
-  "failures": [
-   {
-    "task": "H1-expr_eval",
-    "run": 1,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H2-regex_engine",
-    "run": 1,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H3-range_add_max",
-    "run": 1,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H1-expr_eval",
-    "run": 2,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H2-regex_engine",
-    "run": 2,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H3-range_add_max",
-    "run": 2,
-    "why": "no answer (finish=length)"
-   },
-   {
-    "task": "H4-distinct_substrings",
-    "run": 2,
-    "why": "wrong answer"
-   },
-   {
-    "task": "D3-transactional_kv",
-    "run": 2,
-    "why": "no answer (finish=length)"
-   }
-  ]
- },
- "claude-opus-5.5": {
-  "base": {
-   "attempts": 34,
-   "passed": 34,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 5.2,
-   "mean_s": 5.482352941176471,
-   "suite_time_s": 93.2,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 12,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 15.05,
-   "mean_s": 14.758333333333333,
-   "suite_time_s": 88.55000000000001,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 46,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 6.25,
-   "mean_s": 7.9021739130434785,
-   "suite_time_s": 181.75,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 1.0,
-   "C": 1.0,
-   "D": 1.0,
-   "E": 1.0,
-   "H": 1.0
-  },
-  "family_median_s": {
-   "A": 4.949999999999999,
-   "B": 5.9,
-   "C": 3.7,
-   "D": 7.050000000000001,
-   "E": 4.2,
-   "H": 15.05
-  },
-  "failures": []
- },
- "claude-sonnet-5.5": {
-  "base": {
-   "attempts": 34,
-   "passed": 34,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 4.05,
-   "mean_s": 4.270588235294118,
-   "suite_time_s": 72.6,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 12,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 10.5,
-   "mean_s": 13.85,
-   "suite_time_s": 83.1,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 46,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 4.65,
-   "mean_s": 6.769565217391304,
-   "suite_time_s": 155.7,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 1.0,
-   "B": 1.0,
-   "C": 1.0,
-   "D": 1.0,
-   "E": 1.0,
-   "H": 1.0
-  },
-  "family_median_s": {
-   "A": 4.25,
-   "B": 3.65,
-   "C": 3.25,
-   "D": 4.800000000000001,
-   "E": 3.55,
-   "H": 10.5
-  },
-  "failures": []
- },
- "claude-haiku-5.5": {
-  "base": {
-   "attempts": 34,
-   "passed": 33,
-   "pass_rate": 0.9705882352941176,
-   "test_rate": 0.9923664122137404,
-   "median_s": 3.9499999999999997,
-   "mean_s": 4.25,
-   "suite_time_s": 72.25,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "hard": {
-   "attempts": 12,
-   "passed": 12,
-   "pass_rate": 1.0,
-   "test_rate": 1.0,
-   "median_s": 11.95,
-   "mean_s": 12.641666666666666,
-   "suite_time_s": 75.85,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "all": {
-   "attempts": 46,
-   "passed": 45,
-   "pass_rate": 0.9782608695652174,
-   "test_rate": 0.9950738916256158,
-   "median_s": 4.65,
-   "mean_s": 6.439130434782609,
-   "suite_time_s": 148.10000000000002,
-   "median_tokens": null,
-   "both_runs_pass": null
-  },
-  "families": {
-   "A": 0.875,
-   "B": 1.0,
-   "C": 1.0,
-   "D": 1.0,
-   "E": 1.0,
-   "H": 1.0
-  },
-  "family_median_s": {
-   "A": 2.9,
-   "B": 3.1500000000000004,
-   "C": 4.6,
-   "D": 4.6,
-   "E": 3.65,
-   "H": 11.95
-  },
-  "failures": [
-   {
-    "task": "A1-parse_duration",
-    "run": 2,
-    "why": "ValueError: invalid duration component: '1h30m'"
-   }
-  ]
- },
- "_per_task": {
+ "order": [
+  "claude-haiku-5.5",
+  "claude-sonnet-5.5",
+  "deepseek-uncensored",
+  "gpt-oss",
+  "qwen38-uncensored-basalt",
+  "gemma4",
+  "inkling2-mini",
+  "qwen4-uncensored",
+  "qwen4-uncensored-fast"
+ ],
+ "tasks": {
   "A1-parse_duration": {
-   "qwen4-uncensored": {
+   "claude-haiku-5.5": {
     "passed": 1,
-    "attempts": 3,
-    "median_s": 4.9
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
     "attempts": 2,
-    "median_s": 48.2
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 10.5
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 121.8
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 86.05
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 8.850000000000001
+    "median_s": 5.8999999999999995
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 8.100000000000001
+    "median_s": 3.9000000000000004
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 102.9
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.05
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 34.849999999999994
+   },
+   "gemma4": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 7.35
+    "median_s": 3.95
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 8.8
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 13.35
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 7.1
    }
   },
   "A2-simplify_path": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 0.9
-   },
-   "qwen38-uncensored-basalt": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 22.450000000000003
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.0
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 21.2
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 37.95
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.45
+    "median_s": 2.6
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.3
+    "median_s": 2.6
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 1.7
-   }
-  },
-  "A3-topo_lex": {
-   "qwen4-uncensored": {
+    "median_s": 32.7
+   },
+   "gpt-oss": {
     "passed": 2,
-    "attempts": 3,
-    "median_s": 1.1
+    "attempts": 2,
+    "median_s": 9.25
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 28.599999999999998
+    "median_s": 27.15
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.05
    },
    "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.45
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 19.0
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 32.9
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.3
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.45
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 1.95
-   }
-  },
-  "A4-wrap_text": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 2.7
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 53.75
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 26.6
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 73.2
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 129.0
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.699999999999999
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.65
-   },
-   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
     "median_s": 4.15
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 0.6
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 0.8500000000000001
    }
   },
-  "B1-subarrays_div_k": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 1.0
-   },
-   "qwen38-uncensored-basalt": {
+  "A3-topo_lex": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 6.8999999999999995
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.5
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 11.2
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 34.8
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.2
+    "median_s": 2.7
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.2
+    "median_s": 2.65
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 2.1
-   }
-  },
-  "B2-grid_break_walls": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
+    "median_s": 25.700000000000003
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.95
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 64.25
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.5
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
     "median_s": 2.4
    },
-   "qwen38-uncensored-basalt": {
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 53.95
+    "median_s": 1.35
    },
-   "inkling2-mini": {
-    "passed": 1,
-    "attempts": 2,
-    "median_s": 6.25
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 36.9
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 80.8
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.9
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.1
-   },
+    "median_s": 0.65
+   }
+  },
+  "A4-wrap_text": {
    "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.5999999999999996
-   }
-  },
-  "B3-weighted_intervals": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 1.9
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 35.0
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.6999999999999997
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 26.9
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 51.400000000000006
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.8499999999999996
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.9000000000000004
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.3
-   }
-  },
-  "B4-min_insert_palindrome": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 24.0
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 52.1
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.5
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 47.3
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 146.39999999999998
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 8.95
+    "median_s": 5.2
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
     "median_s": 4.25
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 5.050000000000001
-   }
-  },
-  "B5-offline_deletions": {
-   "qwen4-uncensored": {
-    "passed": 2,
-    "attempts": 3,
-    "median_s": 3.9
+    "median_s": 86.19999999999999
    },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 43.05
-   },
-   "inkling2-mini": {
+   "gpt-oss": {
     "passed": 2,
     "attempts": 2,
     "median_s": 8.25
    },
-   "deepseek-uncensored": {
-    "passed": 4,
-    "attempts": 5,
-    "median_s": 61.3
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 68.55000000000001
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 7.25
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.75
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.699999999999999
-   }
-  },
-  "C1-lru_fix": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 0.9
-   },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 5.6000000000000005
+    "median_s": 51.55
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.1500000000000004
    },
    "inkling2-mini": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 4.35
+    "median_s": 15.25
    },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 16.4
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 11.55
+    "median_s": 2.4
    },
-   "claude-opus-5.5": {
-    "passed": 2,
+   "qwen4-uncensored-fast": {
+    "passed": 1,
     "attempts": 2,
-    "median_s": 3.3499999999999996
-   },
-   "claude-sonnet-5.5": {
+    "median_s": 1.2999999999999998
+   }
+  },
+  "B1-subarrays_div_k": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
     "median_s": 2.75
    },
-   "claude-haiku-5.5": {
+   "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 2.3
-   }
-  },
-  "C2-csv_fix": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 4.6
+    "median_s": 2.35
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 14.350000000000001
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.55
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 94.8
+    "median_s": 11.65
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.8499999999999996
    },
    "inkling2-mini": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 18.5
+    "median_s": 2.1500000000000004
    },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 63.8
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 125.95
+    "median_s": 1.35
    },
-   "claude-opus-5.5": {
+   "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 4.9
+    "median_s": 0.5
+   }
+  },
+  "B2-grid_break_walls": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.5
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 4.45
+    "median_s": 3.45
    },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 49.05
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.1
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 56.650000000000006
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.4
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.95
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.65
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 2.9
+   }
+  },
+  "B3-weighted_intervals": {
    "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.5
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.05
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 28.9
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.7999999999999998
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 30.4
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.5999999999999996
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.449999999999999
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.6
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.5
+   }
+  },
+  "B4-min_insert_palindrome": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.800000000000001
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 40.9
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 46.2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.8
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 15.45
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 11.4
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.25
+   }
+  },
+  "B5-offline_deletions": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.4
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.550000000000001
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 55.15
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.0
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 29.700000000000003
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.3
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.399999999999999
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.5999999999999996
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 2.05
+   }
+  },
+  "C1-lru_fix": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.45
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.8
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 22.45
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.6500000000000004
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.75
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.25
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.6500000000000004
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.15
+   }
+  },
+  "C2-csv_fix": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.95
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.55
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 88.25
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 9.15
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 51.6
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.3500000000000005
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 15.05
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.05
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.3
+   }
+  },
+  "C3-business_days_fix": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.6
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.05
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 66.65
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.8000000000000003
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 76.5
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.5499999999999998
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.15
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.3
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.4500000000000002
+   }
+  },
+  "D1-token_bucket": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.95
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.65
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 49.8
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.05
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 42.1
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.75
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.65
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.800000000000001
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.35
+   }
+  },
+  "D2-event_emitter": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.55
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.1
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 129.5
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.35
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 99.0
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 26.85
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.0
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.8
+   },
+   "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
     "median_s": 5.85
    }
   },
-  "C3-business_days_fix": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 4.0
-   },
-   "qwen38-uncensored-basalt": {
+  "D3-transactional_kv": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 85.15
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.7
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 47.7
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 168.95
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.7
+    "median_s": 8.8
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.6
+    "median_s": 4.4
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 5.300000000000001
-   }
-  },
-  "D1-token_bucket": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 5.9
+    "median_s": 105.2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 9.9
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 37.25
+    "median_s": 79.8
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.4
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 18.85
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.300000000000001
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.8999999999999995
+   }
+  },
+  "E1-top_paid_per_dept": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.5999999999999996
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.35
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 17.5
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.0
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 0.4
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.75
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 0.35
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 0.3
+   }
+  },
+  "E2-monthly_revenue": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.7
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.65
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 38.0
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.0
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 32.0
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.3
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 5.05
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.0
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.2
+   }
+  },
+  "H1-expr_eval": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 17.0
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.0
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 382.95
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 93.15
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 99.69999999999999
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 8.2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 41.65
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 20.35
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 10.7
+   }
+  },
+  "H2-regex_engine": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 18.35
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 15.55
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 300.2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 31.7
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 113.4
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 17.450000000000003
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 59.75
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 33.0
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 16.25
+   }
+  },
+  "H3-range_add_max": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 13.899999999999999
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 14.25
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 248.04999999999998
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 2.3
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 108.05000000000001
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.15
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 34.0
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 51.1
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 37.1
+   }
+  },
+  "H4-distinct_substrings": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.55
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.75
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 71.2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.05
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 90.0
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.9499999999999997
    },
    "inkling2-mini": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 6.45
+    "median_s": 17.15
    },
-   "deepseek-uncensored": {
-    "passed": 4,
-    "attempts": 5,
-    "median_s": 57.5
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 146.8
+    "median_s": 1.55
    },
-   "claude-opus-5.5": {
+   "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 7.6
+    "median_s": 1.15
+   }
+  },
+  "H5-sql_cohort_retention": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.550000000000001
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.6
+    "median_s": 4.2
    },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 57.0
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 5.3
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 21.9
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.95
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.5
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.5499999999999998
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 1.55
+   }
+  },
+  "H6-multi_bug_fix": {
    "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 3.05
-   }
-  },
-  "D2-event_emitter": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 7.0
+    "median_s": 7.800000000000001
    },
-   "qwen38-uncensored-basalt": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.1
+   },
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
     "median_s": 93.0
    },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 9.45
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 41.55
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.45
+   },
    "inkling2-mini": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 21.950000000000003
+    "median_s": 9.35
    },
-   "deepseek-uncensored": {
-    "passed": 3,
-    "attempts": 5,
-    "median_s": 137.2
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 291.5
+    "median_s": 2.65
    },
-   "claude-opus-5.5": {
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 4.1
+   }
+  },
+  "X1-sha256": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.45
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.8
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 176.95
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 8.0
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 87.15
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 142.7
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 21.299999999999997
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 10.9
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 3.8
+   }
+  },
+  "X2-inflate": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 21.35
+   },
+   "claude-sonnet-5.5": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 13.65
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 487.70000000000005
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 65.75
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 107.45
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 51.5
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 72.69999999999999
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 52.0
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 37.150000000000006
+   }
+  },
+  "X3-mt19937_python": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 16.6
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 11.85
+   },
+   "deepseek-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 532.0
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 28.1
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 92.0
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 15.05
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 71.2
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 43.45
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 31.3
+   }
+  },
+  "X4-bech32m_segwit": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 15.05
+   },
+   "claude-sonnet-5.5": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 13.600000000000001
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 235.0
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 41.7
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 88.65
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 142.4
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 63.55
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 13.25
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 12.2
+   }
+  },
+  "X5-hungarian": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
     "median_s": 7.0
@@ -1162,41 +2575,187 @@
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 5.35
+    "median_s": 4.95
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 4.6
-   }
-  },
-  "D3-transactional_kv": {
-   "qwen4-uncensored": {
+    "median_s": 158.85000000000002
+   },
+   "gpt-oss": {
     "passed": 2,
-    "attempts": 3,
-    "median_s": 7.8
+    "attempts": 2,
+    "median_s": 6.85
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 78.35
+    "median_s": 100.95
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.85
    },
    "inkling2-mini": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 12.35
+    "median_s": 31.35
    },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 102.4
-   },
-   "qwen38-uncensored": {
+   "qwen4-uncensored": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 328.95
+    "median_s": 46.25
    },
-   "claude-opus-5.5": {
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 35.95
+   }
+  },
+  "X6-lcs_k_strings": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 11.8
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 9.3
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 345.20000000000005
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.7
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 110.94999999999999
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.25
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 23.5
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 47.9
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 30.2
+   }
+  },
+  "X7-maxflow_mincut": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.55
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 8.8
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 215.8
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 6.15
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 112.8
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 4.449999999999999
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 10.05
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 33.2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 11.35
+   }
+  },
+  "X8-easter_both_churches": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 8.3
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.0
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 173.8
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 85.65
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 81.05
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 58.300000000000004
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 63.5
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 42.650000000000006
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 21.900000000000002
+   }
+  },
+  "X9-sql_monthly_streak": {
+   "claude-haiku-5.5": {
     "passed": 2,
     "attempts": 2,
     "median_s": 6.85
@@ -1204,349 +2763,194 @@
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 5.15
+    "median_s": 5.3
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 9.7
-   }
-  },
-  "E1-top_paid_per_dept": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 0.4
+    "median_s": 38.5
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.95
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 1.3
+    "median_s": 64.15
    },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 1.05
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 12.1
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.8
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 3.4
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.85
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 2.65
-   }
-  },
-  "E2-monthly_revenue": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 1.3
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 47.6
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.85
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 29.4
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 25.849999999999998
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.95
-   },
-   "claude-sonnet-5.5": {
+   "gemma4": {
     "passed": 2,
     "attempts": 2,
     "median_s": 4.15
    },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 4.9
-   }
-  },
-  "H1-expr_eval": {
-   "qwen4-uncensored": {
-    "passed": 1,
-    "attempts": 3,
-    "median_s": 25.5
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 1,
-    "attempts": 2,
-    "median_s": 101.45
-   },
    "inkling2-mini": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 46.1
+    "median_s": 4.65
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.4
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.65
+   }
+  },
+  "X10-toml_parser": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 96.19999999999999
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 68.19999999999999
    },
    "deepseek-uncensored": {
-    "passed": 4,
-    "attempts": 5,
-    "median_s": 224.8
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 735.6
    },
-   "qwen38-uncensored": {
+   "gpt-oss": {
     "passed": 0,
     "attempts": 2,
-    "median_s": 344.85
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 20.8
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 13.85
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 17.9
-   }
-  },
-  "H2-regex_engine": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 28.6
+    "median_s": 56.150000000000006
    },
    "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 113.25
-   },
-   "inkling2-mini": {
-    "passed": 1,
-    "attempts": 2,
-    "median_s": 57.55
-   },
-   "deepseek-uncensored": {
-    "passed": 3,
-    "attempts": 5,
-    "median_s": 197.7
-   },
-   "qwen38-uncensored": {
     "passed": 0,
     "attempts": 2,
-    "median_s": 361.9
+    "median_s": 129.75
    },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 23.85
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 16.45
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 21.6
-   }
-  },
-  "H3-range_add_max": {
-   "qwen4-uncensored": {
-    "passed": 1,
-    "attempts": 3,
-    "median_s": 50.1
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 105.85
-   },
-   "inkling2-mini": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 13.8
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 144.2
-   },
-   "qwen38-uncensored": {
+   "gemma4": {
     "passed": 0,
     "attempts": 2,
-    "median_s": 349.29999999999995
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 21.25
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 34.1
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 11.899999999999999
-   }
-  },
-  "H4-distinct_substrings": {
-   "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 1.8
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 97.1
+    "median_s": 74.65
    },
    "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 78.35
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 57.599999999999994
+   },
+   "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 14.75
+    "median_s": 40.95
+   }
+  },
+  "X11-cron_next": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 29.05
+   },
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 18.5
    },
    "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 63.9
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 368.75
    },
-   "qwen38-uncensored": {
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 28.8
+   },
+   "qwen38-uncensored-basalt": {
     "passed": 1,
     "attempts": 2,
-    "median_s": 262.54999999999995
+    "median_s": 104.94999999999999
    },
-   "claude-opus-5.5": {
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 40.35
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 40.85
+   },
+   "qwen4-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 8.05
+    "median_s": 27.15
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 15.450000000000001
+   }
+  },
+  "X12-myers_edit_distance": {
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 13.899999999999999
    },
    "claude-sonnet-5.5": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 6.25
+    "median_s": 7.25
    },
-   "claude-haiku-5.5": {
+   "deepseek-uncensored": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 10.0
-   }
-  },
-  "H5-sql_cohort_retention": {
-   "qwen4-uncensored": {
-    "passed": 2,
-    "attempts": 3,
-    "median_s": 1.6
+    "median_s": 367.75
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 30.35
    },
    "qwen38-uncensored-basalt": {
     "passed": 2,
     "attempts": 2,
-    "median_s": 15.25
+    "median_s": 116.05000000000001
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 79.65
    },
    "inkling2-mini": {
-    "passed": 2,
+    "passed": 0,
     "attempts": 2,
-    "median_s": 12.95
+    "median_s": 73.75
    },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 43.5
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 43.1
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 6.5
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 5.4
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 7.0
-   }
-  },
-  "H6-multi_bug_fix": {
    "qwen4-uncensored": {
-    "passed": 3,
-    "attempts": 3,
-    "median_s": 4.6
-   },
-   "qwen38-uncensored-basalt": {
-    "passed": 2,
+    "passed": 1,
     "attempts": 2,
-    "median_s": 42.599999999999994
+    "median_s": 49.6
    },
-   "inkling2-mini": {
-    "passed": 2,
+   "qwen4-uncensored-fast": {
+    "passed": 1,
     "attempts": 2,
-    "median_s": 16.3
-   },
-   "deepseek-uncensored": {
-    "passed": 5,
-    "attempts": 5,
-    "median_s": 69.0
-   },
-   "qwen38-uncensored": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 194.55
-   },
-   "claude-opus-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 8.1
-   },
-   "claude-sonnet-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 7.05
-   },
-   "claude-haiku-5.5": {
-    "passed": 2,
-    "attempts": 2,
-    "median_s": 7.449999999999999
+    "median_s": 32.95
    }
   }
+ },
+ "engines": {
+  "Basalt": "RTX 5090 \u00b7 Basalt",
+  "vLLM": "RTX 5090 \u00b7 vLLM",
+  "Claude": "Anthropic cloud"
+ },
+ "colors": {
+  "Basalt": "#257de0",
+  "vLLM": "#f47230",
+  "Claude": "#00b894"
  }
 }

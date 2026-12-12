@@ -343,11 +343,11 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 
 | key                | params        | quant      | ctx (5090) | vision | role |
 |--------------------|---------------|------------|------------|--------|------|
-| `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots; 86% on the coding benchmark, behind the Qwen3.8 27Bs ([benchmark](benchmarks/BENCHMARK.md)) |
-| `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill), 80% on the coding benchmark |
+| `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots; 71% on the coding benchmark ([benchmark](benchmarks/BENCHMARK.md)) |
+| `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill), 66% on the coding benchmark |
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
-| `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s, 94% on the coding benchmark (98% with its shipped flags). **Needs ~110 GB of free RAM and a fast NVMe** |
+| `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s, 93% on the coding benchmark, the best local score (Claude Sonnet 5.5: 96%). **Needs ~110 GB of free RAM and a fast NVMe** |
 | `gemma4`           | 26B/4B MoE    | AWQ INT4   | 262K       | —      | Google text+tool, 86.4% τ²-bench (mm disabled) |
 | `gpt-oss`          | 21B/3.6B MoE  | MXFP4      | 131K       | —      | OpenAI open weights, `Reasoning: low/med/high` |
 
@@ -360,8 +360,8 @@ Entries **removed 2026-12-11** as superseded (each was slower *and* less
 accurate than a newer entry in the same role): the Qwen3.6 family (`qwen36`,
 `qwen36-fast`, `qwen36-27b-awq/-nvfp4/-unsloth`), the stock Qwen3.8-27B vLLM
 flavors (`qwen38-27b/-fast/-vision`, 26–56 t/s), `qwen38-uncensored` (the same
-RVN weights now run on Basalt: 98% vs 83% on the coding benchmark, ~2× faster),
-`qwen3-coder` (43% on the coding benchmark vs 86% for `qwen4-uncensored`) and
+RVN weights now run on Basalt: 98% vs 83% on the earlier 23-task coding benchmark, ~2× faster),
+`qwen3-coder` (43% on that benchmark vs 86% for `qwen4-uncensored`) and
 `gemma4-vision` (70% at 67 t/s; `qwen4-uncensored` and `inkling2-mini` read
 images at 280–360 t/s) and `qwen38-fable` (87% in 11 minutes on the coding
 benchmark against `qwen4-uncensored`'s 86% in 3, with half the context), and
@@ -488,12 +488,12 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 
 ### Picking one at a glance
 
-- **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 86% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 80%)
+- **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 71% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 66%)
 - **Fast, agentic, vision, 524K context** → `inkling2-mini` (Basalt, ~280 t/s)
-- **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 98% on the coding benchmark)
-- **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s, 94% on code; needs ~110 GB free RAM + fast NVMe)
+- **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 76% on the coding benchmark)
+- **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s, 93% on code, the best local model; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4 text+tool** → `gemma4`
-- **OpenAI weights with a reasoning dial** → `gpt-oss`
+- **OpenAI weights with a reasoning dial** → `gpt-oss` (77% on code in 10 minutes, the best fast local score)
 
 ---
 
