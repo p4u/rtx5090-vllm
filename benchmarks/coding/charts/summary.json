@@ -1200,6 +1200,198 @@
    "label": "qwen4-uncensored",
    "weights": "Qwen4-35B-A3B, 8-bit"
   },
+  "defender": {
+   "base": {
+    "runs": 2,
+    "attempts": 34,
+    "passed": 32,
+    "pass_rate": 0.9411764705882353,
+    "median_s": 46.55,
+    "pass_time_min": 13.689166666666667,
+    "median_tokens": 13698.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "hard": {
+    "runs": 2,
+    "attempts": 12,
+    "passed": 8,
+    "pass_rate": 0.6666666666666666,
+    "median_s": 96.0,
+    "pass_time_min": 7.6658333333333335,
+    "median_tokens": 25033.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "expert": {
+    "runs": 2,
+    "attempts": 24,
+    "passed": 8,
+    "pass_rate": 0.3333333333333333,
+    "median_s": 94.4,
+    "pass_time_min": 18.31,
+    "median_tokens": 24950.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "all": {
+    "runs": 2,
+    "attempts": 70,
+    "passed": 48,
+    "pass_rate": 0.6857142857142857,
+    "median_s": 81.9,
+    "pass_time_min": 39.665,
+    "median_tokens": 24422.0,
+    "errors": 0,
+    "capped": 0
+   },
+   "families": {
+    "A": 0.875,
+    "B": 0.9,
+    "C": 1.0,
+    "D": 1.0,
+    "E": 1.0,
+    "H": 0.6666666666666666,
+    "X": 0.3333333333333333
+   },
+   "failures": [
+    {
+     "task": "A1-parse_duration",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: invalid duration component"
+    },
+    {
+     "task": "B5-offline_deletions",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 1,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 1,
+     "finish": "stop",
+     "why": "IndexError: list assignment index out of range"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 1,
+     "finish": "stop",
+     "why": "SyntaxError: invalid hexadecimal literal"
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 1,
+     "finish": "stop",
+     "why": "TypeError: 'int' object is not iterable"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: month must be in 1..12"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: invalid key value pair"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 1,
+     "finish": "stop",
+     "why": "AttributeError: module 'datetime' has no attribute 'combine'"
+    },
+    {
+     "task": "X1-sha256",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X2-inflate",
+     "run": 2,
+     "finish": "stop",
+     "why": "IndexError: list assignment index out of range"
+    },
+    {
+     "task": "X3-mt19937_python",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X4-bech32m_segwit",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: "
+    },
+    {
+     "task": "X6-lcs_k_strings",
+     "run": 2,
+     "finish": "stop",
+     "why": "wrong answer"
+    },
+    {
+     "task": "X8-easter_both_churches",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: day is out of range for month"
+    },
+    {
+     "task": "X10-toml_parser",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: TOML parse error at line 2: expected newline or end of document"
+    },
+    {
+     "task": "X11-cron_next",
+     "run": 2,
+     "finish": "stop",
+     "why": "AssertionError: 0 0 29 2 *"
+    },
+    {
+     "task": "X12-myers_edit_distance",
+     "run": 2,
+     "finish": "stop",
+     "why": "time limit (6 s)"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 1,
+     "finish": "stop",
+     "why": "ValueError: Expected ',' or ')'"
+    },
+    {
+     "task": "H2-regex_engine",
+     "run": 1,
+     "finish": "stop",
+     "why": "TypeError: list indices must be integers or slices, not tuple"
+    },
+    {
+     "task": "H1-expr_eval",
+     "run": 2,
+     "finish": "stop",
+     "why": "ValueError: Invalid number: ."
+    },
+    {
+     "task": "H5-sql_cohort_retention",
+     "run": 2,
+     "finish": "stop",
+     "why": "result differs (9 rows vs 9)"
+    }
+   ],
+   "engine": "Basalt",
+   "label": "defender",
+   "weights": "Defender-1.0-27B, NVFP4"
+  },
   "qwen4-uncensored-fast": {
    "base": {
     "runs": 2,
@@ -1415,6 +1607,7 @@
   "gemma4",
   "inkling2-mini",
   "qwen4-uncensored",
+  "defender",
   "qwen4-uncensored-fast"
  ],
  "tasks": {
@@ -1463,6 +1656,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 13.35
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 59.75
    },
    "qwen4-uncensored-fast": {
     "passed": 0,
@@ -1516,6 +1714,11 @@
     "attempts": 2,
     "median_s": 0.6
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 51.9
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -1567,6 +1770,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 1.35
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 31.8
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -1620,6 +1828,11 @@
     "attempts": 2,
     "median_s": 2.4
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 92.55000000000001
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -1671,6 +1884,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 1.35
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 3.05
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -1724,6 +1942,11 @@
     "attempts": 2,
     "median_s": 3.65
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 23.25
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -1775,6 +1998,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 1.6
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 12.850000000000001
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -1828,6 +2056,11 @@
     "attempts": 2,
     "median_s": 11.4
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 41.3
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -1879,6 +2112,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 3.5999999999999996
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 31.6
    },
    "qwen4-uncensored-fast": {
     "passed": 1,
@@ -1932,6 +2170,11 @@
     "attempts": 2,
     "median_s": 1.2
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 2.7
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -1983,6 +2226,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 4.05
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 93.65
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2036,6 +2284,11 @@
     "attempts": 2,
     "median_s": 3.3
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 86.44999999999999
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -2087,6 +2340,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 5.800000000000001
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 81.3
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2140,6 +2398,11 @@
     "attempts": 2,
     "median_s": 7.8
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 100.25
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -2191,6 +2454,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 5.300000000000001
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 100.3
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2244,6 +2512,11 @@
     "attempts": 2,
     "median_s": 0.35
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 1.2
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -2295,6 +2568,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 1.0
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 7.45
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2348,6 +2626,11 @@
     "attempts": 2,
     "median_s": 20.35
    },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 93.5
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -2399,6 +2682,11 @@
     "passed": 0,
     "attempts": 2,
     "median_s": 33.0
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 108.6
    },
    "qwen4-uncensored-fast": {
     "passed": 1,
@@ -2452,6 +2740,11 @@
     "attempts": 2,
     "median_s": 51.1
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 99.9
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -2503,6 +2796,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 1.55
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 80.44999999999999
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2556,6 +2854,11 @@
     "attempts": 2,
     "median_s": 1.5499999999999998
    },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 23.55
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -2607,6 +2910,11 @@
     "passed": 2,
     "attempts": 2,
     "median_s": 2.65
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 53.95
    },
    "qwen4-uncensored-fast": {
     "passed": 1,
@@ -2660,6 +2968,11 @@
     "attempts": 2,
     "median_s": 10.9
    },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 90.6
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -2711,6 +3024,11 @@
     "passed": 0,
     "attempts": 2,
     "median_s": 52.0
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 88.8
    },
    "qwen4-uncensored-fast": {
     "passed": 0,
@@ -2764,6 +3082,11 @@
     "attempts": 2,
     "median_s": 43.45
    },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 71.1
+   },
    "qwen4-uncensored-fast": {
     "passed": 0,
     "attempts": 2,
@@ -2815,6 +3138,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 13.25
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 80.35
    },
    "qwen4-uncensored-fast": {
     "passed": 0,
@@ -2868,6 +3196,11 @@
     "attempts": 2,
     "median_s": 46.25
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 98.6
+   },
    "qwen4-uncensored-fast": {
     "passed": 0,
     "attempts": 2,
@@ -2919,6 +3252,11 @@
     "passed": 0,
     "attempts": 2,
     "median_s": 47.9
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 106.0
    },
    "qwen4-uncensored-fast": {
     "passed": 2,
@@ -2972,6 +3310,11 @@
     "attempts": 2,
     "median_s": 33.2
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 109.7
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -3023,6 +3366,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 42.650000000000006
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 69.45
    },
    "qwen4-uncensored-fast": {
     "passed": 0,
@@ -3076,6 +3424,11 @@
     "attempts": 2,
     "median_s": 1.4
    },
+   "defender": {
+    "passed": 2,
+    "attempts": 2,
+    "median_s": 73.45
+   },
    "qwen4-uncensored-fast": {
     "passed": 2,
     "attempts": 2,
@@ -3127,6 +3480,11 @@
     "passed": 0,
     "attempts": 2,
     "median_s": 57.599999999999994
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 116.75
    },
    "qwen4-uncensored-fast": {
     "passed": 1,
@@ -3180,6 +3538,11 @@
     "attempts": 2,
     "median_s": 27.15
    },
+   "defender": {
+    "passed": 0,
+    "attempts": 2,
+    "median_s": 79.55
+   },
    "qwen4-uncensored-fast": {
     "passed": 1,
     "attempts": 2,
@@ -3231,6 +3594,11 @@
     "passed": 1,
     "attempts": 2,
     "median_s": 49.6
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2,
+    "median_s": 114.25
    },
    "qwen4-uncensored-fast": {
     "passed": 1,

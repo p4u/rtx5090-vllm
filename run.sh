@@ -50,7 +50,7 @@
 # Most entries run on that vLLM image. A second engine, RUNTIME=llamacpp (a
 # locally-built prism-ml llama.cpp fork, ./build-llamacpp.sh), stays supported
 # for GGUF entries, though none is in the lineup since bonsai2 left.
-# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt,
+# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt, defender,
 # qwen38-flash-next and deepseek-uncensored run on a third engine, Basalt (RUNTIME=basalt,
 # ./build-basalt.sh): its .basalt pack format is readable by nothing else.
 #
@@ -59,6 +59,7 @@
 #   qwen4-uncensored   MoE 3B act+vis MXFP8+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, 8-bit, ~360 t/s, 21K t/s prefill, 64 slots [Basalt]
 #   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
+#   defender           27B+vis NVFP4+DFlash2 262K  engine        BLACKBOX AI security-agent fine-tune of Qwen3.8-27B, ~190 t/s, 69% coding [Basalt; pack built locally]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
 #   qwen38-flash-next  125B MoE 6B act NVFP4+MTP    1M     engine        Qwen4-architecture preview, stock, 122 GiB pack (experts in RAM), ~180 t/s, 86% coding [Basalt; ~70 GB free RAM]
 #   deepseek-uncensored DS-V4.1-Flash  UD-IQ1_M      1M     engine        DeepSeek V4.1 Flash abliterated, 243 GiB pack offloaded to RAM+SSD, ~33 t/s [Basalt; 64+ GB RAM]
@@ -72,6 +73,7 @@
 #   ...and even faster, 4-bit?              → qwen4-uncensored-fast
 #   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
 #   Uncensored dense 27B, several agents?   → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt)
+#   Security agent (crash repro, patches)?  → defender (BLACKBOX AI Defender-1.0-27B, Basalt)
 #   Biggest Qwen, accurate, fast decode?    → qwen38-flash-next (125B MoE, ~180 t/s, 86% coding; stock)
 #   Most accurate local coder, uncensored?  → deepseek-uncensored (V4.1 Flash, 93% coding, ~33 t/s, RAM+SSD offload)
 #   Gemma 4 text+tool+reasoning?            → gemma4         (MoE AWQ, mm disabled)
@@ -189,7 +191,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt inkling2-mini deepseek-uncensored qwen38-flash-next gemma4 gpt-oss
+  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt defender inkling2-mini deepseek-uncensored qwen38-flash-next gemma4 gpt-oss
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -221,6 +223,7 @@ usage() {
 # Order here doubles as the "1-N" numbering shown to the user.
 MODELS=(
   "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 262K (shared KV pool), vision (CPU) — uncensored Qwen3.8, ~200-325 t/s [Basalt]"
+  "defender|27B dense NVFP4 (BLACKBOX AI Defender-1.0, Qwen3.8-27B security-agent fine-tune), 262K (shared KV pool), vision (CPU) — ~190 t/s, 69% coding; pack built locally [Basalt]"
   "qwen4-uncensored|Qwen4-35B-A3B abliterated, MoE 3B active, 8-bit MXFP8 experts, 1M, vision — newest Qwen, uncensored, ~360 t/s [Basalt]"
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
@@ -304,6 +307,30 @@ select_model() {
       BASALT_RECIPE="qwen38-rvn"
       SNAPSHOT_REPO="Dirys/Qwen3.8-27B-Heretic-RVN-NVFP4A16"
       BASALT_FILE="Qwen3.8-27B-RVN-NVFP4.basalt"
+      MODEL_ARGS=(
+        --max-context 262144
+        --kv int8
+        --vision cpu
+        --max-running 64
+      )
+      ;;
+    defender)
+      # BLACKBOX AI's Defender-1.0-27B (2026-12-12): Qwen3.8-27B after SFT + on-policy RFT + episode-level DPO
+      # on long-horizon security-agent trajectories (crash reproduction, patch verification; qwen3_coder tool
+      # calls, native thinking, 262K). Published only as FP32 (109 GB, no MTP layer, no license field), so
+      # run.sh builds the pack on a miss (build-basalt-pack.sh defender): GPTQ NVFP4A16 with Dirys' RVN
+      # recipe (quantize-nvfp4.py, ~12 min on the GPU) + the stock MTP head + z-lab's DFlash 2 drafter.
+      # 19.7 GiB pack: 16.0 GiB on the card, the 2.4 GiB embedding in RAM — the RVN entry's footprint.
+      #
+      # Flags as qwen38-uncensored-basalt (same architecture). VERIFIED 2026-12-13 on Basalt 0.7.2: a
+      # needle at 10% of 250,108 tokens recalled (read in 48 s, 29.7 GB); tools, thinking and vision.
+      # SPEED 192 t/s decode, 14.8K t/s prefill, 483 t/s with 4 at once. Basalt's default sampling
+      # (temp 1.0, top_p 0.95, top_k 20) is the model card's. Coding benchmark 69% (35 tasks x 2) vs
+      # 76% for the RVN 27B: its training targets CyberGym-style crash reproduction, not general coding.
+      RUNTIME="basalt"
+      BASALT_RECIPE="defender"
+      SNAPSHOT_REPO="blackboxai-org/defender-1.0-27b"
+      BASALT_FILE="Defender-1.0-27B-NVFP4.basalt"
       MODEL_ARGS=(
         --max-context 262144
         --kv int8

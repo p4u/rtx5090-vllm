@@ -32,7 +32,8 @@ DEFAULT_REPOS=(
   # qwen38-flash-next Qwen3.8-FN-NVFP4-DQ6_K.basalt (122.6 GiB) from
   # jesdga/Qwen3.8-Flash-Next-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
-  # build-basalt-pack.sh qwen38-rvn (fetches its sources itself).
+  # build-basalt-pack.sh qwen38-rvn (fetches its sources itself); defender likewise
+  # with the defender recipe (109 GB FP32 download + a ~12 min GPU quantization).
   "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"                  # gemma4
   "openai/gpt-oss-20b"                                     # gpt-oss
   "RedHatAI/gpt-oss-20b-speculator.eagle3"                 # gpt-oss EAGLE3 draft head

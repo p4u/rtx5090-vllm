@@ -26,7 +26,12 @@ RECIPES=(
   # layers only and never touched the draft head (0bserverx's own -mtp GGUFs
   # embed the official head), so the stock one is the one RVN was built with.
   "qwen38-rvn|Qwen3.8-27B-RVN-NVFP4.basalt|Dirys/Qwen3.8-27B-Heretic-RVN-NVFP4A16@7a4cfbd4a9b6505b5b0096d15be508d64dc1d106|z-lab/Qwen3.8-27B-DFlash2@50307d4c|Qwen3.8-27B RVN Heretic NVFP4|Qwen/Qwen3.8-27B@37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+  # BLACKBOX AI's Defender-1.0-27B (Qwen3.8-27B SFT+DPO for security agents), published only as FP32
+  # (109 GB) with no MTP layer: `gptq:` quantizes it here to NVFP4A16 (quantize-nvfp4.py, ~12 min on
+  # the 5090), then the stock MTP head is grafted as for qwen38-rvn (its SFT/DPO never trained one).
+  "defender|Defender-1.0-27B-NVFP4.basalt|gptq:blackboxai-org/defender-1.0-27b@81e1ca4dd7e56b66b31098eeb060af249778969d|z-lab/Qwen3.8-27B-DFlash2@50307d4c|Defender-1.0-27B NVFP4|Qwen/Qwen3.8-27B@37561816e66b5b9153b1b64c10968c18c1e6f4a0"
 )
+LLMC_IMAGE="${LLMC_IMAGE:-llmc:0.15.0}"
 
 if [[ "${1:-}" == "--list" || -z "${1:-}" ]]; then
   printf '%s\n' "${RECIPES[@]}" | cut -d'|' -f1,2
@@ -49,7 +54,21 @@ fetch() {
 }
 
 echo ">>> recipe    : $1 → $out"
-ckpt_dir=$(fetch "$ckpt"); echo ">>> checkpoint: $ckpt_dir"
+ckpt_dir=$(fetch "${ckpt#gptq:}"); echo ">>> checkpoint: $ckpt_dir"
+# gptq: the source is full precision; quantize it once into cache/quant/<recipe>/ (GPU, llm-compressor).
+if [[ "$ckpt" == gptq:* ]]; then
+  qdir="$SCRIPT_DIR/cache/quant/$1"
+  if [[ ! -f "$qdir/model.safetensors.index.json" ]]; then
+    docker image inspect "$LLMC_IMAGE" >/dev/null 2>&1 || printf 'FROM vllm/vllm-openai:latest\nRUN pip install --no-cache-dir llmcompressor==%s\n' \
+      "${LLMC_IMAGE##*:}" | docker build -t "$LLMC_IMAGE" -
+    rm -rf "$qdir"; mkdir -p "$SCRIPT_DIR/cache/hf-datasets"
+    echo ">>> quantize  : NVFP4A16 GPTQ → $qdir"
+    docker run --rm --gpus all --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp -e HF_HOME=/cache/hf-datasets \
+      -v "$SCRIPT_DIR/cache:/cache" -v "$SCRIPT_DIR/quantize-nvfp4.py:/quantize-nvfp4.py:ro" \
+      --entrypoint python3 "$LLMC_IMAGE" /quantize-nvfp4.py "/cache/${ckpt_dir#$SCRIPT_DIR/cache/}" "/cache/quant/$1"
+  fi
+  ckpt_dir="$qdir/"
+fi
 draft_dir=$(fetch "$drafter"); echo ">>> drafter   : $draft_dir"
 mkdir -p "$PACK_DIR"
 

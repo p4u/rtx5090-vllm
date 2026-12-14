@@ -30,6 +30,7 @@ ALL_MODELS=(
   qwen4-uncensored
   qwen4-uncensored-fast
   qwen38-uncensored-basalt
+  defender
   inkling2-mini
   deepseek-uncensored
   qwen38-flash-next

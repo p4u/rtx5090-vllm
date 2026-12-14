@@ -30,7 +30,10 @@ def ban_prelude(task):
     return "import sys as __s\nfor __m in " + repr(task["banned"]) + ":\n    __s.modules[__m] = None\ndel __s, __m\n"
 
 def grade_func(task, code, enforce=True):
-    script = (ban_prelude(task) if enforce else "") + code + "\n\n__R=[]\n__T=" + repr(task["tests"]) + """
+    # `from __future__` must stay the file's first statement, so it goes above the prelude.
+    fut = [l for l in code.splitlines() if l.startswith("from __future__ import")]
+    code = "\n".join(l for l in code.splitlines() if l not in fut)
+    script = "".join(l + "\n" for l in fut) + (ban_prelude(task) if enforce else "") + code + "\n\n__R=[]\n__T=" + repr(task["tests"]) + """
 import traceback
 for __t in __T:
     try:

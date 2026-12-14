@@ -9,18 +9,19 @@
 #   PROMPT="..."    prompt for test-chat
 #   REPO=user/repo  HuggingFace repo for download
 #   GLOB="*.gguf"   restrict a download to matching files
+#   RECIPE=<name>   pack recipe for build-basalt-pack (make build-basalt-pack RECIPE=defender)
 
 .DEFAULT_GOAL := up
 .PHONY: help up preflight update run list stop logs test-chat test-all bench \
         download download-all watchdog ui ui-stop ui-logs status validate \
-        build-llamacpp build-basalt bench-speed
+        build-llamacpp build-basalt build-basalt-pack bench-speed
 
 help: ## Show this help
 	@echo "rtx5090-vllm — available targets:"
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
 	  awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 	@echo ""
-	@echo "Variables: MODEL=<key>  ARGS=\"...\"  PROMPT=\"...\"  REPO=user/repo  GLOB=\"*.gguf\""
+	@echo "Variables: MODEL=<key>  ARGS=\"...\"  PROMPT=\"...\"  REPO=user/repo  GLOB=\"*.gguf\"  RECIPE=<name>"
 
 # ─── everything at once ─────────────────────────────────────────────────────
 
@@ -40,6 +41,9 @@ build-llamacpp: ## Build the llama.cpp fork image (RUNTIME=llamacpp entries; non
 
 build-basalt: ## Build the Basalt engine image (RUNTIME=basalt models, e.g. inkling2-mini)
 	./build-basalt.sh
+
+build-basalt-pack: ## Build a .basalt pack locally (RECIPE=<name>; run.sh does it on a miss)
+	./build-basalt-pack.sh $(RECIPE)
 
 run: ## Boot a model (MODEL=<key>, else interactive picker; ARGS= extra vllm args)
 	./run.sh $(MODEL) $(ARGS)

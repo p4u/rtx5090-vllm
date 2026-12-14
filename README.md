@@ -334,12 +334,12 @@ UI's own state (token, overrides) lives in `ui/data/` (gitignored).
 
 ## Model lineup
 
-Eight models, each filling a specific role. `make list` prints the keys,
+Nine models, each filling a specific role. `make list` prints the keys,
 `make run` with no `MODEL` gives an interactive picker, and `./run.sh --help`
 dumps the full per-model rationale (the VRAM math and OOM boundaries).
 
 `gemma4` and `gpt-oss` run on the vLLM image; `qwen4-uncensored(-fast)`,
-`qwen38-uncensored-basalt`, `inkling2-mini`, `qwen38-flash-next` and `deepseek-uncensored` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
+`qwen38-uncensored-basalt`, `defender`, `inkling2-mini`, `qwen38-flash-next` and `deepseek-uncensored` on Basalt — see [Three runtimes](#three-runtimes) below. Measured speed for every
 key is in [Speed](#speed-measured-on-one-rtx-5090).
 
 | key                | params        | quant      | ctx (5090) | vision | role |
@@ -347,6 +347,7 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 | `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots; 71% on the coding benchmark ([benchmark](benchmarks/BENCHMARK.md)) |
 | `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill), 66% on the coding benchmark |
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
+| `defender`         | 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | [BLACKBOX AI's Defender-1.0-27B](https://huggingface.co/blackboxai-org/defender-1.0-27b): Qwen3.8-27B fine-tuned (SFT + DPO) for security agents — crash reproduction, patch verification. ~190 t/s; 69% on the coding benchmark (it targets CyberGym, not general coding). Released only in FP32, so the pack is quantized + built locally on first run (109 GB download, ~12 min of GPU) |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
 | `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s, 93% on the coding benchmark, the best local score (Claude Sonnet 5.5: 96%). **Needs ~110 GB of free RAM and a fast NVMe** |
 | `qwen38-flash-next` | 125B MoE, 6B act.+vis | NVFP4 experts+MTP | **1M** | ✓ | **Qwen3.8-Flash-Next**, the open preview of the Qwen4 architecture (stock, [jesdga pack](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt), 122.6 GiB) on **Basalt**, experts in RAM: ~180 t/s, 1M read in 108 s, 86% on the coding benchmark (second locally). **Needs ~70 GB of free RAM**; censored |
@@ -393,6 +394,7 @@ ships with one:
 | `inkling2-mini` | Basalt 0.7.2 | 272 | 0.04 | 19,894 | 536 |
 | `gemma4` | vLLM 0.35 | 234 | 0.02 | 20,997 | 234 |
 | `qwen38-uncensored-basalt` | Basalt 0.7.2 | 203 | 0.08 | 14,658 | 494 |
+| `defender` | Basalt 0.7.2 | 192 | 0.08 | 14,779 | 483 |
 | `qwen38-flash-next` | Basalt 0.7.2 | 180 | 0.27 | 6,981 | 205 |
 | `deepseek-uncensored` | Basalt 0.7.2 | 33 | 0.50 | 3,529 | 36 |
 
@@ -410,8 +412,16 @@ runs the local models and Claude Sonnet / Haiku 5.5 through 35 graded
 programming tasks, twice each. Claude leads (Haiku 99%, Sonnet 96%). Locally,
 `deepseek-uncensored` solves 93% but needs ~100 minutes for the set,
 `qwen38-flash-next` 86% in ~60, and the fast models 66–77% in 6–14 minutes
-(`gpt-oss` 77%, `qwen4-uncensored` 71%). An expert tier (specs such as SHA-256,
+(`gpt-oss` 77%, `qwen4-uncensored` 71%); the security-tuned `defender` gets
+69% in ~40. An expert tier (specs such as SHA-256,
 DEFLATE or TOML written from memory) is what separates them.
+
+A second benchmark, [benchmarks/SECURITY.md](benchmarks/SECURITY.md), has the
+same models review code for vulnerabilities and patch vulnerable modules
+against hidden attack tests. On the hard tier (34 tasks: multi-flaw files,
+safe decoys, bypass-heavy patches) Claude scores 96%, `qwen4-uncensored-fast`
+84% and `qwen4-uncensored` 81% in under 8 minutes a pass, `deepseek-uncensored`
+78% in 4 hours, and `defender` 71%, with no edge from its security training.
 
 ### Three runtimes
 
@@ -470,7 +480,10 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
   (`./build-basalt-pack.sh qwen38-rvn`, about a minute of CPU). That checkpoint
   lost Qwen3.8's MTP layer on its way through GGUF, so the recipe grafts the
   stock one back in (range-read from the official release — RVN never touched
-  it) and adds z-lab's DFlash 2 drafter.
+  it) and adds z-lab's DFlash 2 drafter. `defender` goes one step further:
+  its only release is FP32, so the `defender` recipe first quantizes it to the
+  same NVFP4A16 layout with llm-compressor's GPTQ (`quantize-nvfp4.py`, ~12 min
+  on the card), then converts it the same way.
 - **One model name.** Basalt answers only to its key and returns 404 for
   anything else, so `default`/`gpt-4`-style aliases don't apply on its direct
   port. The UI proxy (and the Chat tab) rewrite the request's `model` for you,
@@ -490,6 +503,7 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Newest Qwen, uncensored, fast, 1M context** → `qwen4-uncensored` (Qwen4-35B-A3B 8-bit on Basalt, ~360 t/s, 64 slots; 71% on code) — or `qwen4-uncensored-fast` (4-bit, ~440 t/s, 66%)
 - **Fast, agentic, vision, 524K context** → `inkling2-mini` (Basalt, ~280 t/s)
 - **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K; 76% on the coding benchmark)
+- **Security agent (crash reproduction, patch verification)** → `defender` (BLACKBOX AI's Qwen3.8-27B fine-tune on Basalt, ~190 t/s, 262K; 69% on general code)
 - **Biggest Qwen, accurate, vision, 1M** → `qwen38-flash-next` (Qwen3.8-Flash-Next on Basalt, ~180 t/s, 86% on code; stock; needs ~70 GB free RAM)
 - **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s, 93% on code, the best local model; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4 text+tool** → `gemma4`

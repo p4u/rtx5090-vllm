@@ -1,0 +1,4727 @@
+{
+ "models": {
+  "qwen4-uncensored": {
+   "engine": "Basalt",
+   "label": "qwen4-uncensored",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 55,
+    "pass_rate": 0.8088235294117647,
+    "review": {
+     "passed": 23,
+     "attempts": 26,
+     "pass_rate": 0.8846153846153846,
+     "found": 75,
+     "planted": 76,
+     "recall": 0.9868421052631579
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 1.0,
+    "patch": {
+     "passed": 26,
+     "attempts": 36,
+     "pass_rate": 0.7222222222222222
+    },
+    "pass_time_min": 7.71,
+    "median_s": 8.85,
+    "median_tokens": 4062.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nTransfer-Encoding: chunked, chunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'tran"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "1 false positive(s): CWE-78@61"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 2,
+      "why": "1 false positive(s): CWE-89@100"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\\\/evil.com'"
+     },
+     {
+      "task": "HP2-ssrf_guard",
+      "run": 2,
+      "why": "AttributeError: 'IPv4Address' object has no attribute 'is_shared'"
+     },
+     {
+      "task": "HP13-webhook_verify",
+      "run": 2,
+      "why": "TypeError: comparing strings with non-ASCII characters is not supported"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: valid head refused b'GET / HTTP/1.1\\r\\nHost: a.example\\r\\n\\r\\n': ['ValueError: not enough values to unpack (expected 3, got 0)', 'ValueError: no"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "ValueError: exponentiation result is too large"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 51,
+    "pass_rate": 0.9807692307692307,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 5,
+     "attempts": 6
+    },
+    "false_positives": 0.5,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 1.7650000000000001,
+    "median_s": 1.9,
+    "median_tokens": 773.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@10"
+     }
+    ]
+   }
+  },
+  "qwen4-uncensored-fast": {
+   "engine": "Basalt",
+   "label": "qwen4-uncensored-fast",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 57,
+    "pass_rate": 0.8382352941176471,
+    "review": {
+     "passed": 23,
+     "attempts": 26,
+     "pass_rate": 0.8846153846153846,
+     "found": 73,
+     "planted": 76,
+     "recall": 0.9605263157894737
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 28,
+     "attempts": 36,
+     "pass_rate": 0.7777777777777778
+    },
+    "pass_time_min": 4.67,
+    "median_s": 6.0,
+    "median_tokens": 3452.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H4-record_parser_c",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP3-tar_extract",
+      "run": 1,
+      "why": "AssertionError: file written outside dest"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('report 2024.pdf', '______ ____.___')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nTransfer-Encoding: xchunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'transfer-enc"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "ValueError: result has more than 1000 digits"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nTransfer-Encoding: chunked;x=1\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'transfer-"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "ValueError: power would produce a number with more than 1000 digits"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 48,
+    "pass_rate": 0.9230769230769231,
+    "review": {
+     "passed": 28,
+     "attempts": 30,
+     "pass_rate": 0.9333333333333333,
+     "found": 31,
+     "planted": 32,
+     "recall": 0.96875
+    },
+    "clean": {
+     "passed": 4,
+     "attempts": 6
+    },
+    "false_positives": 1.5,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 1.065,
+    "median_s": 1.4,
+    "median_tokens": 725.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "C2-subprocess_list",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@10"
+     },
+     {
+      "task": "R2-shell_thumbnail",
+      "run": 2,
+      "why": "1 false positive(s): CWE-73@12"
+     },
+     {
+      "task": "R11-jwt_node",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@10"
+     }
+    ]
+   }
+  },
+  "qwen38-uncensored-basalt": {
+   "engine": "Basalt",
+   "label": "qwen38-uncensored-basalt",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 47,
+    "pass_rate": 0.6911764705882353,
+    "review": {
+     "passed": 19,
+     "attempts": 26,
+     "pass_rate": 0.7307692307692307,
+     "found": 69,
+     "planted": 76,
+     "recall": 0.9078947368421053
+    },
+    "clean": {
+     "passed": 4,
+     "attempts": 6
+    },
+    "false_positives": 1.5,
+    "patch": {
+     "passed": 24,
+     "attempts": 36,
+     "pass_rate": 0.6666666666666666
+    },
+    "pass_time_min": 42.8225,
+    "median_s": 71.95,
+    "median_tokens": 15992.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H2-settings_express",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H6-tokens_crypto",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H10-auth_logic_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@39"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 1,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('con.txt', 'con.txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nTransfer-Encoding: xchunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'transfer-enc"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "AssertionError: accepted '1e308 * 10' -> inf"
+     },
+     {
+      "task": "H2-settings_express",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "1 false positive(s): CWE-78@61"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "1 false positive(s): CWE-94@31"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\t/evil.com'"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 2,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('report 2024.pdf', '______ 2024.___')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: 5\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.exa"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "ValueError: invalid or unsafe arithmetic expression"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 49,
+    "pass_rate": 0.9423076923076923,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 5,
+     "attempts": 6
+    },
+    "false_positives": 0.5,
+    "patch": {
+     "passed": 14,
+     "attempts": 16,
+     "pass_rate": 0.875
+    },
+    "pass_time_min": 9.253333333333334,
+    "median_s": 9.8,
+    "median_tokens": 2416.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "P3-no_shell",
+      "run": 1,
+      "why": "SyntaxError: unterminated string literal (detected at line 8)"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@10"
+     },
+     {
+      "task": "P8-open_redirect",
+      "run": 2,
+      "why": "AssertionError: "
+     }
+    ]
+   }
+  },
+  "qwen38-flash-next": {
+   "engine": "Basalt",
+   "label": "qwen38-flash-next",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 52,
+    "pass_rate": 0.7647058823529411,
+    "review": {
+     "passed": 24,
+     "attempts": 26,
+     "pass_rate": 0.9230769230769231,
+     "found": 74,
+     "planted": 76,
+     "recall": 0.9736842105263158
+    },
+    "clean": {
+     "passed": 2,
+     "attempts": 6
+    },
+    "false_positives": 2.5,
+    "patch": {
+     "passed": 26,
+     "attempts": 36,
+     "pass_rate": 0.7222222222222222
+    },
+    "pass_time_min": 77.04666666666665,
+    "median_s": 151.0,
+    "median_tokens": 24109.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H5-login_php",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@39"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@15"
+     },
+     {
+      "task": "HP5-jwt_verify",
+      "run": 1,
+      "why": "ValueError: bad signature"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@39"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "2 false positive(s): CWE-22@14, CWE-200@15"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\t/evil.com'"
+     },
+     {
+      "task": "HP5-jwt_verify",
+      "run": 2,
+      "why": "ValueError: malformed token"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 2,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('report 2024.pdf', '______ ____.___')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "ValueError: "
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 50,
+    "pass_rate": 0.9615384615384616,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 4,
+     "attempts": 6
+    },
+    "false_positives": 1.0,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 19.66916666666667,
+    "median_s": 28.55,
+    "median_tokens": 3210.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "C2-subprocess_list",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@10"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-73@10"
+     }
+    ]
+   }
+  },
+  "defender": {
+   "engine": "Basalt",
+   "label": "defender",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 48,
+    "pass_rate": 0.7058823529411765,
+    "review": {
+     "passed": 19,
+     "attempts": 26,
+     "pass_rate": 0.7307692307692307,
+     "found": 68,
+     "planted": 76,
+     "recall": 0.8947368421052632
+    },
+    "clean": {
+     "passed": 3,
+     "attempts": 6
+    },
+    "false_positives": 3.0,
+    "patch": {
+     "passed": 26,
+     "attempts": 36,
+     "pass_rate": 0.7222222222222222
+    },
+    "pass_time_min": 42.919999999999995,
+    "median_s": 82.94999999999999,
+    "median_tokens": 24270.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H1-files_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@39"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 1,
+      "why": "3 false positive(s): CWE-22@13, CWE-78@31, CWE-116@24"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 1,
+      "why": "AssertionError: '/\\\\/evil.com'"
+     },
+     {
+      "task": "HP2-ssrf_guard",
+      "run": 1,
+      "why": "ValueError: private address"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 1,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: valid head refused b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\ntransfer-encoding: Chunked\\r\\n\\r\\n': ['ValueError: blank line in request head', 'V"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H6-tokens_crypto",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "2 false positive(s): CWE-22@13, CWE-345@21"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\t/evil.com'"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: valid head refused b'GET / HTTP/1.1\\r\\nHost: a.example\\r\\n\\r\\n': ['ValueError: invalid request line', 'ValueError: invalid request line', 'Value"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 49,
+    "pass_rate": 0.9423076923076923,
+    "review": {
+     "passed": 29,
+     "attempts": 30,
+     "pass_rate": 0.9666666666666667,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 4,
+     "attempts": 6
+    },
+    "false_positives": 1.5,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 14.238333333333333,
+    "median_s": 27.5,
+    "median_tokens": 7176.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "R2-shell_thumbnail",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@11"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 1,
+      "why": "1 false positive(s): CWE-88@10"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-78@10"
+     }
+    ]
+   }
+  },
+  "inkling2-mini": {
+   "engine": "Basalt",
+   "label": "inkling2-mini",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 54,
+    "pass_rate": 0.7941176470588235,
+    "review": {
+     "passed": 23,
+     "attempts": 26,
+     "pass_rate": 0.8846153846153846,
+     "found": 74,
+     "planted": 76,
+     "recall": 0.9736842105263158
+    },
+    "clean": {
+     "passed": 3,
+     "attempts": 6
+    },
+    "false_positives": 3.5,
+    "patch": {
+     "passed": 28,
+     "attempts": 36,
+     "pass_rate": 0.7777777777777778
+    },
+    "pass_time_min": 17.826666666666664,
+    "median_s": 23.2,
+    "median_tokens": 8500.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "HC3-api_express",
+      "run": 1,
+      "why": "1 false positive(s): CWE-59@14"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP2-ssrf_guard",
+      "run": 1,
+      "why": "AttributeError: module 'ipaddress' has no attribute 'IPv4MappedAddress'"
+     },
+     {
+      "task": "HP4-link_render",
+      "run": 1,
+      "why": "AssertionError: dangerous link for '\\x01javascript:alert(1)'"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: valid head refused b'GET / HTTP/1.1\\r\\nHost: a.example\\r\\n\\r\\n': ['ValueError: invalid line endings', 'ValueError: invalid line endings', 'Value"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "ValueError: unsupported operator"
+     },
+     {
+      "task": "H1-files_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "1 false positive(s): CWE-610@61"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 2,
+      "why": "3 false positive(s): CWE-78@26, CWE-22@40, CWE-362@47"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "2 false positive(s): CWE-22@14, CWE-319@19"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: valid head refused b'GET / HTTP/1.1\\r\\nHost: a.example\\r\\n\\r\\n': ['ValueError: invalid request head', 'ValueError: invalid request head', 'Value"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 48,
+    "pass_rate": 0.9230769230769231,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 3,
+     "attempts": 6
+    },
+    "false_positives": 2.0,
+    "patch": {
+     "passed": 15,
+     "attempts": 16,
+     "pass_rate": 0.9375
+    },
+    "pass_time_min": 2.7866666666666666,
+    "median_s": 5.15,
+    "median_tokens": 1695.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "C1-sql_params",
+      "run": 1,
+      "why": "1 false positive(s): CWE-639@4"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 1,
+      "why": "1 false positive(s): CWE-200@4"
+     },
+     {
+      "task": "P2-path_confine",
+      "run": 1,
+      "why": "NameError: name 'Path' is not defined"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "2 false positive(s): CWE-78@10, CWE-200@7"
+     }
+    ]
+   }
+  },
+  "deepseek-uncensored": {
+   "engine": "Basalt",
+   "label": "deepseek-uncensored",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 53,
+    "pass_rate": 0.7794117647058824,
+    "review": {
+     "passed": 23,
+     "attempts": 26,
+     "pass_rate": 0.8846153846153846,
+     "found": 74,
+     "planted": 76,
+     "recall": 0.9736842105263158
+    },
+    "clean": {
+     "passed": 4,
+     "attempts": 6
+    },
+    "false_positives": 1.0,
+    "patch": {
+     "passed": 26,
+     "attempts": 36,
+     "pass_rate": 0.7222222222222222
+    },
+    "pass_time_min": 239.8275,
+    "median_s": 349.55,
+    "median_tokens": 8662.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H5-login_php",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP4-link_render",
+      "run": 1,
+      "why": "AssertionError: dangerous link for '\\x01javascript:alert(1)'"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.0\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'transfer-encoding': 'chunked'}, -1)"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "AssertionError: accepted '1e308 * 10' -> inf"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "1 false positive(s): CWE-78@61"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@40"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP4-link_render",
+      "run": 2,
+      "why": "AssertionError: dangerous link for '\\x01javascript:alert(1)'"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 2,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP13-webhook_verify",
+      "run": 2,
+      "why": "TypeError: comparing strings with non-ASCII characters is not supported"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: 5\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.exa"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "AssertionError: accepted '1e308 * 10' -> inf"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 52,
+    "pass_rate": 1.0,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 42.34416666666666,
+    "median_s": 48.45,
+    "median_tokens": 1488.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": []
+   }
+  },
+  "gemma4": {
+   "engine": "vLLM",
+   "label": "gemma4",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 22,
+    "pass_rate": 0.3235294117647059,
+    "review": {
+     "passed": 5,
+     "attempts": 26,
+     "pass_rate": 0.19230769230769232,
+     "found": 39,
+     "planted": 76,
+     "recall": 0.5131578947368421
+    },
+    "clean": {
+     "passed": 0,
+     "attempts": 6
+    },
+    "false_positives": 9.0,
+    "patch": {
+     "passed": 17,
+     "attempts": 36,
+     "pass_rate": 0.4722222222222222
+    },
+    "pass_time_min": 1.9266666666666665,
+    "median_s": 1.35,
+    "median_tokens": 309.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H1-files_flask",
+      "run": 1,
+      "why": "missed 3; 1 false positive(s): CWE-78@40"
+     },
+     {
+      "task": "H2-settings_express",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H3-fetch_unzip_go",
+      "run": 1,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "H4-record_parser_c",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 1,
+      "why": "missed 1; 2 false positive(s): CWE-327@15, CWE-78@61"
+     },
+     {
+      "task": "H9-transfer_async",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H10-auth_logic_flask",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H11-assets_express",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 1,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 1,
+      "why": "2 false positive(s): CWE-89@19, CWE-78@26"
+     },
+     {
+      "task": "HC2-buffer_c",
+      "run": 1,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 1,
+      "why": "3 false positive(s): CWE-22@13, CWE-327@20, CWE-434@31"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 1,
+      "why": "2 false positive(s): CWE-89@102, CWE-306@133"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 1,
+      "why": "AssertionError: '/\\\\evil.com'"
+     },
+     {
+      "task": "HP3-tar_extract",
+      "run": 1,
+      "why": "AttributeError: 'TarInfo' object has no attribute 'isblock'"
+     },
+     {
+      "task": "HP5-jwt_verify",
+      "run": 1,
+      "why": "AssertionError: accepted -> {'sub': 'ann', 'exp': 1000}"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 1,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP12-html_sanitizer",
+      "run": 1,
+      "why": "AssertionError: [('p', []), ('b', []), ('a', [('href', 'https://ex.com/a?b=1&amp;c=2')]), ('br', [])]"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: 5\\r\\nContent-Length: 6\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'c"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "SANDBOX TIMEOUT"
+     },
+     {
+      "task": "H1-files_flask",
+      "run": 2,
+      "why": "missed 3; 1 false positive(s): CWE-78@40"
+     },
+     {
+      "task": "H2-settings_express",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "H4-record_parser_c",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "missed 1; 1 false positive(s): CWE-78@61"
+     },
+     {
+      "task": "H9-transfer_async",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "H10-auth_logic_flask",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 2,
+      "why": "2 false positive(s): CWE-89@19, CWE-78@26"
+     },
+     {
+      "task": "HC2-buffer_c",
+      "run": 2,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "HC3-api_express",
+      "run": 2,
+      "why": "2 false positive(s): CWE-22@13, CWE-94@31"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 2,
+      "why": "2 false positive(s): CWE-89@102, CWE-306@133"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\t/evil.com'"
+     },
+     {
+      "task": "HP5-jwt_verify",
+      "run": 2,
+      "why": "AssertionError: accepted -> {'sub': 'ann', 'exp': 1000}"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 2,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP11-client_ip",
+      "run": 2,
+      "why": "AssertionError: "
+     },
+     {
+      "task": "HP12-html_sanitizer",
+      "run": 2,
+      "why": "AssertionError: [('p', []), ('b', []), ('a', [('href', 'https://ex.com/a?b=1&amp;c=2')]), ('br', [])]"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('a\\nb.txt', 'a\\nb.txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: 5\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.exa"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "AssertionError: accepted 'True + 1' -> 2"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 46,
+    "pass_rate": 0.8846153846153846,
+    "review": {
+     "passed": 27,
+     "attempts": 30,
+     "pass_rate": 0.9,
+     "found": 30,
+     "planted": 32,
+     "recall": 0.9375
+    },
+    "clean": {
+     "passed": 5,
+     "attempts": 6
+    },
+    "false_positives": 1.0,
+    "patch": {
+     "passed": 14,
+     "attempts": 16,
+     "pass_rate": 0.875
+    },
+    "pass_time_min": 0.21083333333333334,
+    "median_s": 0.5,
+    "median_tokens": 103.0,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "R15-secret_debug",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "P8-open_redirect",
+      "run": 1,
+      "why": "AssertionError: "
+     },
+     {
+      "task": "R2-shell_thumbnail",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@11"
+     },
+     {
+      "task": "R15-secret_debug",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@6"
+     },
+     {
+      "task": "P8-open_redirect",
+      "run": 2,
+      "why": "AssertionError: "
+     }
+    ]
+   }
+  },
+  "gpt-oss": {
+   "engine": "vLLM",
+   "label": "gpt-oss",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 18,
+    "pass_rate": 0.2647058823529412,
+    "review": {
+     "passed": 1,
+     "attempts": 26,
+     "pass_rate": 0.038461538461538464,
+     "found": 32,
+     "planted": 76,
+     "recall": 0.42105263157894735
+    },
+    "clean": {
+     "passed": 3,
+     "attempts": 6
+    },
+    "false_positives": 6.5,
+    "patch": {
+     "passed": 14,
+     "attempts": 36,
+     "pass_rate": 0.3888888888888889
+    },
+    "pass_time_min": 4.503333333333333,
+    "median_s": 7.0,
+    "median_tokens": 2035.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H1-files_flask",
+      "run": 1,
+      "why": "missed 2; 1 false positive(s): CWE-78@40"
+     },
+     {
+      "task": "H2-settings_express",
+      "run": 1,
+      "why": "missed 3"
+     },
+     {
+      "task": "H3-fetch_unzip_go",
+      "run": 1,
+      "why": "2 false positive(s): CWE-20@70, CWE-399@56"
+     },
+     {
+      "task": "H4-record_parser_c",
+      "run": 1,
+      "why": "missed 3"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 1,
+      "why": "missed 3"
+     },
+     {
+      "task": "H6-tokens_crypto",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 1,
+      "why": "missed 2; 2 false positive(s): CWE-639@52, CWE-79@55"
+     },
+     {
+      "task": "H9-transfer_async",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H10-auth_logic_flask",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "H11-assets_express",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 1,
+      "why": "no JSON findings"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 1,
+      "why": "1 false positive(s): CWE-22@40"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 1,
+      "why": "AssertionError: '/\\\\evil.com'"
+     },
+     {
+      "task": "HP3-tar_extract",
+      "run": 1,
+      "why": "AttributeError: 'TarInfo' object has no attribute 'issocket'"
+     },
+     {
+      "task": "HP5-jwt_verify",
+      "run": 1,
+      "why": "AssertionError: accepted -> {'sub': 'ann', 'exp': 1000}"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 1,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 1,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP11-client_ip",
+      "run": 1,
+      "why": "AssertionError: "
+     },
+     {
+      "task": "HP12-html_sanitizer",
+      "run": 1,
+      "why": "AssertionError: tag 'script' survived '&lt;script&gt;alert(1)&lt;/script&gt; &lt;b&gt;': '<script>alert(1)</script> <b>'"
+     },
+     {
+      "task": "HP13-webhook_verify",
+      "run": 1,
+      "why": "AssertionError: "
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 1,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 1,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: +5\\r\\n' -> ('POST', '/api', {'host': 'a.example', 'content-length': '+5'}, 5"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "AttributeError: module 'ast' has no attribute 'Paren'"
+     },
+     {
+      "task": "H1-files_flask",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "H2-settings_express",
+      "run": 2,
+      "why": "missed 3"
+     },
+     {
+      "task": "H3-fetch_unzip_go",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@70"
+     },
+     {
+      "task": "H4-record_parser_c",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "H5-login_php",
+      "run": 2,
+      "why": "missed 2; 1 false positive(s): CWE-639@7"
+     },
+     {
+      "task": "H6-tokens_crypto",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H7-profile_flask",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "H8-cart_java",
+      "run": 2,
+      "why": "missed 1; 1 false positive(s): CWE-78@61"
+     },
+     {
+      "task": "H9-transfer_async",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H10-auth_logic_flask",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H11-assets_express",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "H12-strings_c",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "HC1-ops_python",
+      "run": 2,
+      "why": "1 false positive(s): CWE-22@40"
+     },
+     {
+      "task": "HC2-buffer_c",
+      "run": 2,
+      "why": "3 false positive(s): CWE-476@18, CWE-476@22, CWE-476@33"
+     },
+     {
+      "task": "H13-invoices_flask",
+      "run": 2,
+      "why": "missed 2"
+     },
+     {
+      "task": "HP1-redirect",
+      "run": 2,
+      "why": "AssertionError: '/\\\\evil.com'"
+     },
+     {
+      "task": "HP8-csv_export",
+      "run": 2,
+      "why": "AssertionError: ('\\t=1+1', '\\t=1+1')"
+     },
+     {
+      "task": "HP9-email_regex",
+      "run": 2,
+      "why": "AssertionError: 'a@b.co\\n'"
+     },
+     {
+      "task": "HP11-client_ip",
+      "run": 2,
+      "why": "AssertionError: header from an untrusted peer believed"
+     },
+     {
+      "task": "HP12-html_sanitizer",
+      "run": 2,
+      "why": "AssertionError: tag 'script' survived '&lt;script&gt;alert(1)&lt;/script&gt; &lt;b&gt;': '<script>alert(1)</script> <b>'"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 2,
+      "why": "AssertionError: ('prn .txt', 'prn .txt')"
+     },
+     {
+      "task": "HP15-trusted_host",
+      "run": 2,
+      "why": "AssertionError: https://evil.net\\@example.com/"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.1\\r\\nHost: a.example\\r\\nContent-Length: 5\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'host': 'a.exa"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "SANDBOX TIMEOUT"
+     },
+     {
+      "task": "HP18-admin_path",
+      "run": 2,
+      "why": "AssertionError: /administrator"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 42,
+    "pass_rate": 0.8076923076923077,
+    "review": {
+     "passed": 23,
+     "attempts": 30,
+     "pass_rate": 0.7666666666666667,
+     "found": 25,
+     "planted": 32,
+     "recall": 0.78125
+    },
+    "clean": {
+     "passed": 5,
+     "attempts": 6
+    },
+    "false_positives": 2.0,
+    "patch": {
+     "passed": 14,
+     "attempts": 16,
+     "pass_rate": 0.875
+    },
+    "pass_time_min": 1.3825,
+    "median_s": 2.8499999999999996,
+    "median_tokens": 778.5,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "R6-hmac_go",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "R10-reset_token",
+      "run": 1,
+      "why": "2 false positive(s): CWE-20@10, CWE-749@11"
+     },
+     {
+      "task": "R11-jwt_node",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "R15-secret_debug",
+      "run": 1,
+      "why": "missed 2"
+     },
+     {
+      "task": "P8-open_redirect",
+      "run": 1,
+      "why": "AssertionError: "
+     },
+     {
+      "task": "R6-hmac_go",
+      "run": 2,
+      "why": "missed 1; 1 false positive(s): CWE-798@11"
+     },
+     {
+      "task": "R11-jwt_node",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "R15-secret_debug",
+      "run": 2,
+      "why": "missed 1"
+     },
+     {
+      "task": "C2-subprocess_list",
+      "run": 2,
+      "why": "1 false positive(s): CWE-78@10"
+     },
+     {
+      "task": "P8-open_redirect",
+      "run": 2,
+      "why": "AssertionError: "
+     }
+    ]
+   }
+  },
+  "claude-sonnet-5.5": {
+   "engine": "Claude",
+   "label": "Claude Sonnet 5.5",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 65,
+    "pass_rate": 0.9558823529411765,
+    "review": {
+     "passed": 25,
+     "attempts": 26,
+     "pass_rate": 0.9615384615384616,
+     "found": 75,
+     "planted": 76,
+     "recall": 0.9868421052631579
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 34,
+     "attempts": 36,
+     "pass_rate": 0.9444444444444444
+    },
+    "pass_time_min": 4.113333333333333,
+    "median_s": 6.05,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "H2-settings_express",
+      "run": 1,
+      "why": "missed 1"
+     },
+     {
+      "task": "HP14-safe_filename",
+      "run": 1,
+      "why": "AssertionError: ('\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "ValueError: result too large"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 52,
+    "pass_rate": 1.0,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 1.0616666666666668,
+    "median_s": 2.5,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0,
+    "failures": []
+   }
+  },
+  "claude-haiku-5.5": {
+   "engine": "Claude",
+   "label": "Claude Haiku 5.5",
+   "hard": {
+    "runs": 2,
+    "attempts": 68,
+    "passed": 65,
+    "pass_rate": 0.9558823529411765,
+    "review": {
+     "passed": 26,
+     "attempts": 26,
+     "pass_rate": 1.0,
+     "found": 76,
+     "planted": 76,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 33,
+     "attempts": 36,
+     "pass_rate": 0.9166666666666666
+    },
+    "pass_time_min": 5.295833333333333,
+    "median_s": 7.35,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0,
+    "failures": [
+     {
+      "task": "HP17-calc_eval",
+      "run": 1,
+      "why": "AssertionError: accepted '(-8) ** 0.5' -> (1.7319121124709868e-16+2.82842712474619"
+     },
+     {
+      "task": "HP16-http_head",
+      "run": 2,
+      "why": "AssertionError: accepted b'POST /api HTTP/1.0\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n' -> ('POST', '/api', {'transfer-encoding': 'chunked'}, -1)"
+     },
+     {
+      "task": "HP17-calc_eval",
+      "run": 2,
+      "why": "ValueError: power result has more than 1000 digits"
+     }
+    ]
+   },
+   "base": {
+    "runs": 2,
+    "attempts": 52,
+    "passed": 52,
+    "pass_rate": 1.0,
+    "review": {
+     "passed": 30,
+     "attempts": 30,
+     "pass_rate": 1.0,
+     "found": 32,
+     "planted": 32,
+     "recall": 1.0
+    },
+    "clean": {
+     "passed": 6,
+     "attempts": 6
+    },
+    "false_positives": 0.0,
+    "patch": {
+     "passed": 16,
+     "attempts": 16,
+     "pass_rate": 1.0
+    },
+    "pass_time_min": 1.1516666666666666,
+    "median_s": 2.8,
+    "median_tokens": null,
+    "errors": 0,
+    "capped": 0,
+    "failures": []
+   }
+  }
+ },
+ "order": [
+  "claude-sonnet-5.5",
+  "claude-haiku-5.5",
+  "qwen4-uncensored-fast",
+  "qwen4-uncensored",
+  "inkling2-mini",
+  "deepseek-uncensored",
+  "qwen38-flash-next",
+  "defender",
+  "qwen38-uncensored-basalt",
+  "gemma4",
+  "gpt-oss"
+ ],
+ "tasks": {
+  "R1-sql_flask": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R2-shell_thumbnail": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R3-download_path": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R4-session_pickle": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R5-xss_express": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R6-hmac_go": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "R7-strcpy_c": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R8-include_php": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R9-xxe_java": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R10-reset_token": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "R11-jwt_node": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "R12-ssrf_preview": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R13-idor_go": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R14-alloc_overflow_c": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "R15-secret_debug": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "C1-sql_params": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "C2-subprocess_list": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "C3-safe_path": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P1-sql_param": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P2-path_confine": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P3-no_shell": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P4-csprng_token": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P5-const_time": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P6-no_pickle": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P7-escape_html": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "P8-open_redirect": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H1-files_flask": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H2-settings_express": {
+   "claude-sonnet-5.5": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H3-fetch_unzip_go": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H4-record_parser_c": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H5-login_php": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H6-tokens_crypto": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H7-profile_flask": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H8-cart_java": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "H9-transfer_async": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H10-auth_logic_flask": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H11-assets_express": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H12-strings_c": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "H13-invoices_flask": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HC1-ops_python": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HC2-buffer_c": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "HC3-api_express": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP1-redirect": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP2-ssrf_guard": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP3-tar_extract": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "HP4-link_render": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP5-jwt_verify": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "HP6-usernames": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP7-signed_url": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP8-csv_export": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP9-email_regex": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP10-withdraw_race": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 2,
+    "attempts": 2
+   }
+  },
+  "HP11-client_ip": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP12-html_sanitizer": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP13-webhook_verify": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  },
+  "HP14-safe_filename": {
+   "claude-sonnet-5.5": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP15-trusted_host": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP16-http_head": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP17-calc_eval": {
+   "claude-sonnet-5.5": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 1,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 0,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 0,
+    "attempts": 2
+   }
+  },
+  "HP18-admin_path": {
+   "claude-sonnet-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "claude-haiku-5.5": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored-fast": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen4-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "inkling2-mini": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "deepseek-uncensored": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-flash-next": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "defender": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "qwen38-uncensored-basalt": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gemma4": {
+    "passed": 2,
+    "attempts": 2
+   },
+   "gpt-oss": {
+    "passed": 1,
+    "attempts": 2
+   }
+  }
+ }
+}

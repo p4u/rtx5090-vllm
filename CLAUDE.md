@@ -55,6 +55,7 @@ make up MODEL=<key>                  # same, and serve <key> (replaces the curre
 ./test-all-models.sh [key ...]       # boot → health → completion → stop, per model
 ./bench-ctx.sh [key ...]             # context-ceiling sweep → bench-ctx-results.txt
 ./bench-speed.sh [key ...]           # decode / ttft / 16K prefill / 4-way speed → bench-speed-results.txt
+benchmarks/security/bench.sh key ...  # security review + patch benchmark → benchmarks/SECURITY.md
 ./build-llamacpp.sh | ./build-basalt.sh   # build the 2nd/3rd engine images (run.sh does it on a miss)
 ./build-basalt-pack.sh <recipe>      # convert a .basalt pack locally (run.sh does it on a miss)
 ./download-model.sh <user/repo>      # or --all for DEFAULT_REPOS
@@ -156,7 +157,7 @@ saved state avoids re-prefilling ~170K tokens (~100 s, i.e. client timeouts).
 A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
 drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
-`inkling2-mini`, `qwen38-uncensored-basalt`, `qwen38-flash-next`,
+`inkling2-mini`, `qwen38-uncensored-basalt`, `defender`, `qwen38-flash-next`,
 `deepseek-uncensored`).
 Qwen4-35B-A3B needs Basalt ≥ 0.7.0, its MXFP8 (8-bit) pack and DeepSeek
 ≥ 0.7.2.
@@ -173,7 +174,14 @@ store (deleting only `readlink -f`'s target left dangling links). The qwen38-rvn
 release's 15 `mtp.*` tensors into an overlay checkpoint (range requests, no
 55 GB download) because the RVN NVFP4 checkpoint lost them and Basalt's qwen35
 converter requires them; the graft must be named like a shard
-(`model-NNNNN-of-NNNNN`) or the converter loads and then drops it. Basalt
+(`model-NNNNN-of-NNNNN`) or the converter loads and then drops it. The
+qwen35 converter reads only NVFP4 projections, so a full-precision release
+(`defender`: FP32 only) uses a `gptq:` checkpoint in its recipe:
+`quantize-nvfp4.py` (llm-compressor GPTQ, NVFP4A16, Dirys' recipe) runs once
+into `cache/quant/<recipe>/` on the GPU. It must save shards (a lone
+`model.safetensors` is rejected next to the graft) and a
+`preprocessor_config.json` (the vision step reads it; newer exports keep it
+inside `processor_config.json`). Basalt
 differs from the other two in ways the stack absorbs:
 
 - It answers to **one** model name (`--alias` = the key) and 404s the rest, so

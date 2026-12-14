@@ -25,6 +25,7 @@ MAX_TOKENS=2000  # enough for reasoning models
 # Format: "key|target_ctx|notes" — target_ctx matches run.sh's configured ceiling.
 ALL_MODELS=(
   "qwen38-uncensored-basalt|262144|RVN NVFP4 Basalt pack, shared KV-pool slots, int8 KV [Basalt]"
+  "defender|262144|Defender-1.0-27B NVFP4 Basalt pack (built locally: GPTQ of the FP32 release), shared KV-pool slots, int8 KV [Basalt]"
   "qwen4-uncensored|1048576|Qwen4-35B-A3B abliterated 8-bit MXFP8 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "qwen4-uncensored-fast|1048576|Qwen4-35B-A3B abliterated 4-bit NVFP4 Basalt pack, 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"

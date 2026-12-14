@@ -30,6 +30,26 @@
           }
         },
         {
+          "id": "defender",
+          "name": "Defender-1.0-27B NVFP4 (Basalt) — 262K, BLACKBOX AI's Qwen3.8-27B security-agent fine-tune, vision + tools",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "compat": {
+            "thinkingFormat": "qwen-chat-template"
+          }
+        },
+        {
           "id": "qwen4-uncensored",
           "name": "Qwen4-35B-A3B abliterated MXFP8 MoE 3B-active (Basalt) — 1M, ~360 t/s, vision + tools, 8-bit",
           "reasoning": true,
