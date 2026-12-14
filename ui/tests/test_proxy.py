@@ -173,6 +173,12 @@ class ProxyTest(ProxyCase):
         self.post("/v1/embeddings", None, raw=b"[1, 2]")
         self.assertEqual(self.up.requests[0][1], b"[1, 2]")
 
+    def test_deeply_nested_body_is_forwarded_byte_exact(self):
+        self.up.json({"usage": {"prompt_tokens": 1, "completion_tokens": 1}})
+        r = self.post("/v1/embeddings", None, raw=b"[" * 200000)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.up.requests[0][1], b"[" * 200000)
+
     def test_denials(self):
         r = self.post("/v1/models", {}, secret="nope")
         self.assertEqual((r.status_code, r.headers["www-authenticate"]), (401, "Bearer"))
@@ -256,9 +262,15 @@ class ReleaseTest(ProxyCase):
     def scenario(self, spec, upstream, **harness):
         upstream()
         h = Harness(spec, **harness)
-        asyncio.run(h.run())
-        self.assertEqual(app.store.inflight, {}, "in-flight not released")
-        self.assertEqual(len(self.log()), 1, self.log())
+
+        async def main():
+            await h.run()
+            # Read before the loop closes: asyncio.run() finalizes orphaned
+            # generators on its way out, which a running server never does.
+            return dict(app.store.inflight), len(self.log())
+        inflight, logged = asyncio.run(main())
+        self.assertEqual(inflight, {}, "in-flight not released")
+        self.assertEqual(logged, 1, self.log())
         return h
 
     def test_all_paths_both_specs(self):
@@ -271,6 +283,10 @@ class ReleaseTest(ProxyCase):
             "disconnect mid-stream": (lambda: self.up.stream(events, delay=0.01),
                                       {"disconnect_at": 2}),
             "send raises OSError": (lambda: self.up.stream(events), {"send_fails_at": 1}),
+            "send raises on the first chunk": (lambda: self.up.stream(events),
+                                               {"send_fails_at": 0}),
+            "disconnect before first chunk, no delay": (lambda: self.up.stream(events),
+                                                        {"disconnect_at": 0}),
             "ClientDisconnect reading body": (lambda: self.up.stream(events),
                                               {"disconnect_in_body": True}),
             "upstream unreachable": (lambda: setattr(self.up, "reply", _refuse), {}),

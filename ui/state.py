@@ -48,12 +48,10 @@ def _default_state() -> dict:
 
 def _write_private(path: Path, data: bytes, exclusive: bool = False) -> None:
     flags = os.O_WRONLY | os.O_CREAT | (os.O_EXCL if exclusive else os.O_TRUNC)
-    fd = os.open(path, flags, 0o600)
-    try:
-        os.fchmod(fd, 0o600)          # O_CREAT keeps the mode of a stale file
-        os.write(fd, data)
-    finally:
-        os.close(fd)
+    # A buffered file: os.write() can write short on a full disk without raising.
+    with os.fdopen(os.open(path, flags, 0o600), "wb") as f:
+        os.fchmod(f.fileno(), 0o600)  # O_CREAT keeps the mode of a stale file
+        f.write(data)
 
 
 def _load_locked() -> dict:
@@ -73,7 +71,7 @@ def _load_locked() -> dict:
             raise StateError(f"{STATE_FILE}: not a JSON object; fix or move it away")
     changed = False
     if "tokens" not in state:
-        # One-time migration from the single api_token (see the API tokens spec).
+        # One-time migration from the single api_token.
         if raw is not None and not BACKUP_FILE.exists():
             _write_private(BACKUP_FILE, raw, exclusive=True)
         old = state.pop("api_token", None)

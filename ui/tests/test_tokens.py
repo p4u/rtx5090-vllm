@@ -203,6 +203,7 @@ class ValidationTest(unittest.TestCase):
         w = {"days": [1], "start": "10:00", "end": "11:00"}
         self.bad({"name": "a", "tz": "Mars/Base"}, "tz")
         self.bad({"name": "a", "tz": "localtime"}, "tz")
+        self.bad({"name": "a", "tz": ["UTC"]}, "tz")
         self.bad({"name": "a", "windows": [{**w, "start": "25:00"}]}, "windows[0].start")
         self.bad({"name": "a", "windows": [{**w, "end": "00:00"}]}, "windows[0].end")
         self.bad({"name": "a", "windows": [{**w, "days": []}]}, "windows[0].days")
@@ -294,6 +295,13 @@ class UsageTest(unittest.TestCase):
         store.set_tokens([dict(t, tz="Europe/Madrid")])
         self.assertEqual(store.summary(store.tokens[t["id"]])["quota_used"], 0)
 
+    def test_adding_a_daily_quota_keeps_todays_usage(self):
+        store, _ = make_store([tok()])
+        use(store, "sk-a", 5)
+        t = next(iter(store.tokens.values()))
+        store.set_tokens([dict(t, quota={"period": "day", "tokens": 50})])
+        self.assertEqual(store.summary(store.tokens[t["id"]])["quota_used"], 5)
+
     def test_corrupt_usage_file_is_set_aside(self):
         helpers.reset_data_dir()
         (state.DATA_DIR / "usage.json").write_text("{")
@@ -350,6 +358,17 @@ class MeterTest(unittest.TestCase):
         self.assertEqual(b"".join(out), big + b"\n\n")
         self.assertTrue(m.raw)
         self.assertIsNone(m.usage)
+
+    def test_raw_mode_keeps_counting_events(self):
+        big = b"data: " + b"x" * (2 << 20)
+        m, _ = self.run_sse([big, b"\n\n"] + [b'data: {"choices":[]}\n\n'] * 50, True)
+        self.assertTrue(m.raw)
+        self.assertEqual(m.events, 50)
+
+    def test_deeply_nested_event_is_forwarded(self):
+        ev = [b'data: {"choices":[]}\n\n', b"data: " + b"[" * 200000 + b"\n\n", b"data: [DONE]\n\n"]
+        m, out = self.run_sse([b"".join(ev)], True)
+        self.assertEqual(out, ev)
 
     def test_bad_usage_values_are_missing(self):
         for u in ({"prompt_tokens": -1}, {"prompt_tokens": 1.5}, {"prompt_tokens": True}, {}, None):

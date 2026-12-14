@@ -66,7 +66,7 @@ async def _handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         if first == b"\x16":          # TLS handshake → splice to uvicorn
             up_r, up_w = await asyncio.open_connection("127.0.0.1", INTERNAL_PORT)
             port = up_w.get_extra_info("sockname")[1]
-            PEERS[port] = writer.get_extra_info("peername")[0]
+            PEERS[port] = (writer.get_extra_info("peername") or ("",))[0]
             try:
                 up_w.write(first)
                 await asyncio.gather(_pump(reader, up_w), _pump(up_r, writer))

@@ -1,7 +1,6 @@
 """API tokens for the /v1 proxy: the token model, validation, the access
 decision, limiters and usage accounting. Pure logic with no FastAPI imports,
-so unittest drives it directly; app.py wires it into the proxy. The design is
-docs/specs/2026-12-14-api-tokens-design.md.
+so unittest drives it directly; app.py wires it into the proxy.
 """
 
 import hmac
@@ -121,7 +120,7 @@ def validate(body, partial: bool) -> dict:
         elif k == "expires":
             v = _int(k, v, 0, 4102444800)
         elif k == "tz":
-            if v not in _TZ_SET:
+            if not isinstance(v, str) or v not in _TZ_SET:
                 raise Invalid(k, "must be an IANA timezone name such as Europe/Madrid")
         elif k == "windows":
             if v is not None:
@@ -241,6 +240,7 @@ class SSEMeter:
 
     def feed(self, chunk: bytes) -> list[bytes]:
         if self.raw:
+            self.events += chunk.count(b"data:")   # the floor estimate keeps counting
             return [chunk]
         try:
             self.buf += chunk
@@ -275,7 +275,7 @@ class SSEMeter:
             return True
         try:
             obj = json.loads(b"\n".join(data))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             obj = None
         if isinstance(obj, dict):
             u = obj.get("usage")
@@ -407,11 +407,13 @@ class Store:
     def set_tokens(self, tokens: list) -> None:
         """Swap in a saved token list. A changed tz or quota period resets that
         token's quota counter; usage of a removed token is dropped."""
+        def period(x):
+            # No quota counts as "day", so adding a daily quota keeps today's usage.
+            return x.get("tz"), (x.get("quota") or {}).get("period", "day")
         new = {t["id"]: t for t in tokens}
         for tid, t in new.items():
             old = self.tokens.get(tid)
-            if old and (old.get("tz"), (old.get("quota") or {}).get("period")) != \
-                       (t.get("tz"), (t.get("quota") or {}).get("period")) and tid in self.usage:
+            if old and period(old) != period(t) and tid in self.usage:
                 self.usage[tid]["period"] = {"key": "", "tokens": 0}
                 self.dirty = True
         for tid in list(self.usage):
@@ -599,10 +601,8 @@ class Store:
         self.usage_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.usage_path.with_name("usage.json.tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        try:
-            os.write(fd, json.dumps(self.usage).encode())
-        finally:
-            os.close(fd)
+        with os.fdopen(fd, "wb") as f:     # os.write() can write short on a full disk
+            f.write(json.dumps(self.usage).encode())
         os.replace(tmp, self.usage_path)
         self.dirty = False
         self.last_flush = now

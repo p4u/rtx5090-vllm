@@ -1105,6 +1105,21 @@ def _unreachable(message: str) -> JSONResponse:
                         status_code=503)
 
 
+class _TicketResponse(StreamingResponse):
+    """Site 3. Starlette skips `background` when send raises or the task is
+    cancelled, so the ticket is released around the whole response instead."""
+
+    def __init__(self, ticket, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ticket = ticket
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.ticket.release()      # no await: may run in a cancelled scope
+
+
 @app.api_route("/v1/{path:path}",
                methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"])
 async def proxy(path: str, request: Request):
@@ -1136,7 +1151,7 @@ async def proxy(path: str, request: Request):
             headers.pop("content-length", None)
             try:
                 payload = json.loads(content)
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, UnicodeDecodeError, RecursionError):
                 payload = None
             if isinstance(payload, dict):
                 stream, opts = payload.get("stream"), payload.get("stream_options")
@@ -1188,14 +1203,8 @@ async def proxy(path: str, request: Request):
             finally:
                 ticket.release()       # site 2; no await: may run in a cancelled scope
 
-        async def close():
-            try:
-                await upstream.aclose()
-            finally:
-                ticket.release()       # site 3: backstop for a body never started
-
-        resp = StreamingResponse(body(), status_code=upstream.status_code,
-                                 headers=resp_headers, background=BackgroundTask(close))
+        resp = _TicketResponse(ticket, body(), status_code=upstream.status_code,
+                               headers=resp_headers, background=BackgroundTask(upstream.aclose))
         handed_off = True
         return resp
     finally:

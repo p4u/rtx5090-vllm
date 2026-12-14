@@ -348,7 +348,8 @@ Key contracts to preserve when editing:
   one whole event per write; upstream always gets `Accept-Encoding: identity`.
 - Each accepted `/v1` request holds one idempotent `release()` (in-flight
   count, usage, log entry), called from the handler's guard, the body
-  generator's `finally` (no `await` there) and the response's `BackgroundTask`.
+  generator's `finally` (no `await` there) and a `finally` around the response's
+  `__call__` (`_TicketResponse`; Starlette skips `background` when send raises).
   Keep all three when touching the proxy, or concurrency slots leak.
 - The client IP comes from `serve.PEERS` behind the TLS demux (serve.py
   aliases itself as module `serve`, since it runs as `__main__`), else the TCP

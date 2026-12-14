@@ -77,6 +77,7 @@ class TokensApiTest(ApiCase):
     def test_validation_422_names_the_field(self):
         w = {"days": [1], "start": "10:00", "end": "11:00"}
         cases = [({"tz": "Mars/Base"}, "tz"),
+                 ({"tz": []}, "tz"),
                  ({"windows": [{**w, "start": "25:00"}]}, "windows[0].start"),
                  ({"windows": [{**w, "days": []}]}, "windows[0].days"),
                  ({"windows": [{**w, "end": "10:00"}]}, "windows[0].end"),
