@@ -14,8 +14,6 @@ let modelsCache = [];
 let runningKey = null;
 let launching = false;
 let logSource = null;        // EventSource when following logs
-let tokenVisible = false;
-let tokenValue = null;
 let apiBase = location.origin + "/v1";   // overridden by UI_DOMAIN via /api/state
 let browsingAvailable = false;           // obscura image present (from /api/state)
 let pythonAvailable = false;             // vllm-pysandbox image present
@@ -62,7 +60,8 @@ async function showMain() {
   $("main").hidden = false;
   $("api-url").textContent = apiBase;
   loadChats(); renderConvList(); renderMessages(); bindSettings();
-  await Promise.all([loadModels(), loadTokenMasked(), loadBind()]);
+  renderCurl();
+  await Promise.all([loadModels(), loadBind()]);
   pollState();
 }
 
@@ -103,7 +102,7 @@ async function pollState() {
   if (st.api_base && st.api_base !== apiBase) {
     apiBase = st.api_base;
     $("api-url").textContent = apiBase;
-    renderToken();
+    renderCurl();
   }
   browsingAvailable = !!st.browsing_available;
   pythonAvailable = !!st.python_available;
@@ -514,22 +513,14 @@ $("follow-btn").addEventListener("click", () => {
   btn.textContent = "Stop following";
 });
 
-// ─── token panel ───────────────────────────────────────────────────────────
+// ─── API access panel ──────────────────────────────────────────────────────
 
-function renderToken() {
-  $("token-value").textContent = tokenVisible && tokenValue
-    ? tokenValue : "••••••••••••••••••••";
-  $("token-show").textContent = tokenVisible ? "Hide" : "Show";
+function renderCurl() {
   $("curl-example").textContent =
     `curl ${apiBase}/chat/completions \\\n` +
-    `  -H "Authorization: Bearer ${tokenVisible && tokenValue ? tokenValue : "<token>"}" \\\n` +
+    `  -H "Authorization: Bearer <token>" \\\n` +
     `  -H "Content-Type: application/json" \\\n` +
     `  -d '{"model":"default","messages":[{"role":"user","content":"hi"}]}'`;
-}
-
-async function loadTokenMasked() {
-  tokenValue = (await api("/api/token")).token;
-  renderToken();
 }
 
 // ─── serving bind ──────────────────────────────────────────────────────────
@@ -581,38 +572,24 @@ $("url-copy").addEventListener("click", async () => {
   setTimeout(() => { $("url-copy").textContent = "Copy URL"; }, 1200);
 });
 
-$("token-show").addEventListener("click", () => {
-  tokenVisible = !tokenVisible;
-  renderToken();
-});
-
-$("token-copy").addEventListener("click", async () => {
-  await copyText(tokenValue);
-  $("token-copy").textContent = "Copied!";
-  setTimeout(() => { $("token-copy").textContent = "Copy"; }, 1200);
-});
-
-$("token-renew").addEventListener("click", async () => {
-  if (!confirm("Renew the API token? Every client using the old token stops working immediately. " +
-               "The model's direct port keeps the old token until the next model start.")) return;
-  tokenValue = (await api("/api/token/renew")).token;
-  tokenVisible = true;
-  renderToken();
-});
+$("open-tokens").addEventListener("click", () => showTab("tokens"));
 
 // ─── tabs ──────────────────────────────────────────────────────────────────
 
 function showTab(name) {
-  for (const t of ["manage", "monitor", "chat"]) {
+  for (const t of ["manage", "monitor", "tokens", "chat"]) {
     $(`tab-${t}`).hidden = t !== name;
     $(`tab-btn-${t}`).classList.toggle("active", t === name);
   }
   if (name === "chat") { renderChatHeader(); $("chat-input").focus(); }
   if (name === "monitor") pollHistory();
   else stopHistory();
+  if (name === "tokens") pollTokens();
+  else stopTokens();
 }
 $("tab-btn-manage").addEventListener("click", () => showTab("manage"));
 $("tab-btn-monitor").addEventListener("click", () => showTab("monitor"));
+$("tab-btn-tokens").addEventListener("click", () => showTab("tokens"));
 $("tab-btn-chat").addEventListener("click", () => showTab("chat"));
 
 // ─── monitor: history charts ───────────────────────────────────────────────
@@ -667,6 +644,7 @@ function chartTooltip() {
 }
 
 function drawChart(def, samples, interval) {
+  const clock = def.fmtTs || fmtClock;
   const W = 600, H = 150, padL = 44, padR = 10, padT = 8, padB = 20;
   const card = document.createElement("div");
   card.className = "chart-card";
@@ -716,8 +694,8 @@ function drawChart(def, samples, interval) {
     inner += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" class="grid"/>` +
              `<text x="${padL - 6}" y="${gy + 3.5}" class="tick" text-anchor="end">${fmt(val, val >= 100 ? 0 : 1)}</text>`;
   }
-  inner += `<text x="${padL}" y="${H - 5}" class="tick">${fmtClock(t0)}</text>` +
-           `<text x="${W - padR}" y="${H - 5}" class="tick" text-anchor="end">${fmtClock(t1)}</text>`;
+  inner += `<text x="${padL}" y="${H - 5}" class="tick">${clock(t0)}</text>` +
+           `<text x="${W - padR}" y="${H - 5}" class="tick" text-anchor="end">${clock(t1)}</text>`;
   // series: break the line where samples are missing or far apart
   let seg = [];
   const segs = [];
@@ -758,7 +736,7 @@ function drawChart(def, samples, interval) {
     hdot.setAttribute("cx", x(best[0])); hdot.setAttribute("cy", y(best[1]));
     hdot.removeAttribute("visibility");
     tip.hidden = false;
-    tip.textContent = `${fmt(best[1])} ${def.unit} · ${fmtClock(best[0])}`;
+    tip.textContent = `${fmt(best[1])} ${def.unit} · ${clock(best[0])}`;
     tip.style.left = `${e.clientX + 12}px`;
     tip.style.top = `${e.clientY - 28}px`;
   });
@@ -790,6 +768,356 @@ function stopHistory() {
   clearTimeout(historyTimer);
   historyTimer = null;
 }
+
+// ─── tokens tab ────────────────────────────────────────────────────────────
+// Every API value reaches the DOM through textContent or setAttribute (el()
+// below): names, notes, paths and IPs are attacker-influenced text.
+
+let tokensTimer = null;
+let tokenList = [];
+let timezones = ["UTC"];
+let usageRange = "24h";
+let editingId = null;           // null = the form creates a token
+
+const STATUS_PILL = {
+  active: ["pill-ok", "active"],
+  disabled: ["pill-off", "disabled"],
+  expired: ["pill-bad", "expired"],
+  outside_hours: ["pill-busy", "outside hours"],
+  quota_exhausted: ["pill-bad", "quota exhausted"],
+};
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = [0, 1, 2, 3, 4];
+const PRESETS = {
+  always: null,
+  weekends: [{ days: [5, 6], start: "00:00", end: "24:00" }],
+  weekdays: [{ days: WEEKDAYS, start: "00:00", end: "24:00" }],
+  evenings: [{ days: WEEKDAYS, start: "18:00", end: "21:00" }],
+};
+
+function el(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) n.append(c);
+  return n;
+}
+
+function fmtCount(n) {
+  if (n >= 1e9) return `${+(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `${+(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${+(n / 1e3).toFixed(1)}K`;
+  return String(n);
+}
+
+function fmtAgo(ts) {
+  if (!ts) return "never";
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+const fmtDate = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
+
+function presetOf(windows) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [k, v] of Object.entries(PRESETS))
+    if (k !== "always" && same(windows, v)) return k;
+  return windows && windows.length ? "custom" : "always";
+}
+
+function restrictionSummary(t) {
+  const parts = [];
+  const p = presetOf(t.windows);
+  if (p === "custom") parts.push(t.windows.map((w) =>
+    `${w.days.map((d) => DAYS[d]).join(",")} ${w.start}–${w.end}`).join("; ") + ` ${t.tz}`);
+  else if (p !== "always") parts.push({ weekends: "Weekends", weekdays: "Weekdays",
+    evenings: "Weekday evenings 18–21" }[p] + ` ${t.tz}`);
+  if (t.rate_per_min) parts.push(`${t.rate_per_min}/min`);
+  if (t.max_concurrent) parts.push(`${t.max_concurrent} concurrent`);
+  if (t.quota) parts.push(`${fmtCount(t.quota.tokens)} tokens/${t.quota.period}`);
+  if (t.expires != null) parts.push(`expires ${fmtDate(t.expires)}`);
+  return parts.length ? parts.join(" · ") : "no restrictions";
+}
+
+async function secretOf(id) {
+  return (await api(`/api/tokens/${encodeURIComponent(id)}/secret`)).secret;
+}
+
+function showSecret(title, secret) {
+  $("tok-created-title").textContent = title;
+  $("tok-created-secret").textContent = secret;
+  $("tok-created").hidden = false;
+}
+
+function tokenRow(t) {
+  const [cls, label] = STATUS_PILL[t.status] || ["pill-off", t.status];
+  const secretCode = el("code", { class: "tok-prefix", text: `${t.prefix}…` });
+  let shown = false;
+  const showBtn = el("button", { class: "btn ghost small-btn", text: "Show", onclick: async () => {
+    shown = !shown;
+    secretCode.textContent = shown ? await secretOf(t.id) : `${t.prefix}…`;
+    showBtn.textContent = shown ? "Hide" : "Show";
+  } });
+  const copyBtn = el("button", { class: "btn ghost small-btn", text: "Copy", onclick: async () => {
+    await copyText(await secretOf(t.id));
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+  } });
+  const u = t.usage || {};
+  const day = t.usage_24h || {};
+  const use = el("td", {},
+    el("div", { text: `${fmtCount(day.requests || 0)} req · ${fmtCount(day.tokens || 0)} tok` }));
+  if (t.quota) {
+    const pct = Math.min(100, Math.round(100 * t.quota_used / t.quota.tokens));
+    const bar = el("div", { class: "quota-bar", role: "meter", "aria-valuemin": "0",
+      "aria-valuemax": "100", "aria-valuenow": String(pct),
+      "aria-label": `quota ${pct}% used`, title: `${fmtCount(t.quota_used)} of ${fmtCount(t.quota.tokens)} this ${t.quota.period}` },
+      el("div", { class: "quota-fill" }));
+    bar.firstChild.style.width = `${pct}%`;
+    use.append(bar);
+  }
+  const name = el("td", {}, el("div", { class: "tok-name", text: t.name }),
+    el("div", { class: "row" }, secretCode, showBtn, copyBtn));
+  if (t.note) name.append(el("div", { class: "muted small-note", text: t.note }));
+  const status = el("td", {}, el("span", { class: `pill ${cls}`, text: label }));
+  if (t.tz_error) status.append(el("div", { class: "error", text: `timezone ${t.tz} does not load` }));
+  const act = (text, fn, danger) => el("button",
+    { class: `btn ${danger ? "danger" : "ghost"} small-btn`, text, onclick: fn });
+  return el("tr", {}, name, status,
+    el("td", { class: "small-cell", text: restrictionSummary(t) }),
+    use,
+    el("td", { class: "small-cell", text: u.last_used ? `${fmtAgo(u.last_used)} · ${u.last_ip}` : "never" }),
+    el("td", { class: "tok-actions" },
+      act("Edit", () => openForm(t)),
+      act(t.enabled ? "Disable" : "Enable", () => patchToken(t.id, { enabled: !t.enabled })),
+      act("Rotate", async () => {
+        if (!confirm(`Rotate "${t.name}"? The old secret stops working at once.`)) return;
+        const r = await api(`/api/tokens/${encodeURIComponent(t.id)}/rotate`, { method: "POST" });
+        showSecret(`New secret for "${t.name}"`, r.secret);
+        loadTokens();
+      }),
+      act("Delete", async () => {
+        if (!confirm(`Delete "${t.name}"? Its secret stops working at once and its usage is deleted.`)) return;
+        await api(`/api/tokens/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+        loadTokens();
+      }, true)));
+}
+
+async function patchToken(id, body) {
+  try {
+    await api(`/api/tokens/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) });
+  } catch (e) { alert(`Not saved: ${e.message}`); }
+  loadTokens();
+}
+
+async function loadTokens() {
+  let r;
+  try { r = await api("/api/tokens"); } catch { return; }
+  tokenList = r.tokens || [];
+  timezones = r.timezones || ["UTC"];
+  const rows = $("tok-rows");
+  rows.textContent = "";
+  for (const t of tokenList) rows.append(tokenRow(t));
+  $("tok-empty").hidden = tokenList.length > 0;
+  const sel = $("usage-token");
+  const keep = sel.value;
+  sel.textContent = "";
+  sel.append(el("option", { value: "", text: "All tokens" }));
+  for (const t of tokenList) sel.append(el("option", { value: t.id, text: t.name }));
+  sel.value = tokenList.some((t) => t.id === keep) ? keep : "";
+}
+
+// ── usage charts + request log ──
+
+async function loadUsage() {
+  const tok = $("usage-token").value;
+  const q = `range=${usageRange}` + (tok ? `&token=${encodeURIComponent(tok)}` : "");
+  let r;
+  try { r = await api(`/api/tokens/usage?${q}`); } catch { return; }
+  const samples = (r.buckets || []).map(([h, req, p, c]) =>
+    ({ ts: Number(h), requests: Number(req), tokens: Number(p) + Number(c) }));
+  const when = usageRange === "24h" ? fmtClock
+    : (ts) => new Date(ts * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+  const grid = $("usage-charts");
+  grid.textContent = "";
+  grid.append(drawChart({ key: "requests", title: "Requests per hour", unit: "", fmtTs: when }, samples, 3600),
+              drawChart({ key: "tokens", title: "LLM tokens per hour", unit: "tok", fmtTs: when }, samples, 3600));
+}
+
+async function loadRequests() {
+  const tok = $("usage-token").value;
+  let r;
+  try { r = await api("/api/tokens/requests?limit=200" + (tok ? `&token=${encodeURIComponent(tok)}` : "")); }
+  catch { return; }
+  const names = Object.fromEntries(tokenList.map((t) => [t.id, t.name]));
+  const rows = $("req-rows");
+  rows.textContent = "";
+  for (const e of r.requests || []) {
+    const toks = e.prompt + e.completion;
+    rows.append(el("tr", {},
+      el("td", { text: new Date(e.ts * 1000).toLocaleString() }),
+      el("td", { text: e.token_id ? (names[e.token_id] || e.token_id) : "unknown token" }),
+      el("td", { class: "req-path", text: `${e.method} ${e.path}` }),
+      el("td", { text: String(e.status) }),
+      el("td", { text: toks ? (e.estimated ? `~${fmtCount(toks)}` : fmtCount(toks)) : "—",
+                 title: e.estimated ? "estimated: the engine reported no usage" : "" }),
+      el("td", { text: `${e.ms} ms` }),
+      el("td", { text: e.ip || "—" }),
+      el("td", { text: e.reason || "" })));
+  }
+  $("req-empty").hidden = (r.requests || []).length > 0;
+}
+
+async function pollTokens() {
+  clearTimeout(tokensTimer);
+  await loadTokens();
+  await Promise.all([loadUsage(), loadRequests()]);
+  if (!$("tab-tokens").hidden) tokensTimer = setTimeout(pollTokens, 10000);
+}
+
+function stopTokens() {
+  clearTimeout(tokensTimer);
+  tokensTimer = null;
+}
+
+for (const b of document.querySelectorAll("#usage-range button")) {
+  b.addEventListener("click", () => {
+    usageRange = b.dataset.range;
+    for (const o of document.querySelectorAll("#usage-range button"))
+      o.setAttribute("aria-pressed", String(o === b));
+    loadUsage();
+  });
+}
+$("usage-token").addEventListener("change", () => { loadUsage(); loadRequests(); });
+
+// ── create / edit form ──
+
+function windowRow(w) {
+  const row = el("div", { class: "win-row" });
+  for (let d = 0; d < 7; d++) {
+    const chip = el("button", { type: "button", class: "btn ghost small-btn day-chip",
+      "aria-pressed": String(w.days.includes(d)), text: DAYS[d] });
+    chip.addEventListener("click", () => {
+      chip.setAttribute("aria-pressed", String(chip.getAttribute("aria-pressed") !== "true"));
+      $("tf-preset").value = "custom";
+    });
+    row.append(chip);
+  }
+  const time = (v, label) => el("input", { class: "win-time", value: v, placeholder: "HH:MM",
+    maxlength: "5", "aria-label": label, oninput: () => { $("tf-preset").value = "custom"; } });
+  row.append(time(w.start, "from"), el("span", { class: "muted", text: "–" }), time(w.end, "to"),
+    el("button", { type: "button", class: "btn ghost small-btn", text: "Remove",
+      onclick: () => { row.remove(); $("tf-preset").value = "custom"; } }));
+  return row;
+}
+
+function setWindows(windows) {
+  const box = $("tf-windows");
+  box.textContent = "";
+  for (const w of windows || []) box.append(windowRow(w));
+}
+
+function readWindows() {
+  const out = [];
+  for (const row of $("tf-windows").children) {
+    const days = [...row.querySelectorAll(".day-chip")]
+      .map((c, i) => c.getAttribute("aria-pressed") === "true" ? i : -1).filter((i) => i >= 0);
+    const [start, end] = [...row.querySelectorAll(".win-time")].map((i) => i.value.trim());
+    out.push({ days, start, end });
+  }
+  return out.length ? out : null;
+}
+
+function toLocalInput(ts) {
+  const d = new Date(ts * 1000);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function openForm(t) {
+  editingId = t ? t.id : null;
+  $("tf-title").textContent = t ? `Edit "${t.name}"` : "New token";
+  $("tf-error").textContent = "";
+  const sel = $("tf-tz");
+  sel.textContent = "";
+  for (const z of timezones) sel.append(el("option", { value: z, text: z }));
+  const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  sel.value = t ? t.tz : (timezones.includes(browserTz) ? browserTz : "UTC");
+  $("tf-name").value = t ? t.name : "";
+  $("tf-note").value = t ? t.note : "";
+  $("tf-never").checked = !t || t.expires == null;
+  $("tf-expires").value = t && t.expires != null ? toLocalInput(t.expires) : "";
+  $("tf-expires").disabled = $("tf-never").checked;
+  $("tf-preset").value = presetOf(t ? t.windows : null);
+  setWindows(t ? t.windows : null);
+  $("tf-rate").value = t && t.rate_per_min ? t.rate_per_min : "";
+  $("tf-conc").value = t && t.max_concurrent ? t.max_concurrent : "";
+  $("tf-quota").value = t && t.quota ? t.quota.tokens : "";
+  $("tf-period").value = t && t.quota ? t.quota.period : "day";
+  $("tok-form").hidden = false;
+  $("tf-name").focus();
+}
+
+const intOrNull = (v) => (v.trim() === "" ? null : Number(v));
+
+$("tf-never").addEventListener("change", () => { $("tf-expires").disabled = $("tf-never").checked; });
+$("tf-preset").addEventListener("change", () => {
+  const p = $("tf-preset").value;
+  if (p !== "custom") setWindows(PRESETS[p]);
+  else if (!$("tf-windows").children.length)
+    setWindows([{ days: WEEKDAYS, start: "09:00", end: "17:00" }]);
+});
+$("tf-add-window").addEventListener("click", () => {
+  $("tf-windows").append(windowRow({ days: [], start: "09:00", end: "17:00" }));
+  $("tf-preset").value = "custom";
+});
+$("tf-cancel").addEventListener("click", () => { $("tok-form").hidden = true; });
+$("tok-new").addEventListener("click", () => openForm(null));
+$("tok-created-copy").addEventListener("click", async () => {
+  await copyText($("tok-created-secret").textContent);
+  $("tok-created-copy").textContent = "Copied!";
+  setTimeout(() => { $("tok-created-copy").textContent = "Copy"; }, 1200);
+});
+$("tok-created-close").addEventListener("click", () => {
+  $("tok-created").hidden = true;
+  $("tok-created-secret").textContent = "";
+});
+
+$("tok-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const quota = intOrNull($("tf-quota").value);
+  let expires = null;
+  if (!$("tf-never").checked) {
+    const ms = new Date($("tf-expires").value).getTime();
+    if (Number.isNaN(ms)) { $("tf-error").textContent = "expires: pick a date and time, or never"; return; }
+    expires = Math.floor(ms / 1000);
+  }
+  const body = {
+    name: $("tf-name").value, note: $("tf-note").value, tz: $("tf-tz").value, expires,
+    windows: readWindows(),
+    rate_per_min: intOrNull($("tf-rate").value),
+    max_concurrent: intOrNull($("tf-conc").value),
+    quota: quota === null ? null : { period: $("tf-period").value, tokens: quota },
+  };
+  try {
+    if (editingId) {
+      await api(`/api/tokens/${encodeURIComponent(editingId)}`, { method: "PATCH", body: JSON.stringify(body) });
+    } else {
+      const t = await api("/api/tokens", { method: "POST", body: JSON.stringify(body) });
+      showSecret(`Secret for "${t.name}"`, t.secret);
+    }
+  } catch (err) {
+    $("tf-error").textContent = err.message;
+    return;
+  }
+  $("tok-form").hidden = true;
+  loadTokens();
+});
 
 // markdown renderer + copyText live in md.js (shared with the public
 // share viewer page)

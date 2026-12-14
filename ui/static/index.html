@@ -26,6 +26,7 @@
       <nav class="tabs">
         <button id="tab-btn-manage" class="tab active">Manage</button>
         <button id="tab-btn-monitor" class="tab">Monitor</button>
+        <button id="tab-btn-tokens" class="tab">Tokens</button>
         <button id="tab-btn-chat" class="tab">Chat</button>
       </nav>
       <div id="status-pill" class="pill pill-off">no model</div>
@@ -59,22 +60,19 @@
           <code id="api-url" class="token api-url"></code>
           <button id="url-copy" class="btn small-btn">Copy URL</button>
         </div>
-        <p>Bearer token (send as <code>Authorization: Bearer …</code>).
-          Renewing invalidates the old token immediately:</p>
         <div class="row token-row">
-          <code id="token-value" class="token">••••••••••••••••••••</code>
-          <button id="token-show" class="btn ghost small-btn">Show</button>
-          <button id="token-copy" class="btn small-btn">Copy</button>
-          <button id="token-renew" class="btn danger small-btn">Renew</button>
+          <p class="spacer">Clients send an API token as <code>Authorization: Bearer …</code>.
+            Each token has its own restrictions and usage.</p>
+          <button id="open-tokens" class="btn small-btn">Manage tokens</button>
         </div>
         <pre class="log small" id="curl-example"></pre>
         <div class="bind-block">
           <h3>Model serving bind</h3>
           <p class="muted small-note">Where the vLLM container listens.
             Applies on the next model start. Wherever it binds, the model
-            port requires the same bearer token as the proxy (only
-            <code>/health</code> and <code>/metrics</code> stay open).
-            A renewed token reaches this port on the next model start.</p>
+            port accepts only the UI's internal key, so clients go through
+            the token-gated endpoint above (only <code>/health</code> and
+            <code>/metrics</code> stay open).</p>
           <div class="row bind-row">
             <select id="bind-host"></select>
             <input id="bind-port" type="number" min="1" max="65535" placeholder="port">
@@ -127,6 +125,93 @@
           <button id="follow-btn" class="btn ghost small-btn">Follow</button>
         </div>
         <pre id="log-panel" class="log"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- tokens tab -->
+  <main id="tab-tokens" hidden>
+    <section>
+      <div class="row">
+        <h2>API tokens</h2>
+        <div class="spacer"></div>
+        <button id="tok-new" class="btn small-btn">New token</button>
+      </div>
+      <div id="tok-created" class="card tok-created" hidden>
+        <p id="tok-created-title"></p>
+        <div class="row token-row">
+          <code id="tok-created-secret" class="token"></code>
+          <button id="tok-created-copy" class="btn small-btn">Copy</button>
+          <button id="tok-created-close" class="btn ghost small-btn">Done</button>
+        </div>
+        <p class="muted small-note">Show and Copy in the table fetch it again later.</p>
+      </div>
+      <form id="tok-form" class="card tok-form" hidden>
+        <h3 id="tf-title">New token</h3>
+        <div class="field"><label for="tf-name">Name</label>
+          <input id="tf-name" maxlength="64" required></div>
+        <div class="field"><label for="tf-note">Note</label>
+          <input id="tf-note" maxlength="500" placeholder="(optional)"></div>
+        <div class="field"><label for="tf-expires">Expires</label>
+          <input id="tf-expires" type="datetime-local">
+          <label class="inline-check"><input id="tf-never" type="checkbox"> never</label></div>
+        <div class="field"><label for="tf-tz">Timezone</label>
+          <select id="tf-tz"></select></div>
+        <div class="field"><label for="tf-preset">Allowed hours</label>
+          <select id="tf-preset">
+            <option value="always">Always</option>
+            <option value="weekends">Weekends</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="evenings">Weekday evenings 18:00–21:00</option>
+            <option value="custom">Custom</option>
+          </select>
+          <button id="tf-add-window" type="button" class="btn ghost small-btn">Add window</button></div>
+        <div id="tf-windows" class="win-list"></div>
+        <div class="field"><label for="tf-rate">Requests / minute</label>
+          <input id="tf-rate" type="number" min="1" max="10000" placeholder="no limit"></div>
+        <div class="field"><label for="tf-conc">Max concurrent</label>
+          <input id="tf-conc" type="number" min="1" max="64" placeholder="no limit"></div>
+        <div class="field"><label for="tf-quota">Token quota</label>
+          <input id="tf-quota" type="number" min="1" placeholder="no quota">
+          <select id="tf-period" aria-label="quota period">
+            <option value="day">per day</option>
+            <option value="month">per month</option>
+          </select></div>
+        <div class="row">
+          <button type="submit" class="btn small-btn">Save</button>
+          <button id="tf-cancel" type="button" class="btn ghost small-btn">Cancel</button>
+          <span id="tf-error" class="error"></span>
+        </div>
+      </form>
+      <div class="card table-card">
+        <table class="tok-table">
+          <thead><tr><th>Name</th><th>Status</th><th>Restrictions</th><th>Last 24 h</th>
+            <th>Last used</th><th></th></tr></thead>
+          <tbody id="tok-rows"></tbody>
+        </table>
+        <p id="tok-empty" class="muted" hidden>No tokens yet.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Usage</h2>
+      <div class="row usage-controls">
+        <div id="usage-range" class="row">
+          <button class="btn ghost small-btn" data-range="24h" aria-pressed="true">24 h</button>
+          <button class="btn ghost small-btn" data-range="7d" aria-pressed="false">7 d</button>
+          <button class="btn ghost small-btn" data-range="30d" aria-pressed="false">30 d</button>
+        </div>
+        <select id="usage-token" aria-label="token"></select>
+      </div>
+      <div id="usage-charts" class="charts-grid"></div>
+      <h3>Recent requests</h3>
+      <div class="card table-card">
+        <table class="tok-table">
+          <thead><tr><th>Time</th><th>Token</th><th>Request</th><th>Status</th>
+            <th>Tokens</th><th>Duration</th><th>IP</th><th>Denied</th></tr></thead>
+          <tbody id="req-rows"></tbody>
+        </table>
+        <p id="req-empty" class="muted" hidden>No requests since the UI started.</p>
       </div>
     </section>
   </main>
