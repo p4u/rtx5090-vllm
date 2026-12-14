@@ -29,7 +29,9 @@ from starlette.background import BackgroundTask
 
 import browse
 import pyexec
+import serve
 import state
+import tokens
 import vllm_mgr
 
 UI_PASSWORD = os.environ.get("UI_PASSWORD", "")
@@ -73,7 +75,11 @@ async def _no_stale_assets(request: Request, call_next):
         resp.headers["Cache-Control"] = "no-cache"
     return resp
 launcher = vllm_mgr.Launcher()
-_signer = TimestampSigner(state.load()["session_secret"])
+_state = state.load()
+_signer = TimestampSigner(_state["session_secret"])
+# In-memory token store for the /v1 gate; management endpoints swap in each
+# saved token list. Usage lives in its own file so counters never touch state.json.
+store = tokens.Store(_state["tokens"], state.DATA_DIR / "usage.json")
 
 # Upstream client for the OpenAI proxy and health/metrics probes.
 # read=None is mandatory: long generations / SSE streams exceed any default.
@@ -99,11 +105,14 @@ def require_session(request: Request) -> None:
         raise HTTPException(401, "not logged in")
 
 
-def require_token(request: Request) -> None:
-    auth = request.headers.get("authorization", "")
-    token = auth[7:] if auth.lower().startswith("bearer ") else ""
-    if not token or not hmac.compare_digest(token, state.load()["api_token"]):
-        raise HTTPException(401, "invalid or missing API token")
+def _client_ip(request: Request) -> str:
+    """Behind serve.py's TLS demux every connection comes from loopback, so the
+    demux's record of the real peer is used. X-Forwarded-For is client-controlled
+    and never read."""
+    host = request.client.host if request.client else ""
+    if UI_TLS_ACTIVE and host in ("127.0.0.1", "::1"):
+        return serve.PEERS.get(request.client.port, host)
+    return host
 
 
 @app.post("/auth/login")
@@ -146,10 +155,17 @@ def _upstream_auth(info: dict | None) -> dict:
     return {"Authorization": f"Bearer {key}"} if key else {}
 
 
+def _pin_payload(payload: dict, info: dict | None) -> None:
+    """Point a request at the name a strict engine answers to (Basalt 404s
+    anything but its --alias; clients send "default", a run.sh key, …)."""
+    served = vllm_mgr.container_served_model(info)
+    if served:
+        payload["model"] = served
+
+
 def _pin_model(body: bytes, info: dict | None) -> bytes:
-    """Point a JSON request body at the name a strict engine answers to (Basalt
-    404s anything but its --alias; clients send "default", a run.sh key, …).
-    Untouched when the engine takes any name or the body is not a JSON object."""
+    """_pin_payload for a raw body; untouched when the engine takes any name or
+    the body is not a JSON object."""
     served = vllm_mgr.container_served_model(info)
     if not served or not body:
         return body
@@ -159,7 +175,7 @@ def _pin_model(body: bytes, info: dict | None) -> bytes:
         return body
     if not isinstance(payload, dict) or payload.get("model") == served:
         return body
-    payload["model"] = served
+    _pin_payload(payload, info)
     return json.dumps(payload).encode()
 
 
@@ -256,11 +272,27 @@ async def _cert_renewer():
         await asyncio.sleep(24 * 3600)
 
 
+async def _usage_flusher():
+    while True:
+        try:
+            store.maybe_flush()
+        except Exception as e:
+            print(f"[tokens] usage.json write failed: {e}", flush=True)
+        await asyncio.sleep(5)
+
+
 @app.on_event("startup")
 async def _start_sampler():
     asyncio.create_task(_sampler())
+    asyncio.create_task(_usage_flusher())
     if UI_TLS_ACTIVE:
         asyncio.create_task(_cert_renewer())
+
+
+@app.on_event("shutdown")
+async def _flush_usage():
+    if store.dirty:
+        store.flush()
 
 
 @app.get("/api/history")
@@ -959,41 +991,118 @@ HOP_BY_HOP = {"connection", "keep-alive", "transfer-encoding", "upgrade",
               "proxy-authenticate", "proxy-authorization", "te", "trailer", "host"}
 
 
+def _oai_error(status: int, code: str, message: str,
+               type_: str = "invalid_request_error", retry_after: int | None = None):
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else {}
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
+    return JSONResponse({"error": {"message": message, "type": type_, "code": code}},
+                        status_code=status, headers=headers)
+
+
+def _unreachable(message: str) -> JSONResponse:
+    return JSONResponse({"error": {"message": message, "type": "service_unavailable"}},
+                        status_code=503)
+
+
 @app.api_route("/v1/{path:path}",
                methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"])
 async def proxy(path: str, request: Request):
-    require_token(request)
-    base, info = await _upstream()
-    if not base:
-        return JSONResponse(
-            {"error": {"message": "no model is running — start one from the UI",
-                       "type": "service_unavailable"}}, status_code=503)
-    headers = {k: v for k, v in request.headers.items()
-               if k.lower() not in HOP_BY_HOP and k.lower() != "authorization"}
-    headers.update(_upstream_auth(info))
-    content = request.stream()
-    # A strict engine needs the body's "model" rewritten, so that one case reads
-    # the body whole; everything else still streams through untouched.
-    if request.method == "POST" and vllm_mgr.container_served_model(info):
-        content = _pin_model(await request.body(), info)
-        headers.pop("content-length", None)
-    upstream_req = client.build_request(
-        request.method, f"{base}/v1/{path}",
-        headers=headers, params=request.query_params,
-        content=content)
+    auth = request.headers.get("authorization", "")
+    bearer = auth[7:] if auth[:7].lower() == "bearer " else None
+    ticket, denial = store.begin(bearer, request.method, request.url.path,
+                                 _client_ip(request), request.headers.get("user-agent", ""))
+    if denial:
+        return _oai_error(denial.status, denial.code, denial.message, denial.type,
+                          denial.retry_after)
+    handed_off = False
     try:
-        upstream = await client.send(upstream_req, stream=True)
-    except httpx.HTTPError:
-        return JSONResponse(
-            {"error": {"message": "model is booting or unreachable — try again shortly",
-                       "type": "service_unavailable"}}, status_code=503)
-    resp_headers = {k: v for k, v in upstream.headers.items()
-                    if k.lower() not in HOP_BY_HOP}
-    # aiter_raw passes bytes through untouched (no decompress/re-buffer), so
-    # SSE chunks flush incrementally and content-encoding stays valid.
-    return StreamingResponse(
-        upstream.aiter_raw(), status_code=upstream.status_code,
-        headers=resp_headers, background=BackgroundTask(upstream.aclose))
+        base, info = await _upstream()
+        if not base:
+            ticket.status = 503
+            return _unreachable("no model is running — start one from the UI")
+        headers = {k: v for k, v in request.headers.items()
+                   if k.lower() not in HOP_BY_HOP
+                   and k.lower() not in ("authorization", "accept-encoding")}
+        headers.update(_upstream_auth(info))
+        # A compressed response could not be read for usage.
+        headers["accept-encoding"] = "identity"
+        content, body_bytes, drop_usage_chunk = request.stream(), 0, False
+        if request.method == "POST":
+            # One parse decides what is forwarded, so the engine sees exactly the
+            # stream flags the proxy checked (duplicate keys collapse here).
+            content = await request.body()
+            body_bytes = len(content)
+            headers.pop("content-length", None)
+            try:
+                payload = json.loads(content)
+            except (ValueError, UnicodeDecodeError):
+                payload = None
+            if isinstance(payload, dict):
+                stream, opts = payload.get("stream"), payload.get("stream_options")
+                if (stream is not None and type(stream) is not bool) or \
+                        (opts is not None and not isinstance(opts, dict)):
+                    ticket.status = 400
+                    return _oai_error(400, "invalid_stream_flag",
+                                      "`stream` must be true, false or null, and "
+                                      "`stream_options` an object or null")
+                if stream is True and ("/" + path).endswith("/completions"):
+                    opts = opts or {}
+                    drop_usage_chunk = opts.get("include_usage") is not True
+                    payload["stream_options"] = {**opts, "include_usage": True}
+                _pin_payload(payload, info)
+                content = json.dumps(payload).encode()
+        upstream_req = client.build_request(
+            request.method, f"{base}/v1/{path}",
+            headers=headers, params=request.query_params,
+            content=content)
+        try:
+            upstream = await client.send(upstream_req, stream=True)
+        except httpx.HTTPError:
+            ticket.status = 503
+            return _unreachable("model is booting or unreachable — try again shortly")
+        ticket.status = upstream.status_code
+        resp_headers = {k: v for k, v in upstream.headers.items()
+                        if k.lower() not in HOP_BY_HOP}
+        ctype = upstream.headers.get("content-type", "").split(";")[0].strip().lower()
+        encoded = "content-encoding" in upstream.headers
+        if not encoded and ctype == "text/event-stream":
+            meter = tokens.SSEMeter(drop_usage_chunk)
+            resp_headers.pop("content-length", None)
+        elif not encoded and ctype == "application/json":
+            meter = tokens.JSONMeter()
+        else:
+            meter = tokens.RawMeter()
+        ticket.meter, ticket.body_bytes = meter, body_bytes
+        ticket.completion_call = (request.method == "POST" and 200 <= upstream.status_code < 300
+                                  and (encoded or ctype in ("text/event-stream", "application/json")))
+
+        async def body():
+            try:
+                async for chunk in upstream.aiter_raw():
+                    for part in meter.feed(chunk):
+                        yield part
+                rest = meter.close()
+                if rest:
+                    yield rest
+            finally:
+                ticket.release()       # site 2; no await: may run in a cancelled scope
+
+        async def close():
+            try:
+                await upstream.aclose()
+            finally:
+                ticket.release()       # site 3: backstop for a body never started
+
+        resp = StreamingResponse(body(), status_code=upstream.status_code,
+                                 headers=resp_headers, background=BackgroundTask(close))
+        handed_off = True
+        return resp
+    finally:
+        # Site 1: the handler raised (ClientDisconnect, …) or answered itself
+        # (400, 503) before a response took the ticket over.
+        if not handed_off:
+            ticket.release()
 
 
 # ─── static frontend ────────────────────────────────────────────────────────

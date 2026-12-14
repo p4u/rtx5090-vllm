@@ -22,6 +22,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# app.py imports `serve` for PEERS; run as a script this module is __main__,
+# and without the alias that import would load a second, empty copy.
+sys.modules.setdefault("serve", sys.modules[__name__])
 
 import uvicorn
 
@@ -32,6 +35,9 @@ TLS_ACTIVE = bool(os.environ.get("UI_TLS_ACTIVE", "").strip())
 UI_PORT = 443 if TLS_ACTIVE else int(os.environ.get("UI_PORT", "8090").strip() or "8090")
 INTERNAL_PORT = 8443          # loopback-only TLS listener behind the demux
 CERT_BASE = os.path.join("ui", "data", "certs", "live", UI_DOMAIN)
+# Real client address per spliced connection, keyed by the local port of the
+# demux's socket to uvicorn (what uvicorn reports as the client port).
+PEERS: dict[int, str] = {}
 
 
 async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
@@ -59,8 +65,13 @@ async def _handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
             return
         if first == b"\x16":          # TLS handshake → splice to uvicorn
             up_r, up_w = await asyncio.open_connection("127.0.0.1", INTERNAL_PORT)
-            up_w.write(first)
-            await asyncio.gather(_pump(reader, up_w), _pump(up_r, writer))
+            port = up_w.get_extra_info("sockname")[1]
+            PEERS[port] = writer.get_extra_info("peername")[0]
+            try:
+                up_w.write(first)
+                await asyncio.gather(_pump(reader, up_w), _pump(up_r, writer))
+            finally:
+                PEERS.pop(port, None)
             return
         # plain HTTP → one 301 and close
         line = first + await asyncio.wait_for(reader.readline(), timeout=10)
