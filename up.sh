@@ -95,12 +95,10 @@ else
     && echo "up.sh: warning — UI_TLS is set but the UI is serving plain http (no certificate; see make ui-logs)" >&2
 fi
 
-# The UI mints the bearer token that gates its OpenAI proxy; handing the same
-# token to the model keeps the model's own port from being open tokenless,
-# exactly as a launch from the UI would. state.json exists once the app has
-# imported, which the readiness probe above has already proven.
-TOKEN="$(python3 -c "import json;print(json.load(open('ui/data/state.json'))['api_token'])" 2>/dev/null || true)"
-[[ -n "$TOKEN" ]] || echo "up.sh: warning — could not read the UI token; the model port will not be gated" >&2
+# The model's port takes the UI's internal upstream_key (api_token on a UI still
+# on the old code), so clients reach it only through the token-gated proxy.
+# state.json exists once the app has imported, as the probe above proved.
+TOKEN="$(python3 -c "import json;s=json.load(open('ui/data/state.json'));print(s.get('upstream_key') or s.get('api_token') or '')" 2>/dev/null || true)"
 
 # ── 3. the model ────────────────────────────────────────────────────────────
 # Only an EXPLICIT MODEL= switches what is served. A bare `make` re-run must not
@@ -117,6 +115,11 @@ if [[ "$running_key" == "$MODEL" && "$running_state" == "true" ]]; then
   step "Model '$MODEL' already running — leaving it alone"
   [[ -z "$MODEL_EXPLICIT" ]] && echo "    (switch with: make up MODEL=<key>; keys: make list)"
 else
+  # Never start a tokenless model: without a key its port is open to anyone.
+  if [[ -z "$TOKEN" && -z "${VLLM_API_KEY:-}" ]]; then
+    echo "up.sh: could not read the model key from ui/data/state.json; restart the UI (make ui) and re-run" >&2
+    exit 1
+  fi
   step "Starting model '$MODEL'"
   echo "    first run for a model downloads its weights, and a llama.cpp-backed"
   echo "    one also compiles its image (~20 min) — later runs skip both."

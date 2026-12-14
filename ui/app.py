@@ -1,8 +1,9 @@
 """vllm-ui — password-gated web UI + token-gated OpenAI reverse proxy.
 
 Three route classes, three gates:
-  /v1/*            Bearer-token gate (the single API token from state.json).
-                   Streaming reverse proxy to whatever vLLM container runs.
+  /v1/*            Bearer-token gate: the named API tokens of tokens.py, each
+                   with its own restrictions and usage. Streaming reverse proxy
+                   to whatever model container runs.
   /api/*, /        session-cookie gate (login with UI_PASSWORD).
   /auth/login,
   /ui-health,
@@ -148,9 +149,8 @@ async def _upstream() -> tuple[str | None, dict | None]:
 
 def _upstream_auth(info: dict | None) -> dict:
     """Authorization header for the live container's /v1 endpoints, using the
-    key IT was launched with (not the current UI token — a renewed token only
-    reaches the direct port on the next model start, and manual launches may
-    carry their own .env key). Empty for an unauthenticated container."""
+    key IT was launched with: upstream_key for UI and make launches, whatever
+    .env held for manual ones. Empty for an unauthenticated container."""
     key = vllm_mgr.container_api_key(info) if info else None
     return {"Authorization": f"Bearer {key}"} if key else {}
 
@@ -412,12 +412,13 @@ async def api_start(key: str, request: Request):
         override_args = vllm_mgr.overrides_to_args(overrides)
     except ValueError as e:
         raise HTTPException(422, str(e))
-    st = state.load()
-    st["overrides"][key] = overrides
-    st["last_model"] = key
-    state.save(st)
+
+    def remember(st):
+        st["overrides"][key] = overrides
+        st["last_model"] = key
+    st = state.mutate(remember)
     await launcher.start(key, override_args, bind=st.get("serve_bind"),
-                         api_key=st["api_token"])
+                         api_key=st["upstream_key"])
     return {"ok": True, "key": key, "args": override_args}
 
 
@@ -513,16 +514,115 @@ async def api_gpu(request: Request):
     return {"available": stats is not None, **(stats or {})}
 
 
-@app.get("/api/token")
-async def api_token(request: Request):
-    require_session(request)
-    return {"token": state.load()["api_token"]}
+# ─── API tokens (session-gated) ─────────────────────────────────────────────
+# Changes go through state.mutate and reach the in-memory store only after the
+# save. Secrets leave only through the no-store create, show and rotate replies.
+
+NO_STORE = {"Cache-Control": "no-store"}
+_TOKEN_PUBLIC = ("id", "name", "created", "enabled", "expires", "tz", "windows",
+                 "rate_per_min", "max_concurrent", "quota", "note")
+_RANGES = {"24h": 24, "7d": 7 * 24, "30d": 30 * 24}
 
 
-@app.post("/api/token/renew")
-async def api_token_renew(request: Request):
+def _token_public(tok: dict) -> dict:
+    return {**{k: tok.get(k) for k in _TOKEN_PUBLIC}, "prefix": tok["secret"][:10]}
+
+
+async def _json_body(request: Request):
+    try:
+        return json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(422, "body: must be JSON")
+
+
+def _find_token(toks: list, tid: str) -> dict:
+    for t in toks:
+        if t["id"] == tid:
+            return t
+    raise HTTPException(404, "unknown token")
+
+
+def _save_tokens(fn) -> list:
+    """Run fn on the saved token list, save, then swap the store in."""
+    try:
+        st = state.mutate(lambda st: fn(st["tokens"]))
+    except tokens.Invalid as e:
+        raise HTTPException(422, str(e))
+    store.set_tokens(st["tokens"])
+    return st["tokens"]
+
+
+@app.get("/api/tokens")
+async def api_tokens_list(request: Request):
     require_session(request)
-    return {"token": state.renew_token()}
+    return {"tokens": [{**_token_public(t), **store.summary(t)} for t in store.tokens.values()],
+            "timezones": tokens.TIMEZONES}
+
+
+@app.post("/api/tokens")
+async def api_tokens_create(request: Request):
+    require_session(request)
+    try:
+        fields = tokens.validate(await _json_body(request), partial=False)
+    except tokens.Invalid as e:
+        raise HTTPException(422, str(e))
+    new = tokens.new_token(**fields)
+
+    def add(toks):
+        if len(toks) >= tokens.MAX_TOKENS:
+            raise HTTPException(422, f"tokens: at most {tokens.MAX_TOKENS}")
+        toks.append(new)
+    _save_tokens(add)
+    return JSONResponse(new, headers=NO_STORE)
+
+
+@app.get("/api/tokens/usage")
+async def api_tokens_usage(request: Request, range: str = "24h", token: str | None = None):
+    require_session(request)
+    if range not in _RANGES:
+        raise HTTPException(422, "range: must be 24h, 7d or 30d")
+    return {"buckets": store.buckets(_RANGES[range], token)}
+
+
+@app.get("/api/tokens/requests")
+async def api_tokens_requests(request: Request, token: str | None = None, limit: int = 100):
+    require_session(request)
+    if not 1 <= limit <= 1000:
+        raise HTTPException(422, "limit: must be from 1 to 1000")
+    return {"requests": store.requests(token, limit)}
+
+
+@app.get("/api/tokens/{tid}/secret")
+async def api_tokens_secret(tid: str, request: Request):
+    require_session(request)
+    tok = _find_token(list(store.tokens.values()), tid)
+    return JSONResponse({"secret": tok["secret"]}, headers=NO_STORE)
+
+
+@app.patch("/api/tokens/{tid}")
+async def api_tokens_update(tid: str, request: Request):
+    require_session(request)
+    try:
+        fields = tokens.validate(await _json_body(request), partial=True)
+    except tokens.Invalid as e:
+        raise HTTPException(422, str(e))
+    toks = _save_tokens(lambda toks: _find_token(toks, tid).update(fields))
+    return _token_public(_find_token(toks, tid))
+
+
+@app.post("/api/tokens/{tid}/rotate")
+async def api_tokens_rotate(tid: str, request: Request):
+    require_session(request)
+    secret = tokens.new_secret()
+    _save_tokens(lambda toks: _find_token(toks, tid).update(secret=secret))
+    return JSONResponse({"secret": secret}, headers=NO_STORE)
+
+
+@app.delete("/api/tokens/{tid}")
+async def api_tokens_delete(tid: str, request: Request):
+    require_session(request)
+    _save_tokens(lambda toks: toks.remove(_find_token(toks, tid)))
+    return {"ok": True}
 
 
 # ─── chat sharing ───────────────────────────────────────────────────────────

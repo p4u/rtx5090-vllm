@@ -31,12 +31,16 @@ FIELDS = ("name", "note", "enabled", "expires", "tz", "windows",
           "rate_per_min", "max_concurrent", "quota")
 
 
+def new_secret() -> str:
+    return "sk-vl-" + secrets.token_urlsafe(32)
+
+
 def new_token(name: str, secret: str | None = None, **fields) -> dict:
     """An unrestricted token; fields (already validated) override the defaults."""
     tok = {
         "id": "tok_" + secrets.token_hex(4),
         "name": name,
-        "secret": secret or "sk-vl-" + secrets.token_urlsafe(32),
+        "secret": secret or new_secret(),
         "created": int(time.time()),
         "enabled": True,
         "expires": None,
