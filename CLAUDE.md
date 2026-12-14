@@ -8,8 +8,11 @@ OpenAI-compatible API on `:8080`. `pi.models.json` is the model registry for the
 [pi coding agent](https://github.com/earendil-works/pi) so it can talk to that
 server.
 
-There is no build, no test suite, no linter — this repo is bash + JSON config.
-"Testing" means booting a model on the real GPU and hitting it with a request.
+There is no build and no linter — this repo is bash + JSON config plus the
+web UI. "Testing" a model means booting it on the real GPU and hitting it with
+a request. The UI's Python has unit tests: `make test-ui` runs them in a
+throwaway `vllm-ui` container (`--network none`, no docker socket,
+`VLLM_UI_DATA_DIR` pointed off `ui/data`). Never run them in the live `vllm-ui`.
 
 ## Commands
 
@@ -19,7 +22,9 @@ idempotent: already-running pieces are left alone — **including the model**.
 Only an explicit `MODEL=` switches what is served; a bare `make` keeps whatever
 the container holds (e.g. a model picked in the UI) and uses `DEFAULT_MODEL`
 (`qwen4-uncensored`) only when no model container exists. It also hands the model the
-UI's bearer token, so a `make`-launched model port is gated exactly like a
+UI's internal `upstream_key` (falling back to `api_token` for a UI on older
+code, and refusing to start a model with neither), so a `make`-launched model
+port is gated exactly like a
 UI-launched one.
 
 `up.sh`'s UI readiness probe must follow how the UI actually binds: it listens
@@ -63,6 +68,7 @@ benchmarks/security/bench.sh key ...  # security review + patch benchmark → be
 docker ps                            # healthy/unhealthy state of the `vllm` container
 ./run-ui.sh                          # web UI + token-gated OpenAI proxy on :8090
 ./stop-ui.sh | ./logs-ui.sh          # manage the vllm-ui container
+make test-ui                         # UI unit tests in a throwaway container
 ```
 
 Single-model verification (the closest thing to "running one test"):
@@ -187,8 +193,7 @@ differs from the other two in ways the stack absorbs:
 - It answers to **one** model name (`--alias` = the key) and 404s the rest, so
   `SERVED_ALIASES` cannot apply. run.sh stamps `vllm.served-model=<key>` and the
   UI proxy / `/api/chat` / the tool loop rewrite the body's `model` to it
-  (`_pin_model`; only for strict engines — everything else still streams
-  through byte-exact). `test-all-models.sh` and `bench-speed.sh` send the key.
+  (`_pin_payload`/`_pin_model`; only for strict engines). `test-all-models.sh` and `bench-speed.sh` send the key.
 - The key goes in only as `--api-key[-file]`: run.sh passes it as env
   `BASALT_API_KEY` (what the proxy and watchdog read back) and a `/bin/sh`
   wrapper entrypoint writes it to a 0600 file for `--api-key-file`, so it stays
@@ -285,8 +290,11 @@ externally (cron / systemd timer) — it is one-shot by design, do not loop it.
 FastAPI app + vanilla-JS frontend, run by `run-ui.sh` as container `vllm-ui`
 (`--network host`, docker socket + repo mounted at its identical host path,
 non-root). Password gate = `UI_PASSWORD` env; the OpenAI API is re-served at
-`:8090/v1` behind a single bearer token (state in `ui/data/state.json`,
-gitignored). The Monitor tab's history charts are fed by an in-memory 5s
+`:8090/v1` behind named API tokens (`ui/tokens.py`; tokens in
+`ui/data/state.json`, usage in `ui/data/usage.json`, both gitignored and 0600).
+Each token can carry an expiry, time windows, a rate limit, a concurrency cap
+and a daily or monthly LLM-token quota; the Tokens tab manages them through
+session-gated `/api/tokens*`. The Monitor tab's history charts are fed by an in-memory 5s
 sampler in `app.py` (`HISTORY` ring, last hour — cleared on UI restart by
 design). Chat web browsing (`ui/browse.py`): `/api/chat` with
 `"browsing": true` runs a server-side tool loop — `web_search`/`web_fetch`
@@ -313,10 +321,12 @@ Key contracts to preserve when editing:
   "Model serving bind", persisted as `serve_bind` in state): unset = pass no
   `HOST_IP`/`HOST_PORT` so run.sh applies `.env`; an explicit choice is passed
   as real env vars (which win over `.env`). Every UI launch also sets
-  `VLLM_API_KEY` to the UI's bearer token — run.sh forwards it into the
-  container, so the model's direct /v1 port is never tokenless wherever it
-  binds (/health + /metrics stay open; the proxy authenticates upstream with
-  the key from `docker inspect` Env, so token renewal never breaks it). The
+  `VLLM_API_KEY` to `upstream_key`, an internal key no client holds — run.sh
+  forwards it into the container, so the model's direct /v1 port is reachable
+  only through the proxy's token checks wherever it binds (/health + /metrics
+  stay open; the proxy authenticates upstream with the key from
+  `docker inspect` Env, so it also serves containers launched with another
+  key). The
   UI image ships `iproute2` because run.sh's `BIND_CIDR` path shells out to
   `ip`.
 - `ui/vllm_mgr.py` **structurally parses `run.sh`**: `select_model()`'s
@@ -330,6 +340,19 @@ Key contracts to preserve when editing:
 - The proxy derives the upstream address from `docker inspect vllm`
   (PortBindings, `0.0.0.0`→`127.0.0.1`), so it also serves models launched
   manually, wherever they bound.
+- The `/v1` proxy is **not** byte-exact for a POST whose body is a JSON
+  object: it parses the body once, rejects a non-boolean `stream` (400),
+  forwards `json.dumps` of it, asks streaming `/completions` and
+  `/chat/completions` for `include_usage` and strips that injected usage-only
+  chunk unless the client asked for it. Every other SSE event passes unchanged,
+  one whole event per write; upstream always gets `Accept-Encoding: identity`.
+- Each accepted `/v1` request holds one idempotent `release()` (in-flight
+  count, usage, log entry), called from the handler's guard, the body
+  generator's `finally` (no `await` there) and the response's `BackgroundTask`.
+  Keep all three when touching the proxy, or concurrency slots leak.
+- The client IP comes from `serve.PEERS` behind the TLS demux (serve.py
+  aliases itself as module `serve`, since it runs as `__main__`), else the TCP
+  peer; `X-Forwarded-For` is never read.
 
 ## Adding a new model
 

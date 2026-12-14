@@ -342,19 +342,17 @@ class Launcher:
         # Serving bind: an explicit UI choice is passed as real env vars, which
         # beat .env inside run.sh. With no UI choice the launcher passes
         # nothing and run.sh applies its own defaults (.env HOST_IP/BIND_CIDR/
-        # HOST_PORT). Anything but 127.0.0.1 exposes raw, tokenless vLLM on
-        # that interface — the UI warns, the proxy keeps working either way.
+        # HOST_PORT). Anything but 127.0.0.1 exposes the model port (gated by
+        # upstream_key) on that interface; the proxy keeps working either way.
         env = dict(os.environ)
         bind = bind or {}
         if bind.get("host"):
             env["HOST_IP"] = bind["host"]
         if bind.get("port"):
             env["HOST_PORT"] = str(bind["port"])
-        # The model port itself is never open tokenless: run.sh forwards
-        # VLLM_API_KEY into the vLLM container, gating its /v1 endpoints with
-        # the same bearer token as the proxy (env, not argv — keeps the secret
-        # out of the launch log). Renewing the token in the UI applies to the
-        # direct port on the NEXT model start.
+        # The model port only takes the UI's internal upstream_key, which run.sh
+        # forwards into the container (env, not argv — keeps the secret out of
+        # the launch log), so clients must go through the proxy's token checks.
         if api_key:
             env["VLLM_API_KEY"] = api_key
         bind_note = f" [bind {env.get('HOST_IP', '.env default')}:{env.get('HOST_PORT', '.env default')}]"

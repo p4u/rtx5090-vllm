@@ -45,7 +45,7 @@ Every model in the lineup has been booted and completion-tested on a real
 - **Docker** with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
   (`--runtime nvidia --gpus all` must work).
 - **`curl`**, **`git`** and **`python3`** — `git` clones the llama.cpp fork for
-  `RUNTIME=llamacpp` models, `python3` reads the UI token and validates JSON.
+  `RUNTIME=llamacpp` models, `python3` reads the UI's model key and validates JSON.
 - **`jq`** for the test scripts (`test-chat.sh`, `bench-ctx.sh`).
 - **`hf` CLI** (`pip install "huggingface_hub[hf_xet]"`) for fast downloads —
   optional, a Docker-based fallback is built in.
@@ -84,7 +84,7 @@ healthcheck, and prints where everything is:
 ==> Up.
 
   web UI      : http://localhost:8090/
-  OpenAI API  : http://localhost:8090/v1   (bearer token — API access panel in the UI)
+  OpenAI API  : http://localhost:8090/v1   (bearer token — Tokens tab in the UI)
   model       : qwen4-uncensored
 ```
 
@@ -158,7 +158,7 @@ curl http://localhost:8080/v1/chat/completions \
 
 A dockerized management UI + authenticated API gateway. Switch models with a
 click, tune launch flags, watch live vLLM metrics/logs/GPU stats, and gate the
-OpenAI API behind a bearer token.
+OpenAI API behind named bearer tokens, each with its own limits and usage.
 
 `make` already started it. To manage it on its own:
 
@@ -167,22 +167,25 @@ OpenAI API behind a bearer token.
 make ui                      # build + start the vllm-ui container
 make ui-logs                 # follow its logs
 make ui-stop                 # stop it
+make test-ui                 # the UI's unit tests, in a throwaway container
 # open http://<host>:8090/  → log in with UI_PASSWORD
 ```
 
-The API access panel is the first thing shown: the OpenAI endpoint URL, the
-bearer token, and a copy-paste curl. Set `UI_DOMAIN` in `.env` (bare hostname,
+The API access panel is the first thing shown: the OpenAI endpoint URL, a
+copy-paste curl, and a link to the Tokens tab. Set `UI_DOMAIN` in `.env` (bare hostname,
 or a full `https://` origin when behind a TLS proxy) and the UI builds the
 displayed URL from it instead of the browser's address.
 
 ### A quick tour
 
-**Hand out one endpoint and one token.** The whole API surface is on the first
-screen: the URL to paste into any OpenAI client, a bearer token you can show,
-copy or renew (renewing kills the old one instantly), and the bind address the
-model itself listens on — which is never tokenless, wherever it binds.
+**Hand out one endpoint and a token per client.** The whole API surface is on
+the first screen: the URL to paste into any OpenAI client, a curl example, and
+the bind address the model itself listens on — which only the UI can call,
+wherever it binds. The **Tokens** tab issues one token per client, each with
+its own expiry, allowed hours, rate limit, concurrency cap and token quota,
+and shows who used the API, when, from where and how much.
 
-![API access panel: OpenAI endpoint URL, masked bearer token with show/copy/renew, a copy-paste curl example, and the model serving bind selector](docs/images/ui-api-access.png)
+![API access panel: OpenAI endpoint URL, a copy-paste curl example, and the model serving bind selector](docs/images/ui-api-access.png)
 
 **Watch the card while it works.** The Monitor tab samples the GPU and the
 engine every 5 seconds and keeps an hour of history — utilization, VRAM,
@@ -238,8 +241,19 @@ revoking kills the link instantly.
   container, `nvidia-smi` details, and a follow-mode log panel. (A
   `RUNTIME=llamacpp` model publishes fewer counters than vLLM — no KV-usage
   ratio and no latency histograms — so those tiles read `—`.)
-- **API access panel** — a single bearer token for the OpenAI API, with
-  show/copy/**renew** (renewing invalidates the old token instantly).
+- **Tokens tab** — any number of named API tokens. Each can be enabled or
+  disabled, rotated (new secret, same identity and stats) or deleted, and
+  carry an expiry, allowed hours (weekday sets and an hour range in a chosen
+  timezone, with Always/Weekends/Weekdays presets), a requests-per-minute
+  limit, a cap on concurrent requests and an LLM-token quota per day or
+  month. Denials use OpenAI's error shape (`401 invalid_api_key`,
+  `403 token_disabled|token_expired|outside_allowed_hours`,
+  `429 quota_exceeded|rate_limited|too_many_concurrent` with `Retry-After`).
+  Per-token status, totals, last use (time and IP), hourly charts for 24 h /
+  7 d / 30 d and a log of recent requests (metadata only, never bodies).
+  Usage comes from the engine's `usage`; a stream cut short is charged an
+  estimate. The client IP is the TCP peer: behind another reverse proxy it is
+  that proxy's address.
 - **Web browsing in chat** — the model can search the web and read pages,
   powered by [obscura](https://github.com/h4ckf0r0day/obscura) (a headless
   browser engine; one throwaway `docker run` per fetch — `run-ui.sh` pulls the
@@ -287,19 +301,21 @@ revoking kills the link instantly.
 
 **Security model.** The UI is password-gated (`UI_PASSWORD`). The UI also
 serves the OpenAI API at `http://<host>:8090/v1` as a reverse proxy that
-requires `Authorization: Bearer <token>`. Where the *model itself* listens is
+requires `Authorization: Bearer <token>` with a token from the Tokens tab.
+Where the *model itself* listens is
 configurable from the API access panel ("Model serving bind"): by default it
 follows `.env` (`HOST_IP` / `BIND_CIDR` / `HOST_PORT`), with presets for
 `127.0.0.1` (loopback), each of the host's configured network addresses, or
-`0.0.0.0`. **The model port is never open tokenless**: UI launches pass the
-bearer token to vLLM itself (`VLLM_API_KEY`), so the direct port demands the
-same token as the proxy wherever it binds (only `/health` and `/metrics` stay
-unauthenticated, for the healthcheck and monitoring). A renewed token reaches
-the direct port on the next model start; the proxy always works because it
-authenticates upstream with the key the live container was launched with.
-`make` does the same thing: it reads the UI's token and passes it to the
-model it starts. Set `VLLM_API_KEY` in `.env` to gate bare `make run` launches
-too:
+`0.0.0.0`. **The model port takes only the UI's internal key**: UI launches
+pass `upstream_key` from `ui/data/state.json` to the engine (`VLLM_API_KEY`),
+a key no client holds, so every client goes through the proxy and its token
+checks, wherever the model binds (only `/health` and `/metrics` stay
+unauthenticated, for the healthcheck and monitoring). The proxy authenticates
+upstream with the key the live container was launched with. `make` does the
+same: it passes `upstream_key` to the model it starts, and refuses to start a
+model when it cannot read a key. A container started before this change keeps
+its old key until a UI or `make` launch re-creates it. Set `VLLM_API_KEY` in
+`.env` to gate bare `make run` launches too:
 
 ```bash
 curl http://<host>:8090/v1/chat/completions \
@@ -328,7 +344,8 @@ password and token travel in plaintext — keep the UI behind a VPN.
 How it runs: the `vllm-ui` container mounts the docker socket and the repo (at
 its identical host path) and drives `./run.sh` — the hand-tuned launch configs
 stay the single source of truth. `make ui-stop` / `make ui-logs` manage it; the
-UI's own state (token, overrides) lives in `ui/data/` (gitignored).
+UI's own state (tokens, the model key, overrides, usage counters) lives in
+`ui/data/` (gitignored, files mode 0600).
 
 ---
 

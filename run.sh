@@ -884,9 +884,10 @@ RUN_ARGS=(
 
 # Optional bearer token gating vLLM's own /v1 endpoints (vLLM reads
 # VLLM_API_KEY; equivalent to --api-key but passed as env so the secret never
-# shows up in `ps` output or launch logs). The web UI always sets this to its
-# API token so the model port is never open tokenless, wherever it binds; set
-# VLLM_API_KEY in .env to gate manual launches too. /health and /metrics stay
+# shows up in `ps` output or launch logs). The web UI and `make` set this to the
+# UI's internal upstream_key, so clients reach the model only through the
+# token-gated proxy, wherever it binds; set VLLM_API_KEY in .env to gate manual
+# launches too. /health and /metrics stay
 # unauthenticated (healthcheck + monitoring depend on that).
 # llama-server reads the same secret from LLAMA_API_KEY (its --api-key flag,
 # as env so it stays out of `ps`). Unlike vLLM it gates /metrics behind that key
