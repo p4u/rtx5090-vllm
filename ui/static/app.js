@@ -893,7 +893,8 @@ function tokenRow(t) {
     el("td", { class: "small-cell", text: restrictionSummary(t) }),
     use,
     el("td", { class: "small-cell", text: u.last_used ? `${fmtAgo(u.last_used)} · ${u.last_ip}` : "never" }),
-    el("td", { class: "tok-actions" },
+    el("td", {},
+      el("div", { class: "tok-actions" },
       act("Edit", () => openForm(t)),
       act(t.enabled ? "Disable" : "Enable", () => patchToken(t.id, { enabled: !t.enabled })),
       act("Rotate", async () => {
@@ -906,7 +907,7 @@ function tokenRow(t) {
         if (!confirm(`Delete "${t.name}"? Its secret stops working at once and its usage is deleted.`)) return;
         await api(`/api/tokens/${encodeURIComponent(t.id)}`, { method: "DELETE" });
         loadTokens();
-      }, true)));
+      }, true))));
 }
 
 async function patchToken(id, body) {
