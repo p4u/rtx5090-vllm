@@ -14,7 +14,10 @@
 .DEFAULT_GOAL := up
 .PHONY: help up preflight update run list stop logs test-chat test-all bench \
         download download-all watchdog ui ui-stop ui-logs status validate \
-        build-llamacpp build-basalt build-basalt-pack bench-speed
+        build-llamacpp build-basalt build-basalt-pack bench-speed test-ui
+
+# The repo root, from this Makefile's own path (make -f works from anywhere).
+REPO_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 help: ## Show this help
 	@echo "rtx5090-vllm — available targets:"
@@ -76,6 +79,14 @@ bench: ## Context-ceiling sweep → bench-ctx-results.txt (or MODEL=<key>)
 
 bench-speed: ## Speed sweep: decode / ttft / 16K prefill / 4 at once → bench-speed-results.txt (or MODEL=<key>)
 	./bench-speed.sh $(MODEL)
+
+# A throwaway container: --network none and no docker socket, so no test can
+# reach the model or the live UI; VLLM_UI_DATA_DIR keeps it off ui/data.
+test-ui: ## UI unit tests in a throwaway vllm-ui container (needs the image: make ui)
+	docker run --rm --network none -e UI_PASSWORD=test \
+	  -e VLLM_UI_DATA_DIR=/tmp/vllm-ui-test -e PYTHONDONTWRITEBYTECODE=1 \
+	  -v "$(REPO_DIR)ui:/ui:ro" -w /ui vllm-ui \
+	  python3 -m unittest discover -s tests -v
 
 validate: ## Validate pi.models.json syntax
 	python3 -c "import json;json.load(open('pi.models.json'))" && echo "pi.models.json OK"
