@@ -41,7 +41,7 @@ def use(store, secret, prompt=0, completion=0, status=200):
 
 
 class WindowTest(unittest.TestCase):
-    """AC1."""
+    """Window matching, overnight windows and the DST change."""
 
     def check(self, windows, cases):
         for when, expected in cases:
@@ -78,7 +78,7 @@ ALL_FAIL = dict(enabled=False, expires=0, tz="Europe/Madrid",
 
 
 class AccessTest(unittest.TestCase):
-    """AC2, AC3, AC5, AC15, AC16."""
+    """The access decision: order, limiters, quota periods, status."""
 
     def test_unknown_and_oversized_bearer(self):
         store, _ = make_store([tok()])
@@ -192,7 +192,7 @@ class AccessTest(unittest.TestCase):
 
 
 class ValidationTest(unittest.TestCase):
-    """AC7 (store side; the API's 422 is in test_api)."""
+    """Validation (store side; the API's 422 is in test_api)."""
 
     def bad(self, body, field, partial=False):
         with self.assertRaises(tokens.Invalid) as cm:
@@ -236,7 +236,26 @@ class ValidationTest(unittest.TestCase):
 
 
 class UsageTest(unittest.TestCase):
-    """AC13 (store side) and AC14."""
+    """Usage persistence, rotation and deletion."""
+
+    def test_failed_flush_waits_30s_before_retry(self):
+        store, clock = make_store([tok()])
+        calls = []
+        def boom():
+            calls.append(clock.t)
+            raise OSError("disk full")
+        store.flush = boom
+        use(store, "sk-a", 1, 1)
+        clock.t += 30
+        with self.assertRaises(OSError):
+            store.maybe_flush()
+        clock.t += 5
+        self.assertFalse(store.maybe_flush())
+        self.assertEqual(len(calls), 1)
+        clock.t += 25
+        with self.assertRaises(OSError):
+            store.maybe_flush()
+        self.assertEqual(len(calls), 2)
 
     def test_flush_timing_and_rebuild(self):
         store, clock = make_store([tok(tz="Europe/Madrid", quota={"period": "day", "tokens": 50})])

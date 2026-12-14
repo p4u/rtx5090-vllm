@@ -5,8 +5,8 @@
 #   1. preflight.sh      — halt early if something required is missing
 #   2. run-ui.sh         — build + start the UI, obscura and the Python sandbox
 #   3. run.sh <model>    — build the runtime image and download weights if
-#                          missing, then serve (gated by the UI's own token, so
-#                          the model port is never open without one)
+#                          missing, then serve (gated by the UI's internal
+#                          upstream_key, so only the proxy can call the model)
 #   4. wait for the container healthcheck and print where everything is
 #
 # Already-running pieces are left alone, so this is safe to re-run: it only

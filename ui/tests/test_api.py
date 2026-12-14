@@ -1,4 +1,4 @@
-"""Session-gated /api/tokens* (AC7, AC9, AC13). Same isolation as test_proxy:
+"""Session-gated /api/tokens*: validation, secrets, rotate, delete. Same isolation as test_proxy:
 stubbed upstream, mock transport, TestClient never entered."""
 
 import json
@@ -73,6 +73,10 @@ class TokensApiTest(ApiCase):
         r = self.call("GET", f"/api/tokens/{made['id']}/secret")
         self.assertEqual((r.json()["secret"], r.headers["cache-control"]), (made["secret"], "no-store"))
         self.assertEqual(self.call("GET", "/api/tokens/tok_nope/secret").status_code, 404)
+
+    def test_deeply_nested_body_is_422(self):
+        r = self.call("POST", "/api/tokens", content=b"[" * 100000)
+        self.assertEqual(r.status_code, 422)
 
     def test_validation_422_names_the_field(self):
         w = {"days": [1], "start": "10:00", "end": "11:00"}

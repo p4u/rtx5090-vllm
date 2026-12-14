@@ -531,7 +531,7 @@ def _token_public(tok: dict) -> dict:
 async def _json_body(request: Request):
     try:
         return json.loads(await request.body())
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, RecursionError):
         raise HTTPException(422, "body: must be JSON")
 
 

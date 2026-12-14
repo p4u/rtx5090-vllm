@@ -94,11 +94,6 @@ def load() -> dict:
         return _load_locked()
 
 
-def save(state: dict) -> None:
-    with _lock:
-        _save_locked(state)
-
-
 def _save_locked(state: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp = STATE_FILE.with_suffix(".json.tmp")

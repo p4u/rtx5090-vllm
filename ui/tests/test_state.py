@@ -8,7 +8,7 @@ import state
 
 
 class MigrationTest(unittest.TestCase):
-    """AC6: migration of the single api_token, fresh installs, damaged state."""
+    """Migration of the single api_token, fresh installs, damaged state."""
 
     def setUp(self):
         helpers.reset_data_dir()

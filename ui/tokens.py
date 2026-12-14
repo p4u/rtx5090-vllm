@@ -588,6 +588,7 @@ class Store:
     def maybe_flush(self) -> bool:
         """Write when there are unsaved changes and 30 s passed since the last write."""
         if self.dirty and self.clock() - self.last_flush >= FLUSH_EVERY_S:
+            self.last_flush = self.clock()   # a failed write is retried after 30 s
             self.flush()
             return True
         return False

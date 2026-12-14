@@ -1,4 +1,4 @@
-"""The /v1 proxy against a mock upstream (AC4, AC8). No socket is opened:
+"""The /v1 proxy against a mock upstream: usage capture and release paths. No socket is opened:
 app._upstream and app.client are replaced, and the TestClient is never entered,
 so start-up tasks never run."""
 
@@ -89,7 +89,7 @@ class ProxyCase(unittest.TestCase):
 
 
 class ProxyTest(ProxyCase):
-    """AC8."""
+    """Usage injection, stripping and capture."""
 
     def test_stream_without_usage_gets_it_injected_and_stripped(self):
         events = sse(CHUNK, CHUNK, USAGE_CHUNK, b"[DONE]")
@@ -257,7 +257,7 @@ class Harness:
 
 
 class ReleaseTest(ProxyCase):
-    """AC4: in-flight back to 0 and exactly one log entry, whatever happens."""
+    """In-flight back to 0 and exactly one log entry, whatever happens."""
 
     def scenario(self, spec, upstream, **harness):
         upstream()
@@ -298,7 +298,7 @@ class ReleaseTest(ProxyCase):
                     self.scenario(spec, upstream, **harness)
 
     def test_client_abort_is_charged_the_floor(self):
-        """AC8: closed by the client after 3 events → 3 completion + prompt estimate."""
+        """Closed by the client after 3 events → 3 completion + prompt estimate."""
         gate = asyncio.Event()                    # never set: the model is still generating
         body = b'{"stream": true, "messages": [{"role": "user", "content": "hello there"}]}'
         h = self.scenario("2.3", lambda: self.up.stream(sse(CHUNK, CHUNK, CHUNK), gate=gate),

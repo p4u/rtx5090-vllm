@@ -862,6 +862,7 @@ function tokenRow(t) {
   const showBtn = el("button", { class: "btn ghost small-btn", text: "Show", onclick: async () => {
     shown = !shown;
     secretCode.textContent = shown ? await secretOf(t.id) : `${t.prefix}…`;
+    secretCode.toggleAttribute("data-shown", shown);
     showBtn.textContent = shown ? "Hide" : "Show";
   } });
   const copyBtn = el("button", { class: "btn ghost small-btn", text: "Copy", onclick: async () => {
@@ -882,6 +883,11 @@ function tokenRow(t) {
     bar.firstChild.style.width = `${pct}%`;
     use.append(bar);
   }
+  const denied = Object.entries(u.denied || {}).map(([k, v]) => `${k} ${v}`).join(", ");
+  use.append(el("div", { class: "muted small-note", text:
+    `total ${fmtCount(u.requests || 0)} req · ${fmtCount(u.prompt_tokens || 0)} prompt · ` +
+    `${fmtCount(u.completion_tokens || 0)} completion · ${fmtCount(u.errors || 0)} errors` +
+    (denied ? ` · denied: ${denied}` : "") }));
   const name = el("td", {}, el("div", { class: "tok-name", text: t.name }),
     el("div", { class: "row" }, secretCode, showBtn, copyBtn));
   if (t.note) name.append(el("div", { class: "muted small-note", text: t.note }));
@@ -917,14 +923,16 @@ async function patchToken(id, body) {
   loadTokens();
 }
 
-async function loadTokens() {
+async function loadTokens(fromPoll = false) {
   let r;
   try { r = await api("/api/tokens"); } catch { return; }
   tokenList = r.tokens || [];
   timezones = r.timezones || ["UTC"];
   const rows = $("tok-rows");
-  rows.textContent = "";
-  for (const t of tokenList) rows.append(tokenRow(t));
+  if (!(fromPoll && rows.querySelector("[data-shown]"))) {
+    rows.textContent = "";
+    for (const t of tokenList) rows.append(tokenRow(t));
+  }
   $("tok-empty").hidden = tokenList.length > 0;
   const sel = $("usage-token");
   const keep = sel.value;
@@ -977,7 +985,7 @@ async function loadRequests() {
 
 async function pollTokens() {
   clearTimeout(tokensTimer);
-  await loadTokens();
+  await loadTokens(true);
   await Promise.all([loadUsage(), loadRequests()]);
   if (!$("tab-tokens").hidden) tokensTimer = setTimeout(pollTokens, 10000);
 }
