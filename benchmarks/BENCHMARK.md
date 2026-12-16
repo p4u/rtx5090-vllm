@@ -13,7 +13,8 @@ dropped (it scored 100% on the old set), and so are the entries removed from
 the lineup.
 
 For vulnerability review and patching, see the separate
-[security benchmark](SECURITY.md).
+[security benchmark](SECURITY.md). Published, cross-model
+comparable scores (thinking off) are in the [standard benchmarks](STANDARD.md).
 
 ![Quality vs time](coding/charts/quality_vs_time.png?v=2026-12-13)
 

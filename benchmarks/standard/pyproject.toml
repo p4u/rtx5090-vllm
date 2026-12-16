@@ -1,0 +1,7 @@
+[project]
+name = "standard-bench"
+version = "0.0.0"
+requires-python = ">=3.11,<3.14"
+dependencies = ["inspect-ai==0.3.298", "inspect-evals[bfcl]==0.30.0", "openai"]
+[tool.uv]
+package = false

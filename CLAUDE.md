@@ -61,6 +61,7 @@ make up MODEL=<key>                  # same, and serve <key> (replaces the curre
 ./bench-ctx.sh [key ...]             # context-ceiling sweep → bench-ctx-results.txt
 ./bench-speed.sh [key ...]           # decode / ttft / 16K prefill / 4-way speed → bench-speed-results.txt
 benchmarks/security/bench.sh key ...  # security review + patch benchmark → benchmarks/SECURITY.md
+benchmarks/standard/bench.sh key ...  # Inspect: CyberMetric, BFCL, MMLU-Pro, BigCodeBench-Hard → benchmarks/STANDARD.md
 ./build-llamacpp.sh | ./build-basalt.sh   # build the 2nd/3rd engine images (run.sh does it on a miss)
 ./build-basalt-pack.sh <recipe>      # convert a .basalt pack locally (run.sh does it on a miss)
 ./download-model.sh <user/repo>      # or --all for DEFAULT_REPOS

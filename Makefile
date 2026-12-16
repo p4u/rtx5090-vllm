@@ -14,7 +14,7 @@
 .DEFAULT_GOAL := up
 .PHONY: help up preflight update run list stop logs test-chat test-all bench \
         download download-all watchdog ui ui-stop ui-logs status validate \
-        build-llamacpp build-basalt build-basalt-pack bench-speed test-ui
+        build-llamacpp build-basalt build-basalt-pack bench-speed bench-standard test-ui
 
 # The repo root, from this Makefile's own path (make -f works from anywhere).
 REPO_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
@@ -79,6 +79,9 @@ bench: ## Context-ceiling sweep → bench-ctx-results.txt (or MODEL=<key>)
 
 bench-speed: ## Speed sweep: decode / ttft / 16K prefill / 4 at once → bench-speed-results.txt (or MODEL=<key>)
 	./bench-speed.sh $(MODEL)
+
+bench-standard: ## Standard Inspect benchmarks, thinking off (KEYS="k1 k2", TASKS=, LIMIT=) → benchmarks/STANDARD.md
+	benchmarks/standard/bench.sh $(KEYS)
 
 # A throwaway container: --network none and no docker socket, so no test can
 # reach the model or the live UI; VLLM_UI_DATA_DIR keeps it off ui/data.
