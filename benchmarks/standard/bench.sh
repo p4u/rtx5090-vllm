@@ -17,7 +17,8 @@ mkdir -p "$HERE/results" "$HERE/charts"
 for key in "$@"; do
   docker rm -f vllm >/dev/null 2>&1 || true
   "$REPO/run.sh" "$key" >/dev/null
-  for _ in $(seq 1 300); do curl -sf -m3 "$BASE_URL/models" >/dev/null && break; sleep 3; done
+  for _ in $(seq 1 600); do curl -sf -m3 "$BASE_URL/models" >/dev/null && break; sleep 3; done
+  curl -sf -m3 "$BASE_URL/models" >/dev/null || { echo "$key: not up after 30 min" >&2; exit 1; }
   echo "=== $key $(date +%T)"
   (cd "$HERE" && uv run python run.py "$key")
 done

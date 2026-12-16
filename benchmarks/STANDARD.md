@@ -8,14 +8,16 @@ scored the same way and the numbers are comparable across models.
 | Benchmark | Measures | Sample |
 |---|---|---|
 | CyberMetric-500 | cybersecurity knowledge (multiple choice) | all 500 |
-| BFCL | function calling, single-turn AST: simple, multiple, parallel, parallel-multiple, plus the `live_*` variants | 400, seeded, proportional per category |
+| BFCL | function calling, single-turn AST: simple, multiple, parallel, parallel-multiple, plus the `live_*` variants | 400, seeded, equal per category (60 each; `live_parallel` 16 and `live_parallel_multiple` 24, all they have) |
 | MMLU-Pro | broad knowledge and reasoning, 10 options | 300, seeded, proportional per subject |
 | BigCodeBench-Hard | code generation with library calls, tests run in Inspect's docker sandbox | the 148 hard task ids (`standard/bigcodebench_hard_ids.json`) |
 
 The sampling seed is fixed (`SEED`, default 1234), so every model sees the same
-questions. BFCL keeps `simple_python` only (no Java/JavaScript); the `live_*`
-categories dominate the proportional sample (`live_multiple` alone is 179 of
-400), and `live_parallel` is tiny (3). BigCodeBench uses inspect-evals' pinned
+questions. BFCL keeps `simple_python` only (no Java/JavaScript) and samples
+categories equally, not by size: proportionally, `live_multiple` would take 179
+of 400 and the parallel-call `live_*` categories 3–4 each. Its overall score is
+therefore not comparable to the BFCL leaderboard's weighting; compare the
+per-category numbers. BigCodeBench uses inspect-evals' pinned
 v0.1.2 prompts for the hard ids.
 
 ## Thinking is off

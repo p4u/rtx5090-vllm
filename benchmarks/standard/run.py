@@ -26,18 +26,25 @@ else:
     MODE = "enable_thinking=false"
     EXTRA = {"enable_thinking": False, "chat_template_kwargs": {"enable_thinking": False}}
 
-def stratified(samples, group, total, seed=SEED):
-    """Proportional (largest remainder) seeded pick of `total` sample ids across groups."""
+def stratified(samples, group, total, seed=SEED, equal=False):
+    """Seeded pick of `total` sample ids across groups: proportional (largest remainder), or
+    equal per group (`equal`; a group smaller than its share gives the rest to the others)."""
     groups = defaultdict(list)
     for s in samples:
         groups[group(s)].append(s.id)
     n = sum(map(len, groups.values()))
     if total >= n:
         return {g: sorted(v, key=str) for g, v in groups.items()}
-    quota = {g: total * len(v) / n for g, v in groups.items()}
-    take = {g: int(q) for g, q in quota.items()}
-    for g in sorted(quota, key=lambda g: quota[g] - take[g], reverse=True)[: total - sum(take.values())]:
-        take[g] += 1
+    if equal:
+        take, left = {}, total
+        for i, g in enumerate(sorted(groups, key=lambda g: (len(groups[g]), g))):
+            take[g] = min(len(groups[g]), left // (len(groups) - i))
+            left -= take[g]
+    else:
+        quota = {g: total * len(v) / n for g, v in groups.items()}
+        take = {g: int(q) for g, q in quota.items()}
+        for g in sorted(quota, key=lambda g: quota[g] - take[g], reverse=True)[: total - sum(take.values())]:
+            take[g] += 1
     rng = random.Random(seed)
     return {g: rng.sample(sorted(v, key=str), take[g]) for g, v in groups.items()}
 
@@ -49,7 +56,8 @@ def build(name):
     if name == "bfcl":
         from inspect_evals.bfcl import bfcl
         t = bfcl(categories=BFCL_CATS)
-        pick = stratified(t.dataset, lambda s: s.metadata["category_name"], 400)
+        # equal per category: proportional left the live parallel ones with 3-4 samples
+        pick = stratified(t.dataset, lambda s: s.metadata["category_name"], 400, equal=True)
     elif name == "mmlu_pro":
         from inspect_evals.mmlu_pro import mmlu_pro
         t = mmlu_pro(shuffle=False)
