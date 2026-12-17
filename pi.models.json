@@ -135,11 +135,12 @@
           }
         },
         {
-          "id": "gemma4",
-          "name": "Gemma 4 26B-A4B AWQ-INT4 cyankiwi (vLLM) — 262K, MoE text+tool, 86.4% τ²-bench (mm disabled)",
-          "reasoning": false,
+          "id": "gemma4-uncensored",
+          "name": "Gemma 4 26B-A4B ultra Heretic NVFP4 (Basalt) — 262K, MoE abliterated, vision, ~395 t/s",
+          "reasoning": true,
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "contextWindow": 262144,
           "maxTokens": 32768,

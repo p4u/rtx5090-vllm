@@ -5,7 +5,7 @@
 #
 # Variables:
 #   MODEL=<key>     model for up/run/test-all/bench  (make up MODEL=qwen4-uncensored)
-#   ARGS="..."      extra vllm serve args for run    (make run MODEL=gemma4 ARGS="--max-model-len 65536")
+#   ARGS="..."      extra vllm serve args for run    (make run MODEL=gpt-oss ARGS="--max-model-len 65536")
 #   PROMPT="..."    prompt for test-chat
 #   REPO=user/repo  HuggingFace repo for download
 #   GLOB="*.gguf"   restrict a download to matching files

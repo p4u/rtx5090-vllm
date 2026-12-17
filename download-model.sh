@@ -30,11 +30,12 @@ DEFAULT_REPOS=(
   # deepseek-uncensored fetches DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt
   # (243 GiB) from klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt, and
   # qwen38-flash-next Qwen3.8-FN-NVFP4-DQ6_K.basalt (122.6 GiB) from
-  # jesdga/Qwen3.8-Flash-Next-Basalt.
+  # jesdga/Qwen3.8-Flash-Next-Basalt; gemma4-uncensored
+  # Gemma-4-26B-A4B-it-ultra-uncensored-heretic-NVFP4-F8.basalt (17.2 GiB) from
+  # reah74/Gemma-4-26B-A4B-it-ultra-uncensored-heretic-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
   # build-basalt-pack.sh qwen38-rvn (fetches its sources itself); defender likewise
   # with the defender recipe (109 GB FP32 download + a ~12 min GPU quantization).
-  "cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"                  # gemma4
   "openai/gpt-oss-20b"                                     # gpt-oss
   "RedHatAI/gpt-oss-20b-speculator.eagle3"                 # gpt-oss EAGLE3 draft head
 )

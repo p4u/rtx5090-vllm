@@ -34,24 +34,25 @@
 # their case block (VLLM_IMAGE=...). Re-check a model if its numbers look off
 # after an image pull. REMOVED as superseded (2026-12-11): the Qwen3.6 entries
 # (qwen36, qwen36-fast, qwen36-27b-awq/-nvfp4/-unsloth → Qwen4-35B-A3B and
-# Qwen3.8-27B), qwen3-coder (43% on the coding benchmark vs 86% for
-# qwen4-uncensored), gemma4-vision (70% at 67 t/s; qwen4/inkling read images
+# Qwen3.8-27B), qwen3-coder (dominated by qwen4-uncensored), gemma4-vision
+# (67 t/s; qwen4/inkling read images
 # at 280-360 t/s), the stock Qwen3.8-27B vLLM flavors (qwen38-27b/-fast/-vision,
 # 26-56 t/s → qwen38-uncensored-basalt, same model at ~200 t/s) and the
-# llama.cpp RVN build (qwen38-uncensored → the same weights on Basalt: 98% vs
-# 83% on the coding benchmark, ~2x faster) and qwen38-fable (DavidAU's
-# Qwen3.8 fine-tune on llama.cpp: 87% in 11 min vs qwen4-uncensored's 86% in
-# 3 min, half the context); cascade2 and nemotron3 (Nemotron Mamba2 MoEs,
+# llama.cpp RVN build (qwen38-uncensored → the same weights on Basalt, ~2x
+# faster) and qwen38-fable (DavidAU's Qwen3.8 fine-tune on llama.cpp, ~4x
+# slower than qwen4-uncensored with half the context); cascade2 and nemotron3 (Nemotron Mamba2 MoEs,
 # 34-47 t/s decode on vLLM); bonsai2 (prism-ml's ternary Qwen3.8-27B on
-# llama.cpp: 6.8 GB of weights, but 76% on the coding benchmark at ~155 t/s —
-# qwen4-uncensored beats it on everything but download size). Earlier: the LilaRest text-only
-# Gemma 4 (gemma4-coder; its quantized lm_head breaks vLLM >= 0.24).
+# llama.cpp: 6.8 GB of weights at ~155 t/s — qwen4-uncensored beats it on
+# everything but download size). REMOVED 2026-12-17: gemma4, the stock
+# Gemma 4 26B A4B AWQ on vLLM → gemma4-uncensored, the same model abliterated
+# on Basalt (1.7x the decode, 64 slots, vision). Earlier: the LilaRest
+# text-only Gemma 4 (gemma4-coder; its quantized lm_head breaks vLLM >= 0.24).
 #
-# Most entries run on that vLLM image. A second engine, RUNTIME=llamacpp (a
+# Only gpt-oss runs on that vLLM image now. A second engine, RUNTIME=llamacpp (a
 # locally-built prism-ml llama.cpp fork, ./build-llamacpp.sh), stays supported
 # for GGUF entries, though none is in the lineup since bonsai2 left.
 # inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt, defender,
-# qwen38-flash-next and deepseek-uncensored run on a third engine, Basalt (RUNTIME=basalt,
+# qwen38-flash-next, deepseek-uncensored and gemma4-uncensored run on a third engine, Basalt (RUNTIME=basalt,
 # ./build-basalt.sh): its .basalt pack format is readable by nothing else.
 #
 #   model              params         quant         ctx     tool-parser   notes
@@ -59,11 +60,11 @@
 #   qwen4-uncensored   MoE 3B act+vis MXFP8+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, 8-bit, ~360 t/s, 21K t/s prefill, 64 slots [Basalt]
 #   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
-#   defender           27B+vis NVFP4+DFlash2 262K  engine        BLACKBOX AI security-agent fine-tune of Qwen3.8-27B, ~190 t/s, 69% coding [Basalt; pack built locally]
+#   defender           27B+vis NVFP4+DFlash2 262K  engine        BLACKBOX AI security-agent fine-tune of Qwen3.8-27B, ~190 t/s [Basalt; pack built locally]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
-#   qwen38-flash-next  125B MoE 6B act NVFP4+MTP    1M     engine        Qwen4-architecture preview, stock, 122 GiB pack (experts in RAM), ~180 t/s, 86% coding [Basalt; ~70 GB free RAM]
+#   qwen38-flash-next  125B MoE 6B act NVFP4+MTP    1M     engine        Qwen4-architecture preview, stock, 122 GiB pack (experts in RAM), ~180 t/s [Basalt; ~70 GB free RAM]
 #   deepseek-uncensored DS-V4.1-Flash  UD-IQ1_M      1M     engine        DeepSeek V4.1 Flash abliterated, 243 GiB pack offloaded to RAM+SSD, ~33 t/s [Basalt; 64+ GB RAM]
-#   gemma4             26B/4B  MoE    AWQ 4-bit     262K    gemma4        text+tool, 86.4% τ²-bench (mm disabled)
+#   gemma4-uncensored  26B MoE 4B act NVFP4+drafter 262K engine        Gemma 4 abliterated (ultra Heretic), ~395 t/s, 24K t/s prefill, vision, 64 slots [Basalt; fixed-engine pin]
 #   gpt-oss            21B/3.6B MoE   MXFP4         131K    openai        ~314 t/s; Reasoning: low|medium|high
 #
 #   ctx = verified boot+completion ceiling on a single 32 GB 5090.
@@ -74,24 +75,24 @@
 #   Fast + vision + agentic, 524K?          → inkling2-mini  (~280 t/s MoE, Basalt; 1M boots)
 #   Uncensored dense 27B, several agents?   → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt)
 #   Security agent (crash repro, patches)?  → defender (BLACKBOX AI Defender-1.0-27B, Basalt)
-#   Biggest Qwen, accurate, fast decode?    → qwen38-flash-next (125B MoE, ~180 t/s, 86% coding; stock)
-#   Most accurate local coder, uncensored?  → deepseek-uncensored (V4.1 Flash, 93% coding, ~33 t/s, RAM+SSD offload)
-#   Gemma 4 text+tool+reasoning?            → gemma4         (MoE AWQ, mm disabled)
+#   Biggest Qwen, accurate, fast decode?    → qwen38-flash-next (125B MoE, ~180 t/s; stock)
+#   Most accurate local coder, uncensored?  → deepseek-uncensored (V4.1 Flash, ~33 t/s, RAM+SSD offload)
+#   Gemma 4, uncensored, fast, vision?      → gemma4-uncensored (26B MoE, ~395 t/s, 262K, Basalt)
 #   OpenAI weights w/ reasoning dial?       → gpt-oss        ("Reasoning: high")
 #
 # ─── Overrides ──────────────────────────────────────────────────────────────
 #   Push context above the default:
 #     ./run.sh gpt-oss --max-model-len 65536
 #   Free more VRAM for KV (turn memory util up):
-#     ./run.sh gemma4 --gpu-memory-utilization 0.97
+#     ./run.sh gpt-oss --gpu-memory-utilization 0.97
 #   Bind a different host IP/port (default 0.0.0.0:8080):
-#     HOST_IP=127.0.0.1 HOST_PORT=9090 ./run.sh gemma4
+#     HOST_IP=127.0.0.1 HOST_PORT=9090 ./run.sh gpt-oss
 #   Listen only on one network (binds to this host's address in that subnet):
 #     BIND_CIDR=10.200.0.0/24 ./run.sh gpt-oss
 #   Persist any of these in a .env file (auto-sourced); see .env.example:
 #     cp .env.example .env && $EDITOR .env
 #   Extra vllm args:
-#     ./run.sh gemma4 --max-num-seqs 64 --enable-chunked-prefill
+#     ./run.sh gpt-oss --max-num-seqs 64 --enable-chunked-prefill
 #
 # ─── Gotchas ────────────────────────────────────────────────────────────────
 #   • Only one container at a time binds the port. Stop the previous one first.
@@ -191,7 +192,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt defender inkling2-mini deepseek-uncensored qwen38-flash-next gemma4 gpt-oss
+  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt defender inkling2-mini deepseek-uncensored qwen38-flash-next gemma4-uncensored gpt-oss
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -223,13 +224,13 @@ usage() {
 # Order here doubles as the "1-N" numbering shown to the user.
 MODELS=(
   "qwen38-uncensored-basalt|27B dense NVFP4 RVN abliterated, 262K (shared KV pool), vision (CPU) — uncensored Qwen3.8, ~200-325 t/s [Basalt]"
-  "defender|27B dense NVFP4 (BLACKBOX AI Defender-1.0, Qwen3.8-27B security-agent fine-tune), 262K (shared KV pool), vision (CPU) — ~190 t/s, 69% coding; pack built locally [Basalt]"
+  "defender|27B dense NVFP4 (BLACKBOX AI Defender-1.0, Qwen3.8-27B security-agent fine-tune), 262K (shared KV pool), vision (CPU) — ~190 t/s; pack built locally [Basalt]"
   "qwen4-uncensored|Qwen4-35B-A3B abliterated, MoE 3B active, 8-bit MXFP8 experts, 1M, vision — newest Qwen, uncensored, ~360 t/s [Basalt]"
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
   "deepseek-uncensored|DeepSeek-V4.1-Flash abliterated, 384-expert MoE IQ1_M (243 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~33 t/s; needs 64+ GB RAM [Basalt]"
-  "qwen38-flash-next|Qwen3.8-Flash-Next (Qwen4-architecture preview), 125B MoE 6B active NVFP4 (122 GiB, experts in RAM), 1M, vision — stock, ~180 t/s, 86% coding; needs ~70 GB free RAM [Basalt]"
-  "gemma4|26B/4B MoE AWQ (cyankiwi), 262K — text+tool, mm disabled (86.4% τ²-bench)"
+  "qwen38-flash-next|Qwen3.8-Flash-Next (Qwen4-architecture preview), 125B MoE 6B active NVFP4 (122 GiB, experts in RAM), 1M, vision — stock, ~180 t/s; needs ~70 GB free RAM [Basalt]"
+  "gemma4-uncensored|Gemma 4 26B A4B abliterated (ultra Heretic), MoE 4B active NVFP4, 262K (shared KV pool), vision — ~395 t/s [Basalt]"
   "gpt-oss|21B/3.6B MoE MXFP4 (openai), 131K — ⭐ OpenAI small, Reasoning: low/med/high"
 )
 
@@ -280,8 +281,7 @@ select_model() {
       # refinement passes; publisher: 0-1/100 refusals, KL 0.0085 — the
       # lowest-damage Qwen3.8 abliteration in a 2026-10-29 survey) on Basalt.
       # It replaced the GGUF build on llama.cpp (qwen38-uncensored, removed
-      # 2026-12-11): 2-3x the decode, ~5x the prefill, 98% vs 83% on the
-      # coding benchmark (Basalt's thinking budget). No published pack, so run.sh builds one on a miss
+      # 2026-12-11): 2-3x the decode, ~5x the prefill. No published pack, so run.sh builds one on a miss
       # (build-basalt-pack.sh qwen38-rvn, ~1 min of CPU): Dirys' GPTQ-calibrated
       # compressed-tensors NVFP4A16 of RVN + the stock release's MTP layer
       # (grafted — RVN never touched it) + z-lab's DFlash 2 block drafter.
@@ -325,8 +325,9 @@ select_model() {
       # Flags as qwen38-uncensored-basalt (same architecture). VERIFIED 2026-12-13 on Basalt 0.7.2: a
       # needle at 10% of 250,108 tokens recalled (read in 48 s, 29.7 GB); tools, thinking and vision.
       # SPEED 192 t/s decode, 14.8K t/s prefill, 483 t/s with 4 at once. Basalt's default sampling
-      # (temp 1.0, top_p 0.95, top_k 20) is the model card's. Coding benchmark 69% (35 tasks x 2) vs
-      # 76% for the RVN 27B: its training targets CyberGym-style crash reproduction, not general coding.
+      # (temp 1.0, top_p 0.95, top_k 20) is the model card's. Standard
+      # benchmark (thinking off): CyberMetric 91.4%, BFCL 73.8%, MMLU-Pro 78.7%, BigCodeBench-Hard
+      # 34.5% — no edge over the RVN 27B on security knowledge.
       RUNTIME="basalt"
       BASALT_RECIPE="defender"
       SNAPSHOT_REPO="blackboxai-org/defender-1.0-27b"
@@ -349,10 +350,9 @@ select_model() {
       # parts: run.sh joins them (BASALT_PARTS) and checks the publisher's
       # sha256 of the result. Architecture as in qwen4-uncensored-fast.
       #
-      # Why 8-bit (coding benchmark, Basalt 0.7.2, 3 runs each): 86% (hard
-      # tier 13/18) vs 80% (8/18) for the 4-bit qwen4-uncensored-fast at the
-      # same settings, and 80% vs 72% for the stock pack in 8 vs 4 bits —
-      # consistent, though near the +-7-point run-to-run noise.
+      # Standard benchmark (thinking off), 8-bit vs the 4-bit qwen4-uncensored-fast:
+      # CyberMetric 93.8 vs 94.6%, BFCL 71.8 vs 72.0%, MMLU-Pro 80.7 vs 80.7%,
+      # BigCodeBench-Hard 32.4 vs 35.1% — a tie within the standard error.
       #
       # 1,048,576 ctx, --kv int8, VERIFIED 2026-12-10 (Basalt 0.7.2): the 33
       # GiB of MXFP8 experts do not all fit, so 28.1 GiB load on the card and
@@ -407,10 +407,7 @@ select_model() {
       # effort (off/low/high/xhigh, Qwen's own encoder) and the abliteration
       # verified. Basalt answers ONLY to the key.
       # --temperature 0.6 (default for requests that set none; the checkpoint's
-      # is 1.0): on the coding benchmark 80% vs 78% over 5 runs at 1.0 —
-      # within noise (+-7 points between identical runs) but among the best of
-      # every setting tried, and the fastest (2.3 min per pass). Requests that
-      # send their own temperature still win.
+      # is 1.0). Requests that send their own temperature still win.
       RUNTIME="basalt"
       SNAPSHOT_REPO="Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt"
       BASALT_FILE="Qwen4-35B-A3B-Abliterated-NVFP4.basalt"
@@ -438,16 +435,19 @@ select_model() {
       # it needs a 64+ GiB-RAM box and a fast NVMe; it is not a 32 GB-RAM
       # model.
       #
-      # Picked 2026-12-11 over four other packs (coding benchmark, speed):
-      # IQ2_XXS of the same abliteration (285 GB): 23/23 then 21/23 vs this
-      # pack's 21-22/23 (within noise), but 25-28 t/s once made stable;
+      # Picked 2026-12-11 over four other packs, on speed and stability:
+      # IQ2_XXS of the same abliteration (285 GB): 25-28 t/s once made stable;
       # unsloth UD-Q2_K_XL + huihui's abliteration patch (best KLD, 0.15):
       # 19-20 t/s with 79 GiB on SSD; the stock STQ-1.75 pack: censored,
-      # 31-35 t/s, crashed mid-benchmark.
+      # 31-35 t/s, crashed under sustained load. Kept 2026-12-17 over the
+      # 1214 release (jamessmhong OpenUncensored UD-IQ2_XXS, 289 GB): standard
+      # benchmark 95.4/71.8/84.3/31.8% vs this pack's 94.4/76.2/81.0/37.8%
+      # (CyberMetric/BFCL/MMLU-Pro/BigCodeBench-Hard) — a split — at 28 t/s,
+      # with 52 GiB on SSD that stalled the engine under disk load.
       #
       # 1,048,576 ctx, VERIFIED 2026-12-11 (Basalt 0.7.2): needle at 10%
       # depth of a 1,040,683-token prompt recalled, read in ~5 min, 31 GB
-      # on the card. Coding benchmark 21-22/23 (91-96%) over four runs.
+      # on the card.
       # Two flags are what make it hold up under load:
       #   --ram-reserve-mib 8192: the default 2 GiB left the RAM guard
       #     SIGKILLing the engine when anything else on the host grew (it
@@ -460,8 +460,10 @@ select_model() {
       #     --vram-reserve-mib 1536/2048 did not stop it. Costs ~15-20% of
       #     decode (auto: 39-47 t/s) for zero restarts.
       # SPEED (bench-speed.sh): 33 t/s decode, 3.5K t/s prefill (16K), 36 t/s
-      # total with 4 at once (32-37 decode on code/chat prompts). Coding
-      # benchmark with these flags: 45/46 over two runs, no restart. Tool
+      # total with 4 at once (32-37 decode on code/chat prompts); hours of
+      # sustained load with these flags, no restart. Standard benchmark
+      # (thinking off): CyberMetric 94.4%, BFCL 76.2%, MMLU-Pro 81.0%,
+      # BigCodeBench-Hard 37.8%. Tool
       # calls, --vision dynamic and the abliteration verified. Basalt answers
       # ONLY to the key.
       RUNTIME="basalt"
@@ -497,9 +499,9 @@ select_model() {
       # (9.4K t/s), 31.3 GB on the card. Tool calls, reasoning and --vision
       # dynamic (a PNG) verified.
       # SPEED (bench-speed.sh): 180 t/s decode, 7.0K t/s prefill (16K), 205
-      # t/s total with 4 at once. Coding benchmark (35 tasks x 2): 86%, second
-      # locally after deepseek-uncensored (93%), but it thinks ~20K tokens a
-      # task, so ~60 min per pass. Basalt answers ONLY to the key.
+      # t/s total with 4 at once. It thinks ~20K tokens per hard answer.
+      # Standard benchmark (thinking off): CyberMetric 95.4%, BFCL 70.5%,
+      # MMLU-Pro 83.0%, BigCodeBench-Hard 37.2%. Basalt answers ONLY to the key.
       RUNTIME="basalt"
       SNAPSHOT_REPO="jesdga/Qwen3.8-Flash-Next-Basalt"
       BASALT_FILE="Qwen3.8-FN-NVFP4-DQ6_K.basalt"
@@ -546,31 +548,37 @@ select_model() {
         --max-running 64
       )
       ;;
-    gemma4)
-      # cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit (~15 GB weights). AWQ INT4 of
-      # Gemma 4 26B/4B MoE. Multimodal disabled via image=1,audio=0 to suppress
-      # the encoder profiling that OOMs the NVFP4 variant.
-      # Chat template mounted from ./templates/gemma4-tool-template.jinja
-      # (required for correct Gemma 4 pythonic tool-call formatting).
-      # util 0.94: vLLM's CUDA-graph profiling + AWQ Marlin MoE kernel need
-      # ~44 MiB intermediate buffers; 0.97 OOMs.
-      SNAPSHOT_REPO="cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit"
+    gemma4-uncensored)
+      # Gemma 4 26B A4B (Google, Apache-2.0) abliterated: llmfan46's "ultra
+      # uncensored" Heretic ARA (publisher: 3/100 refusals vs 100/100 stock, KL
+      # 0.124), packed by reah74 with jesdga's Gemma 4 recipe (17.2 GiB: NVFP4
+      # routed experts, FP8 attention/MLP/head, BF16 vision tower, Google's
+      # assistant drafter). MoE: 128 experts top-8, ~4B active; native ctx
+      # 262,144 (Basalt caps --max-context there). Picked over coder3101's
+      # Heretic (11/100 refusals, KL 0.050; MMLU-Pro 82.0 vs 79.7% on 0.7.2)
+      # for fewer refusals, and over the stock AWQ on vLLM it replaced (234 t/s,
+      # one slot, censored, no vision, thinking off by a vLLM tokenizer bug).
+      #
+      # BASALT_IMAGE pinned to main 49ff256 (2026-12-16, after v0.8.0): its
+      # #2799 fixes Gemma 4 tool calls with array/quoted arguments, which 0.7.2
+      # dropped (empty reply, no tool_calls: 35 of 400 BFCL answers). Only this
+      # entry uses it; drop the pin once a release carries the fix.
+      # 262,144 ctx, --kv fp8, VERIFIED 2026-12-17 on that build: needle at 10%
+      # depth of 258,410 tokens recalled, read in 67 s. SPEED (bench-speed.sh):
+      # 395 t/s decode, 24K t/s prefill (16K), 692 t/s with 4 at once.
+      # Standard benchmark (thinking off): CyberMetric 95.6%, BFCL 76.8%,
+      # MMLU-Pro 80.7%, BigCodeBench-Hard 32.4%. Basalt answers ONLY to the key.
+      RUNTIME="basalt"
+      BASALT_IMAGE="basalt:49ff256"
+      BASALT_REF="49ff2569c191a55d37b43171d8cfa8fb3baf8ede"
+      SNAPSHOT_REPO="reah74/Gemma-4-26B-A4B-it-ultra-uncensored-heretic-Basalt"
+      BASALT_FILE="Gemma-4-26B-A4B-it-ultra-uncensored-heretic-NVFP4-F8.basalt"
       MODEL_ARGS=(
-        --max-model-len 262144
-        --max-num-batched-tokens 4096
-        --max-num-seqs 1
-        --gpu-memory-utilization 0.94
-        --kv-cache-dtype fp8
-        --limit-mm-per-prompt '{"image":1,"audio":0}'
-        --enable-auto-tool-choice
-        --tool-call-parser gemma4
-        # --reasoning-parser gemma4 DISABLED: vLLM bug — Gemma4's SentencePiece
-        # tokenizer fails to unpickle during EngineCore IPC init. Re-enable when
-        # fixed upstream.
-        --chat-template /gemma4-tool-template.jinja
+        --max-context 262144
+        --kv fp8
+        --vision dynamic
+        --max-running 64
       )
-      EXTRA_VOLS+=(-v "$SCRIPT_DIR/templates/gemma4-tool-template.jinja:/gemma4-tool-template.jinja")
-      EXTRA_ENV+=(-e "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True")
       ;;
     gpt-oss)
       # openai/gpt-oss-20b (~13.8 GB safetensors, MXFP4-native MoE weights).
@@ -829,7 +837,7 @@ if [[ "$RUNTIME" == "llamacpp" ]]; then
 elif [[ "$RUNTIME" == "basalt" ]]; then
   if ! docker image inspect "$BASALT_IMAGE" >/dev/null 2>&1; then
     echo ">>> $BASALT_IMAGE missing — building it (one-off)" >&2
-    BASALT_IMAGE="$BASALT_IMAGE" "$SCRIPT_DIR/build-basalt.sh" || {
+    BASALT_IMAGE="$BASALT_IMAGE" BASALT_REF="${BASALT_REF:-}" "$SCRIPT_DIR/build-basalt.sh" || {
       echo "run.sh: failed to build $BASALT_IMAGE" >&2; exit 1; }
   fi
 fi

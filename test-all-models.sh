@@ -34,7 +34,7 @@ ALL_MODELS=(
   inkling2-mini
   deepseek-uncensored
   qwen38-flash-next
-  gemma4
+  gemma4-uncensored
   gpt-oss
 )
 

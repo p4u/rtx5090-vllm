@@ -60,7 +60,6 @@ make up MODEL=<key>                  # same, and serve <key> (replaces the curre
 ./test-all-models.sh [key ...]       # boot → health → completion → stop, per model
 ./bench-ctx.sh [key ...]             # context-ceiling sweep → bench-ctx-results.txt
 ./bench-speed.sh [key ...]           # decode / ttft / 16K prefill / 4-way speed → bench-speed-results.txt
-benchmarks/security/bench.sh key ...  # security review + patch benchmark → benchmarks/SECURITY.md
 benchmarks/standard/bench.sh key ...  # Inspect: CyberMetric, BFCL, MMLU-Pro, BigCodeBench-Hard → benchmarks/STANDARD.md
 ./build-llamacpp.sh | ./build-basalt.sh   # build the 2nd/3rd engine images (run.sh does it on a miss)
 ./build-basalt-pack.sh <recipe>      # convert a .basalt pack locally (run.sh does it on a miss)
@@ -87,6 +86,14 @@ For a context-ceiling check, send a prompt near `--max-model-len` and confirm it
 doesn't OOM *and* recalls content (needle-in-haystack), not just that it boots.
 
 Validate JSON after editing: `python3 -c "import json;json.load(open('pi.models.json'))"`.
+
+## Measuring model quality
+
+`benchmarks/standard/` (see `benchmarks/STANDARD.md`) is the only quality
+measure in this repo: CyberMetric, BFCL, MMLU-Pro and BigCodeBench-Hard through
+Inspect, thinking off, fixed seed. Quality claims in `run.sh`, `README.md`,
+this file and the UI picker cite its numbers. A new model gets a full run
+before it is added or replaces another.
 
 ## Golden rule
 
@@ -139,11 +146,10 @@ Everything lives in `run.sh` (~1000 lines). The flow, top to bottom:
 
 ### Three runtimes
 
-Most of the lineup is Basalt; `gemma4` and `gpt-oss` are vLLM. A case block
+Most of the lineup is Basalt; only `gpt-oss` is vLLM. A case block
 that sets `RUNTIME="llamacpp"` launches `LLAMACPP_IMAGE` — prism-ml's llama.cpp
 fork, built locally by `./build-llamacpp.sh`. No entry uses it since `bonsai2`
-was removed (2026-12-11: 76% on the coding benchmark, dominated by
-`qwen4-uncensored`), but the runtime stays for GGUF entries. It came in because
+was removed (2026-12-11: dominated by `qwen4-uncensored`), but the runtime stays for GGUF entries. It came in because
 vLLM *cannot* load ternary Bonsai weights at any version: 402 of 851 tensors use
 ggml type id 142 (upstream ggml defines 0–41) and the GGUF carries
 `prism.hadamard.*` metadata for a runtime activation transform. A loader that
@@ -165,9 +171,9 @@ A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
 drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
 `inkling2-mini`, `qwen38-uncensored-basalt`, `defender`, `qwen38-flash-next`,
-`deepseek-uncensored`).
+`deepseek-uncensored`, `gemma4-uncensored`).
 Qwen4-35B-A3B needs Basalt ≥ 0.7.0, its MXFP8 (8-bit) pack and DeepSeek
-≥ 0.7.2.
+≥ 0.7.2; Gemma 4 tool calls need a post-0.8.0 build (see Conventions).
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
 release tag (`BASALT_REF`; `run.sh`'s `BASALT_IMAGE` tag follows it). Packs
 come from HF like weights (`BASALT_FILE`), or, when nobody publishes one, from
@@ -203,7 +209,7 @@ differs from the other two in ways the stack absorbs:
   progress counter (a 1M read takes ~11 min), so a read reports `running=0`
   (never killed) and stalls are caught while generating. Basalt also gives
   each request a thinking budget by default (24K tokens, answer room kept),
-  which llama-server does not — see `benchmarks/BENCHMARK.md`.
+  which llama-server does not.
 - Since 0.7 `--parallel` is **gone** (a launch carrying it stops at start):
   slots come from one elastic KV pool, up to 64, each able to reach the whole
   `--max-context`; `--max-running N` caps them, and the override panel's
@@ -226,21 +232,17 @@ differs from the other two in ways the stack absorbs:
   on auto the VRAM tier OOMed taking its slots back after a long prompt,
   and `--vram-reserve-mib` did not stop it). The cap costs ~15-20% decode.
   Bigger quants (IQ2_XXS, UD-Q2_K_XL + huihui patch) spill more to NVMe and
-  fell to 19-28 t/s without scoring reliably higher.
-- Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per coding task, ~2K at
-  `reasoning_effort: "xhigh"`): fastest model here, but mid-field on the
-  coding benchmark (71% on the 35-task set; `gpt-oss` 77%, `deepseek-uncensored`
-  93%; the percentages below are from the older 23-task set). The stock and a second
-  abliterated pack score no better, so don't blame (or re-pick) the
-  abliteration for it. The one change that helped: 8-bit MXFP8 experts —
-  86% (hard tier 13/18) vs 80% (8/18) for the 4-bit NVFP4 pack on the same
-  engine, and the stock pack moved 72%→80% the same way — so the 8-bit pack is
-  `qwen4-uncensored` and the 4-bit one `qwen4-uncensored-fast` (~20% faster).
-  Already tried, all within the ±7-point run-to-run noise: temperature 0.6
-  (shipped as `--temperature 0.6`), xhigh, a system prompt, a review turn, the
-  Unbound fine-tune, a Q8_0 n-gram table, an 8-bit GGUF on llama.cpp (whose
-  ~78 t/s makes it pointless anyway). Retries with tests work best (pass@3 96%
-  on the 4-bit pack).
+  fell to 19-28 t/s. The 1214 release (UD-IQ2_XXS, 289 GB) split the standard
+  benchmark with it (better MMLU-Pro, worse BFCL and BigCodeBench) at 28 t/s
+  and stalled the engine under disk load, so 1017 stays.
+- Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per answer, ~2K at
+  `reasoning_effort: "xhigh"`) and is the fastest model here. The 8-bit
+  MXFP8 pack is `qwen4-uncensored`, the 4-bit NVFP4 one
+  `qwen4-uncensored-fast` (~20% faster); on the standard
+  benchmark (thinking off) the two tie within the standard error (MMLU-Pro
+  80.7% both, BigCodeBench-Hard 32.4% vs 35.1%).
+  It ships `--temperature 0.6`; an 8-bit GGUF on llama.cpp ran at ~78 t/s,
+  which makes it pointless.
 
 The branch is deliberately narrow — everything the rest of the stack depends on
 is preserved rather than special-cased downstream:
@@ -431,11 +433,11 @@ Field rules:
 - `contextWindow` **must** equal the model's `--max-model-len` in `run.sh`. If
   you change the ceiling in one file, change it in the other.
 - `reasoning`: `true` only when a `--reasoning-parser` is actually enabled and
-  emitting `reasoning_content`. If the parser is disabled (e.g. the Gemma 4
-  tokenizer bug) or the model is a non-thinking Instruct, set `false`.
+  emitting `reasoning_content` (Basalt splits thinking itself). If the
+  parser is disabled or the model is a non-thinking Instruct, set `false`.
 - `input`: `["text","image"]` only when vision is the intended, tested path.
   If `run.sh` sets `--limit-mm-per-prompt` to suppress the vision encoder (even
-  `image:1` as an OOM workaround, as `gemma4` does), treat it as `["text"]`.
+  `image:1` as an OOM workaround), treat it as `["text"]`.
 - `compat.thinkingFormat: "qwen-chat-template"` for the Qwen3.x family (they
   need `chat_template_kwargs.enable_thinking`). Other families omit it; the
   provider-level `supportsDeveloperRole:false` / `supportsReasoningEffort:false`
@@ -470,6 +472,10 @@ Update them alongside the five above, or fix the drift when you touch them:
   several entries short of KV at their verified ctx; none is pinned since the
   2026-12-11 cleanup on 0.35.0). Re-test pinned entries on each new release
   and drop the pin when it fits again.
+- A Basalt entry that needs a fix newer than the pinned release sets
+  `BASALT_IMAGE` and `BASALT_REF` (full SHA) in its case block; run.sh builds
+  that image on a miss from that commit (`gemma4-uncensored`: Gemma 4 tool
+  calls). Drop the pin once a release carries the fix.
 - The container tracks `vllm/vllm-openai:latest`. Flags can break across vLLM
   releases (the `unsloth` NVFP4-dynamic entries need ≥0.24; a quantized
   `lm_head` broke the old Gemma 4 text model on ≥0.24). Note the verified vLLM

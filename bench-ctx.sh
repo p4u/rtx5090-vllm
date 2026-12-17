@@ -5,7 +5,7 @@
 #
 # Usage:
 #   ./bench-ctx.sh               # all models
-#   ./bench-ctx.sh gemma4 gpt-oss # specific models
+#   ./bench-ctx.sh gpt-oss inkling2-mini # specific models
 #
 # Output: bench-ctx-results.txt
 
@@ -31,7 +31,7 @@ ALL_MODELS=(
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
   "qwen38-flash-next|1048576|Qwen3.8-Flash-Next stock NVFP4-DQ6_K Basalt pack, experts in RAM, int8 KV [Basalt]"
   "deepseek-uncensored|1048576|DeepSeek-V4.1-Flash abliterated UD-IQ1_M Basalt pack, experts offloaded to RAM+SSD, fp8 KV [Basalt]"
-  "gemma4|262144|Gemma4 MoE 26B"
+  "gemma4-uncensored|262144|Gemma 4 26B A4B ultra Heretic NVFP4 Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
   "gpt-oss|131072|gpt-oss-20b (hard YaRN limit)"
 )
 

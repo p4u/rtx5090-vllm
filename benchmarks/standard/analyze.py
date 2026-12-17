@@ -8,8 +8,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 RES, OUT = sys.argv[1], sys.argv[2]
-# Colour = where a model runs (same palette as the security benchmark); unknown keys are Basalt.
-VLLM = {"gemma4", "gpt-oss"}
+# Colour = where a model runs; unknown keys are Basalt.
+VLLM = {"gemma4", "gpt-oss"}  # gemma4: the removed stock AWQ entry, kept as a reference row
 COLOR = {"Basalt": "#257de0", "vLLM": "#f47230", "Claude": "#00b894"}
 TASKS = [("cybermetric", "CyberMetric-500"), ("bfcl", "BFCL (AST, 400)"),
          ("mmlu_pro", "MMLU-Pro (300)"), ("bigcodebench", "BigCodeBench-Hard")]
