@@ -171,7 +171,7 @@ Worker (`git pull` first). Provision once, not through the agent (its image has
 no `git`, so it cannot build engine images):
 
 ```bash
-make preflight && make build-basalt
+make preflight ARGS=--node && make build-basalt
 # only if gemma4-uncensored will run there:
 BASALT_IMAGE=basalt:49ff256 BASALT_REF=49ff2569c191a55d37b43171d8cfa8fb3baf8ede ./build-basalt.sh
 # .env: NODE_MASTER_URL=https://vllm.example.com  NODE_CLUSTER_KEY=<same key>  [NODE_NAME=gpu2]
