@@ -18,6 +18,7 @@ image grants the python binary cap_net_bind_service.
 """
 
 import asyncio
+import logging
 import os
 import sys
 
@@ -94,10 +95,24 @@ async def _handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
             pass
 
 
+class _NoWorkConnLog(logging.Filter):
+    """One websocket per proxied request: keep them out of the log, as access_log=False does."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        return "/api/node/stream/" not in msg and msg != "connection open"
+
+
+def _quiet_work_conns() -> None:
+    """Call after uvicorn.Config: its dictConfig clears the logger's filters."""
+    logging.getLogger("uvicorn.error").addFilter(_NoWorkConnLog())
+
+
 async def main():
     if not TLS_ACTIVE:
         cfg = uvicorn.Config("app:app", host=UI_HOST, port=UI_PORT,
                              access_log=False, ws_max_size=1048576)
+        _quiet_work_conns()
         await uvicorn.Server(cfg).serve()
         return
     demux = await asyncio.start_server(_handle, UI_HOST, UI_PORT)
@@ -105,6 +120,7 @@ async def main():
                          access_log=False, ws_max_size=1048576,
                          ssl_certfile=os.path.join(CERT_BASE, "fullchain.pem"),
                          ssl_keyfile=os.path.join(CERT_BASE, "privkey.pem"))
+    _quiet_work_conns()
     print(f"[serve] https on {UI_HOST}:{UI_PORT} "
           f"(http on the same port redirects)", flush=True)
     async with demux:

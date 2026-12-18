@@ -32,8 +32,8 @@ help: ## Show this help
 up: ## ⭐ Default: bring the whole stack up — UI + a served model (MODEL=<key>)
 	./up.sh
 
-preflight: ## Check this host has everything needed (run by `up`)
-	./preflight.sh
+preflight: ## Check this host has everything needed (run by `up`; ARGS=--node on a worker)
+	./preflight.sh $(ARGS)
 
 # ─── serving ────────────────────────────────────────────────────────────────
 

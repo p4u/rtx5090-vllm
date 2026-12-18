@@ -195,6 +195,7 @@ class Agent:
             self._reason = None
             self.poke = asyncio.Event()
             pusher = asyncio.create_task(self.push_status(ws))
+            pusher.add_done_callback(lambda t: self._pusher_done(ws, t))
             try:
                 async for raw in ws:
                     try:
@@ -209,6 +210,13 @@ class Agent:
                         self._track(self.work, self.work_conn(msg))
             finally:
                 pusher.cancel()
+
+    def _pusher_done(self, ws, t: asyncio.Task) -> None:
+        """A dead pusher would leave the master routing on a frozen status: drop the session."""
+        if t.cancelled() or isinstance(t.exception(), ConnectionClosed):
+            return
+        log(f"status push failed: {type(t.exception()).__name__}; reconnecting")
+        asyncio.ensure_future(ws.close(1011, "status push failed"))
 
     @staticmethod
     def _track(bag: set, coro) -> None:
@@ -307,6 +315,7 @@ class Agent:
         if op == "start":
             return await self.rpc_start(args)
         if op == "stop":
+            self.launcher.current = None  # as /api/stop does: no launch outlives a stop
             return {"stopped": await vllm_mgr.stop_container()}
         if op == "logs":
             try:
@@ -408,7 +417,9 @@ class Agent:
         await asyncio.wait({reader, worker}, return_when=asyncio.FIRST_COMPLETED)
         for t in (reader, worker):
             t.cancel()
-        await asyncio.gather(reader, worker, return_exceptions=True)
+        for r in await asyncio.gather(reader, worker, return_exceptions=True):
+            if isinstance(r, Exception) and not isinstance(r, ConnectionClosed):
+                log(f"work connection {type(r).__name__}")  # never the sid or key
 
     async def work_logs(self, ws, tail: int) -> None:
         async def pump():
@@ -425,7 +436,11 @@ class Agent:
                                asyncio.create_task(pump()))
 
     async def work_http(self, ws) -> None:
-        head = json.loads(await ws.recv())
+        try:
+            head = json.loads(await ws.recv())
+            head["method"], head["target"], head["headers"]
+        except (ValueError, KeyError, TypeError):
+            return await ws.close(1008, "malformed head")
         q: asyncio.Queue = asyncio.Queue(maxsize=16)
 
         async def respond():

@@ -14,7 +14,9 @@ class ParseRunShTest(unittest.TestCase):
         self.assertEqual(m["qwen4-uncensored"]["min_ram_gib"], 26)
         self.assertEqual(m["deepseek-uncensored"]["min_ram_gib"], 64)
         self.assertEqual(m["qwen38-flash-next"]["min_ram_gib"], 70)
-        self.assertIsNone(m["gpt-oss"]["min_ram_gib"])
+        for k, v in m.items():
+            if k not in ("qwen4-uncensored", "deepseek-uncensored", "qwen38-flash-next"):
+                self.assertIsNone(v["min_ram_gib"], k)
 
 
 class HostHwTest(unittest.TestCase):

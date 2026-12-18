@@ -477,7 +477,8 @@ async def api_start(key: str, request: Request, node: str | None = None):
     if key not in run_models:
         raise HTTPException(404, f"unknown model key: {key}")
     body = await request.json() if int(request.headers.get("content-length") or 0) else {}
-    w = _worker(node or (body.get("node") if isinstance(body, dict) else None))
+    bnode = body.get("node") if isinstance(body, dict) else None
+    w = _worker(node or (bnode if isinstance(bnode, str) else None))
     if w is None and launcher.busy():
         raise HTTPException(409, "a launch is already in progress")
     if w is not None and key not in w.hello["models"]:
@@ -565,7 +566,7 @@ async def api_logs(request: Request, tail: int = 200, node: str | None = None):
     require_session(request)
     w = _worker(node)
     if w:
-        res = await _rpc(w, "logs", {"tail": max(0, min(tail, 2000))})
+        res = await _rpc(w, "logs", {"tail": max(1, min(tail, 2000))})
         return {"logs": nodes.cut_logs(res if isinstance(res, str) else "")}
     return {"logs": await vllm_mgr.docker_logs(min(tail, 2000))}
 

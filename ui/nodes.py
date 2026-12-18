@@ -166,7 +166,7 @@ def args_hash(entry: dict) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
-def engine_image(entry: dict) -> str | None:
+def engine_image(entry: dict, run_sh: str | None = None) -> str | None:
     """Tag run.sh needs locally for this entry; None for vLLM (docker pulls it)."""
     runtime = entry.get("runtime")
     if runtime not in ("basalt", "llamacpp"):
@@ -174,7 +174,7 @@ def engine_image(entry: dict) -> str | None:
     if entry.get("image"):
         return entry["image"]
     var = "BASALT_IMAGE" if runtime == "basalt" else "LLAMACPP_IMAGE"
-    m = re.search(rf'^{var}="\$\{{{var}:-([^}}]+)\}}"', vllm_mgr.RUN_SH.read_text(), re.M)
+    m = re.search(rf'^{var}="\$\{{{var}:-([^}}]+)\}}"', run_sh or vllm_mgr.RUN_SH.read_text(), re.M)
     return m.group(1) if m else None
 
 
@@ -450,7 +450,7 @@ class Hub:
         return out
 
     # ── fit and exclusivity ──
-    def offer(self, node: Node, run_models: dict) -> dict[str, dict]:
+    def offer(self, node: Node, run_models: dict, run_sh: str | None = None) -> dict[str, dict]:
         """{key: annotations} for the keys this worker may be offered."""
         ram = node.hw().get("ram_total_gib")
         images = set(node.hello["images"])
@@ -467,7 +467,7 @@ class Hub:
                 note["fit_hint"] = "RAM need not measured"
             if theirs["args"] != args_hash(ours):
                 note["code_differs"] = True
-            image = engine_image(ours)
+            image = engine_image(ours, run_sh)
             if image and image not in images:
                 note["image_missing"] = True
             out[key] = note
@@ -495,9 +495,10 @@ class Hub:
 
     def describe(self, local_key: str | None, run_models: dict) -> list[dict]:
         conflict = self.conflicts(local_key)
+        run_sh = vllm_mgr.RUN_SH.read_text()    # once, not per key per worker
         return [{"name": n.name, "online": n.online, "commit": n.hello["commit"],
                  "hw": n.hw(), "images": n.hello["images"], "status": n.status or None,
-                 "fits": list(self.offer(n, run_models)), "conflict": n.name in conflict}
+                 "fits": list(self.offer(n, run_models, run_sh)), "conflict": n.name in conflict}
                 for n in sorted(self.nodes.values(), key=lambda n: n.name)]
 
     def get(self, name: str | None) -> Node | None:
@@ -533,6 +534,9 @@ class Hub:
             raise httpx.ConnectError(f"node {name} did not dial within {SID_TTL} s")
         except (OSError, RuntimeError, ValueError, WebSocketDisconnect):
             raise httpx.ConnectError(f"lost connection to node {name}")
+        except asyncio.CancelledError:
+            w.abort()                           # claimed in this very tick: close its socket
+            raise
         finally:
             if w.state != "claimed":            # expired, abandoned or failed: drop at once
                 self.sids.pop(sid, None)
@@ -584,10 +588,10 @@ class Hub:
             node._drop_connection()
             node.ws, node.seq, node.offline_since = ws, next(self._seq), None
             node.hello = hello
+            await _send_json(ws, {"t": "welcome", "proto": PROTO})
             if old is not None:
                 print(f"[nodes] {node.name}: replaced by a newer connection", flush=True)
-                await _close(old, 4409, f"another node is connected as {node.name}")
-            await _send_json(ws, {"t": "welcome", "proto": PROTO})
+                asyncio.ensure_future(_close(old, 4409, f"another node is connected as {node.name}"))
             while True:
                 msg = await _recv_json(ws)
                 if node.ws is not ws:
@@ -596,7 +600,8 @@ class Hub:
                 if t == "status":
                     node.on_status(parse_status(msg, self.known))
                 elif t == "rpc_result":
-                    fut = node.rpcs.get(msg.get("id"))
+                    rid = msg.get("id")
+                    fut = node.rpcs.get(rid) if isinstance(rid, int) else None
                     if fut is not None and not fut.done():
                         fut.set_result(msg)
                 else:
@@ -616,7 +621,12 @@ class Hub:
         if w is None:
             await _deny(ws, 404, "unknown stream")
             return
-        await ws.accept()
+        try:
+            await ws.accept()
+        except BaseException:
+            if not w.head.done():               # claimed but never served: fail the request
+                w.head.set_exception(httpx.ConnectError(f"node {w.node.name}: closed"))
+            raise
         w.pump = asyncio.ensure_future(self._pump(ws, w))
         if w.aborted:
             w.pump.cancel()
