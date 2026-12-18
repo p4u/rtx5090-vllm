@@ -24,11 +24,13 @@
 #                 (openssl rand -hex 32, >=32 chars). Env is fixed at
 #                 `docker run`: changing it needs ./run-ui.sh, not a restart.
 #   UI_TLS=1      Let's Encrypt TLS — serves https://UI_DOMAIN/ on 443.
+#   UI_DOMAIN     one hostname or a comma-separated list (one cert, all SANs).
 #
 # Without TLS, password and token travel in plaintext — keep it on a VPN.
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
+source "$SCRIPT_DIR/domains.sh"
 
 # Same .env loader as run.sh: KEY=value lines, real environment wins.
 if [[ -f "$SCRIPT_DIR/.env" ]]; then
@@ -76,23 +78,39 @@ TLS_ACTIVE=""
 CERT_DIR="$SCRIPT_DIR/ui/data/certs"
 ACMESH_DIR="$SCRIPT_DIR/ui/data/acme-sh"
 if [[ "${UI_TLS:-}" == "1" || "${UI_TLS:-}" == "letsencrypt" ]]; then
-  if [[ -z "${UI_DOMAIN:-}" || "${UI_DOMAIN}" == http* ]]; then
-    echo "run-ui.sh: UI_TLS needs UI_DOMAIN set to a bare hostname — starting without TLS" >&2
+  mapfile -t DOMAINS < <(ui_domains "${UI_DOMAIN:-}")
+  PRIMARY="${DOMAINS[0]:-}"
+  [[ " ${DOMAINS[*]} " == *" http"*"://"* ]] && PRIMARY=""   # full URLs are display-only
+  if [[ -z "$PRIMARY" ]]; then
+    echo "run-ui.sh: UI_TLS needs UI_DOMAIN set to bare hostnames (no http(s)://) — starting without TLS" >&2
   else
-    LIVE="$CERT_DIR/live/$UI_DOMAIN"
+    LIVE="$CERT_DIR/live/$PRIMARY"
     mkdir -p "$LIVE" "$ACMESH_DIR"
-    if [[ ! -f "$LIVE/fullchain.pem" ]]; then
+    # the issued SAN list is recorded next to the cert; a different list re-issues
+    want="$(printf '%s\n' "${DOMAINS[@]}")"
+    force=""
+    if [[ -f "$LIVE/fullchain.pem" ]]; then
+      if [[ -f "$LIVE/domains" ]]; then
+        [[ "$(cat "$LIVE/domains")" == "$want" ]] || force=1
+      else
+        [[ ${#DOMAINS[@]} -gt 1 ]] && force=1
+      fi
+    fi
+    if [[ ! -f "$LIVE/fullchain.pem" || -n "$force" ]]; then
       # a running UI occupies :443 — free it for the ALPN responder
       docker rm -f vllm-ui vllm-ui-redirect >/dev/null 2>&1 || true
-      echo ">>> requesting Let's Encrypt certificate for $UI_DOMAIN (TLS-ALPN-01 on public port 443)..."
-      docker run --rm --network host -v "$ACMESH_DIR:/acme.sh" neilpang/acme.sh \
-        --issue --alpn -d "$UI_DOMAIN" --server letsencrypt \
-        ${TLS_EMAIL:+-m "$TLS_EMAIL"} || true
+      echo ">>> requesting Let's Encrypt certificate for ${DOMAINS[*]} (TLS-ALPN-01 on public port 443)..."
+      dargs=(); for d in "${DOMAINS[@]}"; do dargs+=(-d "$d"); done
       # acme.sh issues ECC certs by default → --ecc when exporting
-      docker run --rm -v "$ACMESH_DIR:/acme.sh" -v "$CERT_DIR:/certs" neilpang/acme.sh \
-        --install-cert -d "$UI_DOMAIN" --ecc \
-        --fullchain-file "/certs/live/$UI_DOMAIN/fullchain.pem" \
-        --key-file "/certs/live/$UI_DOMAIN/privkey.pem" >/dev/null 2>&1 || true
+      if docker run --rm --network host -v "$ACMESH_DIR:/acme.sh" neilpang/acme.sh \
+           --issue --alpn "${dargs[@]}" ${force:+--force} --server letsencrypt \
+           ${TLS_EMAIL:+-m "$TLS_EMAIL"} \
+         && docker run --rm -v "$ACMESH_DIR:/acme.sh" -v "$CERT_DIR:/certs" neilpang/acme.sh \
+           --install-cert -d "$PRIMARY" --ecc \
+           --fullchain-file "/certs/live/$PRIMARY/fullchain.pem" \
+           --key-file "/certs/live/$PRIMARY/privkey.pem" >/dev/null 2>&1; then
+        printf '%s\n' "$want" > "$LIVE/domains"
+      fi
     fi
     if [[ -f "$LIVE/fullchain.pem" ]]; then
       # acme.sh containers write as root; the UI runs as you
@@ -103,9 +121,9 @@ if [[ "${UI_TLS:-}" == "1" || "${UI_TLS:-}" == "letsencrypt" ]]; then
       docker pull -q docker:cli >/dev/null 2>&1 || true
       [[ -n "${UI_PORT:-}" && "${UI_PORT}" != "443" ]] \
         && echo ">>> note: UI_PORT=$UI_PORT is ignored — TLS always serves on 443" >&2
-      echo ">>> TLS active: https://$UI_DOMAIN/ (port 443)"
+      echo ">>> TLS active: $(printf 'https://%s/ ' "${DOMAINS[@]}")"
     else
-      echo ">>> warning: no certificate obtained (is public port 443 reachable for $UI_DOMAIN?) — starting WITHOUT TLS" >&2
+      echo ">>> warning: no certificate obtained (is public port 443 reachable for ${DOMAINS[*]}?) — starting WITHOUT TLS" >&2
     fi
   fi
 elif [[ -n "${UI_TLS:-}" && "${UI_TLS}" != "0" ]]; then
@@ -120,11 +138,14 @@ if [[ -n "$TLS_ACTIVE" ]]; then
     -e "UI_DOMAIN=$UI_DOMAIN" -e "UI_PORT=${UI_PORT:-8090}" \
     python:3.12-slim python3 -c '
 import http.server, os
-DOMAIN, PORT = os.environ["UI_DOMAIN"], os.environ["UI_PORT"]
+DOMAINS = list(dict.fromkeys(d.strip() for d in os.environ["UI_DOMAIN"].split(",") if d.strip()))
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        h = (self.headers.get("Host") or "").strip().lower()
+        h = h[:h.find("]") + 1] if h.startswith("[") and "]" in h else h.split(":")[0]
+        dom = h if h in [d.lower() for d in DOMAINS] else DOMAINS[0]
         self.send_response(301)
-        self.send_header("Location", f"https://{DOMAIN}{self.path}")
+        self.send_header("Location", f"https://{dom}{self.path}")
         self.end_headers()
     do_HEAD = do_GET
     def log_message(self, *a): pass
@@ -170,8 +191,8 @@ display_host="${UI_HOST:-0.0.0.0}"
 [[ "$display_host" == "0.0.0.0" ]] && display_host="localhost"
 if [[ -n "$TLS_ACTIVE" ]]; then
   echo ">>> vllm-ui started"
-  echo ">>> web UI      : https://$UI_DOMAIN/"
-  echo ">>> OpenAI API  : https://$UI_DOMAIN/v1  (Bearer token — see UI)"
+  echo ">>> web UI      : https://$PRIMARY/"
+  echo ">>> OpenAI API  : https://$PRIMARY/v1  (Bearer token — see UI)"
 else
   echo ">>> vllm-ui started"
   echo ">>> web UI      : http://${display_host}:${UI_PORT:-8090}/"

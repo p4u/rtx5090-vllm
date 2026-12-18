@@ -376,6 +376,9 @@ the UI to free :443, renews, and restarts it (~30 s every ~60 days). The
 only requirement: **public inbound port 443** must reach the host (open
 `443/tcp` — and optionally `80/tcp` — in your firewall). Without TLS,
 password and token travel in plaintext — keep the UI behind a VPN.
+`UI_DOMAIN` may list several hostnames, comma-separated (first = primary): one
+certificate covers them all, each serves the whole UI and API, and changing the
+list re-issues the certificate on the next `make ui`.
 
 How it runs: the `vllm-ui` container mounts the docker socket and the repo (at
 its identical host path) and drives `./run.sh` — the hand-tuned launch configs

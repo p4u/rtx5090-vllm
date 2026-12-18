@@ -31,6 +31,7 @@ from starlette.background import BackgroundTask
 
 import browse
 import connect
+import domains
 import nodes
 import pyexec
 import serve
@@ -46,7 +47,7 @@ SESSION_COOKIE = "vllm_ui_session"
 SESSION_MAX_AGE = 7 * 24 * 3600
 
 # Public address clients should use for the OpenAI API. UI_DOMAIN is a bare
-# hostname (the UI port is appended) or a full http(s):// origin when fronted
+# hostname (or a comma-separated list, first = primary) (the UI port is appended) or a full http(s):// origin when fronted
 # by a TLS reverse proxy. Unset → the frontend falls back to whatever origin
 # the browser used.
 UI_DOMAIN = os.environ.get("UI_DOMAIN", "").strip()
@@ -57,14 +58,19 @@ CLUSTER_KEY = os.environ.get("CLUSTER_KEY", "").strip()
 nodes.HUB.key = CLUSTER_KEY if len(CLUSTER_KEY) >= 32 else None
 
 
-def public_api_base() -> str | None:
-    if not UI_DOMAIN:
+def public_api_base(request: Request | None = None) -> str | None:
+    """API base on the request's own domain when it is a listed one, else the primary."""
+    doms = domains.parse(UI_DOMAIN)
+    if not doms:
         return None
-    if UI_DOMAIN.startswith(("http://", "https://")):
-        return UI_DOMAIN.rstrip("/") + "/v1"
+    dom = doms[0]
+    if request is not None and not dom.startswith(("http://", "https://")):
+        dom = domains.pick(request.headers.get("host"), doms)
+    if dom.startswith(("http://", "https://")):
+        return dom.rstrip("/") + "/v1"
     if UI_TLS_ACTIVE:                        # TLS is 443-only: no port suffix
-        return f"https://{UI_DOMAIN}/v1"
-    return f"http://{UI_DOMAIN}:{UI_PORT}/v1"
+        return f"https://{dom}/v1"
+    return f"http://{dom}:{UI_PORT}/v1"
 
 app = FastAPI(title="vllm-ui", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -267,14 +273,15 @@ async def _cert_renewer():
     container guards against double-starts."""
     cert_dir = str(vllm_mgr.REPO_DIR / "ui" / "data" / "certs")
     acmesh_dir = str(vllm_mgr.REPO_DIR / "ui" / "data" / "acme-sh")
-    live = os.path.join(cert_dir, "live", UI_DOMAIN, "fullchain.pem")
+    primary = (domains.parse(UI_DOMAIN) or [""])[0]   # acme.sh --cron renews every SAN
+    live = os.path.join(cert_dir, "live", primary, "fullchain.pem")
     script = (
         "docker stop vllm-ui; "
         f"docker run --rm --network host -v {acmesh_dir}:/acme.sh neilpang/acme.sh --cron; "
         f"docker run --rm -v {acmesh_dir}:/acme.sh -v {cert_dir}:/certs neilpang/acme.sh "
-        f"--install-cert -d {UI_DOMAIN} --ecc "
-        f"--fullchain-file /certs/live/{UI_DOMAIN}/fullchain.pem "
-        f"--key-file /certs/live/{UI_DOMAIN}/privkey.pem; "
+        f"--install-cert -d {primary} --ecc "
+        f"--fullchain-file /certs/live/{primary}/fullchain.pem "
+        f"--key-file /certs/live/{primary}/privkey.pem; "
         f"docker run --rm -v {cert_dir}:/c -v {acmesh_dir}:/a alpine "
         f"chown -R {os.getuid()}:{os.getgid()} /c /a; "
         "docker start vllm-ui")
@@ -376,7 +383,7 @@ async def api_state(request: Request, node: str | None = None):
         st = w.status
         launch = st.get("launch")
         return {
-            "api_base": public_api_base(),
+            "api_base": public_api_base(request),
             "browsing_available": await browse.available(),
             "python_available": await pyexec.available(),
             "running_key": st.get("running_key"),
@@ -391,7 +398,7 @@ async def api_state(request: Request, node: str | None = None):
     healthy = await _health_ok(base)
     launch = launcher.phase(info, healthy)
     result = {
-        "api_base": public_api_base(),
+        "api_base": public_api_base(request),
         "browsing_available": await browse.available(),
         "python_available": await pyexec.available(),
         "running_key": vllm_mgr.container_model_key(info, run_models) if info else None,
@@ -825,7 +832,7 @@ async def _served_keys() -> list[str]:
 
 
 def _connect_base(request: Request) -> str:
-    return public_api_base() or str(request.base_url).rstrip("/") + "/v1"
+    return public_api_base(request) or str(request.base_url).rstrip("/") + "/v1"
 
 
 async def _connect_inputs(request: Request, token: str | None):
@@ -855,7 +862,7 @@ async def api_connect_prompt(request: Request, token: str | None = None):
 @app.get("/api/connect/node-install")
 async def api_connect_node(request: Request, name: str = ""):
     require_session(request)
-    base = public_api_base()
+    base = public_api_base(request)
     reason = None
     if not nodes.HUB.key:
         reason = "set CLUSTER_KEY (32+ characters) in the master's .env and run make ui"
@@ -890,8 +897,8 @@ def _save_share(share: dict) -> None:
     os.replace(tmp, path)
 
 
-def _share_url(share_id: str) -> str:
-    base = public_api_base()
+def _share_url(share_id: str, request: Request | None = None) -> str:
+    base = public_api_base(request)
     if base:
         return base.rsplit("/v1", 1)[0] + f"/share/{share_id}"
     return f"/share/{share_id}"
@@ -911,7 +918,7 @@ async def api_share_create(request: Request):
              "messages": body.get("messages") or [],
              "created": time.time(), "updated": time.time()}
     _save_share(share)
-    return {"id": share["id"], "url": _share_url(share["id"]), "live": share["live"]}
+    return {"id": share["id"], "url": _share_url(share["id"], request), "live": share["live"]}
 
 
 @app.put("/api/share/{share_id}")

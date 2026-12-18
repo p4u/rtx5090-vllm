@@ -367,6 +367,9 @@ Key contracts to preserve when editing:
   generator's `finally` (no `await` there) and a `finally` around the response's
   `__call__` (`_TicketResponse`; Starlette skips `background` when send raises).
   Keep all three when touching the proxy, or concurrency slots leak.
+- `UI_DOMAIN` is a comma-separated list (first = primary): parse it only with
+  `ui/domains.py` / `domains.sh`; one SAN cert lives under `live/<primary>/`
+  with its `domains` file, and a changed list re-issues it.
 - The client IP comes from `serve.PEERS` behind the TLS demux (serve.py
   aliases itself as module `serve`, since it runs as `__main__`), else the TCP
   peer; `X-Forwarded-For` is never read.

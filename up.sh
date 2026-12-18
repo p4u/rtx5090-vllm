@@ -18,6 +18,7 @@
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
+source "$SCRIPT_DIR/domains.sh"
 
 # Qwen4-35B-A3B abliterated, 8-bit: the best all-rounder here (~360 t/s, 1M
 # context, vision, 64 slots) for a 58 GB download. Used only when no model
@@ -87,7 +88,7 @@ fi
 # What to tell the user follows what answered: https means the certificate
 # worked, so the public name applies; plain http reports the bind address.
 if [[ "$UI_LOCAL" == https://* ]]; then
-  UI_PUBLIC="https://${UI_DOMAIN}"
+  UI_PUBLIC="https://$(ui_domains "${UI_DOMAIN:-}" | head -n1)"
 else
   _disp="${UI_HOST:-0.0.0.0}"; [[ "$_disp" == "0.0.0.0" ]] && _disp="localhost"
   UI_PUBLIC="http://${_disp}:${UI_PORT:-8090}"

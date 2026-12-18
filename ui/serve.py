@@ -29,13 +29,16 @@ sys.modules.setdefault("serve", sys.modules[__name__])
 
 import uvicorn
 
+import domains
+
 UI_HOST = os.environ.get("UI_HOST", "0.0.0.0").strip() or "0.0.0.0"
-UI_DOMAIN = os.environ.get("UI_DOMAIN", "").strip()
+DOMAINS = domains.parse(os.environ.get("UI_DOMAIN", ""))
+PRIMARY = DOMAINS[0] if DOMAINS else ""
 TLS_ACTIVE = bool(os.environ.get("UI_TLS_ACTIVE", "").strip())
 # TLS is 443-only by design; UI_PORT applies to plain-http deployments.
 UI_PORT = 443 if TLS_ACTIVE else int(os.environ.get("UI_PORT", "8090").strip() or "8090")
 INTERNAL_PORT = 8443          # loopback-only TLS listener behind the demux
-CERT_BASE = os.path.join("ui", "data", "certs", "live", UI_DOMAIN)
+CERT_BASE = os.path.join("ui", "data", "certs", "live", PRIMARY)
 # Real client address per spliced connection, keyed by the local port of the
 # demux's socket to uvicorn (what uvicorn reports as the client port).
 PEERS: dict[int, str] = {}
@@ -82,9 +85,16 @@ async def _handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
             path = "/"
         if not path.startswith("/"):
             path = "/"
+        host = ""
+        for _ in range(64):               # headers up to the blank line
+            h = (await asyncio.wait_for(reader.readline(), timeout=10)).decode("latin-1")
+            if h in ("\r\n", "\n", ""):
+                break
+            if h.lower().startswith("host:"):
+                host = h[5:]
         writer.write((
             "HTTP/1.1 301 Moved Permanently\r\n"
-            f"Location: https://{UI_DOMAIN}{path}\r\n"
+            f"Location: https://{domains.pick(host, DOMAINS)}{path}\r\n"
             "Content-Length: 0\r\nConnection: close\r\n\r\n").encode("latin-1"))
         await writer.drain()
         writer.close()
