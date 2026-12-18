@@ -14,7 +14,8 @@
 .DEFAULT_GOAL := up
 .PHONY: help up preflight update run list stop logs test-chat test-all bench \
         download download-all watchdog ui ui-stop ui-logs status validate \
-        build-llamacpp build-basalt build-basalt-pack bench-speed bench-standard test-ui
+        build-llamacpp build-basalt build-basalt-pack bench-speed bench-standard test-ui \
+        node node-stop node-logs
 
 # The repo root, from this Makefile's own path (make -f works from anywhere).
 REPO_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
@@ -113,3 +114,14 @@ ui-stop: ## Stop the vllm-ui container
 
 ui-logs: ## Tail the vllm-ui container logs
 	./logs-ui.sh
+
+# ─── worker node ────────────────────────────────────────────────────────────
+
+node: ## Start the worker-node agent (needs NODE_MASTER_URL + NODE_CLUSTER_KEY in .env)
+	./run-node.sh
+
+node-stop: ## Stop the vllm-node agent (its model keeps running)
+	./stop-node.sh
+
+node-logs: ## Tail the vllm-node container logs
+	./logs-node.sh

@@ -97,12 +97,12 @@ async def _handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
 async def main():
     if not TLS_ACTIVE:
         cfg = uvicorn.Config("app:app", host=UI_HOST, port=UI_PORT,
-                             access_log=False)
+                             access_log=False, ws_max_size=1048576)
         await uvicorn.Server(cfg).serve()
         return
     demux = await asyncio.start_server(_handle, UI_HOST, UI_PORT)
     cfg = uvicorn.Config("app:app", host="127.0.0.1", port=INTERNAL_PORT,
-                         access_log=False,
+                         access_log=False, ws_max_size=1048576,
                          ssl_certfile=os.path.join(CERT_BASE, "fullchain.pem"),
                          ssl_keyfile=os.path.join(CERT_BASE, "privkey.pem"))
     print(f"[serve] https on {UI_HOST}:{UI_PORT} "

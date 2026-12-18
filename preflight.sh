@@ -5,9 +5,12 @@
 # an instruction, instead of twenty minutes into a CUDA build. Run it on its
 # own any time: ./preflight.sh (or `make preflight`).
 #
+# `./preflight.sh --node` (run-node.sh) skips the UI_PASSWORD check.
+#
 # Exit 0 = good to go (warnings may still be printed). Exit 1 = something
 # required is missing; the output says exactly what to install or set.
 set -uo pipefail
+NODE_MODE=""; [[ "${1:-}" == "--node" ]] && NODE_MODE=1   # worker host: no web UI, so no UI_PASSWORD
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$SCRIPT_DIR"
 
@@ -114,6 +117,9 @@ fi
 # ─── configuration ──────────────────────────────────────────────────────────
 # UI_PASSWORD gates the web UI; run-ui.sh refuses to start without it. A real
 # environment variable wins over .env, same as everywhere else in the repo.
+if [[ -n "$NODE_MODE" ]]; then
+  ok "worker node: UI_PASSWORD not needed"
+else
 env_pw=$(sed -n 's/^[[:space:]]*\(export \)\?UI_PASSWORD=//p' .env 2>/dev/null | tail -1 | tr -d '"'"'"'' )
 if [[ -n "${UI_PASSWORD:-}" || -n "$env_pw" ]]; then
   ok "UI_PASSWORD is set"
@@ -121,6 +127,7 @@ else
   bad "UI_PASSWORD is not set — the web UI will not start without it"
   [[ -f .env ]] || fix "create your config: cp .env.example .env"
   fix "then set UI_PASSWORD=<something real> in .env"
+fi
 fi
 
 # ─── disk ───────────────────────────────────────────────────────────────────

@@ -20,6 +20,9 @@
 #   UI_HOST       bind address (default 0.0.0.0; host networking, so this is
 #                 the real bind — use a VPN address to restrict like BIND_CIDR).
 #   UI_PORT       port for plain-http mode (default 8090; ignored with TLS).
+#   CLUSTER_KEY   optional — shared secret that lets worker nodes connect
+#                 (openssl rand -hex 32, >=32 chars). Env is fixed at
+#                 `docker run`: changing it needs ./run-ui.sh, not a restart.
 #   UI_TLS=1      Let's Encrypt TLS — serves https://UI_DOMAIN/ on 443.
 #
 # Without TLS, password and token travel in plaintext — keep it on a VPN.
@@ -159,6 +162,7 @@ docker run -d \
   -e UI_PORT \
   -e UI_DOMAIN \
   -e UI_TLS \
+  -e CLUSTER_KEY \
   -e "UI_TLS_ACTIVE=$TLS_ACTIVE" \
   vllm-ui >/dev/null
 

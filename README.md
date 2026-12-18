@@ -154,6 +154,36 @@ curl http://localhost:8080/v1/chat/completions \
 
 ---
 
+## Worker nodes
+
+A second GPU host can serve models through the master's UI and `/v1` endpoint.
+The worker dials the master over `wss://` (outbound only, no published ports).
+
+Master (once; `make ui` recreates `vllm-ui`, so in-flight `/v1` streams are
+cut, and a `docker restart` does **not** pick up env changes):
+
+```bash
+openssl rand -hex 32          # put it in .env as CLUSTER_KEY=<that> (>=32 chars)
+make ui
+```
+
+Worker (`git pull` first). Provision once, not through the agent (its image has
+no `git`, so it cannot build engine images):
+
+```bash
+make preflight && make build-basalt
+# only if gemma4-uncensored will run there:
+BASALT_IMAGE=basalt:49ff256 BASALT_REF=49ff2569c191a55d37b43171d8cfa8fb3baf8ede ./build-basalt.sh
+# .env: NODE_MASTER_URL=https://vllm.example.com  NODE_CLUSTER_KEY=<same key>  [NODE_NAME=gpu2]
+make node                     # make node-logs | make node-stop
+```
+
+Re-run `make node` after every `git pull` on the worker (the model list is sent
+only when it connects). Rollback: remove `CLUSTER_KEY` from the master's `.env`
+and `make ui`; `make node-stop` on the worker. Its running models keep running.
+
+---
+
 ## Web UI
 
 A dockerized management UI + authenticated API gateway. Switch models with a
