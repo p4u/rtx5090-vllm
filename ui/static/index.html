@@ -85,6 +85,41 @@
     </section>
 
     <section>
+      <h2>Connect</h2>
+      <div class="card">
+        <h3>Token</h3>
+        <p class="muted small-note">Embedded in the file and the prompt below. Pick a token or leave a placeholder.</p>
+        <select id="conn-token" aria-label="Token"></select>
+      </div>
+      <div class="card">
+        <h3>pi models.json</h3>
+        <p class="muted small-note">Provider and the models served right now, for the pi coding agent.</p>
+        <div class="row">
+          <button id="conn-pi-dl" class="btn small-btn">Download models.json</button>
+          <button id="conn-pi-toggle" class="btn ghost small-btn">Preview</button>
+        </div>
+        <pre id="conn-pi-preview" class="log" hidden></pre>
+      </div>
+      <div class="card">
+        <h3>Agent setup prompt</h3>
+        <p class="muted small-note">Paste into any AI coding agent to have it add this service to its own config.</p>
+        <textarea id="conn-prompt" class="conn-prompt" readonly rows="10" aria-label="Agent setup prompt"></textarea>
+        <div class="row"><button id="conn-prompt-copy" class="btn small-btn">Copy</button></div>
+      </div>
+      <div class="card">
+        <h3>Add a node</h3>
+        <p class="muted small-note">Run on a GPU host to join it to this master.</p>
+        <div id="conn-node-form" class="row">
+          <input id="conn-node-name" placeholder="node name (optional)" maxlength="32" aria-label="Node name">
+          <span id="conn-node-err" class="muted"></span>
+        </div>
+        <pre id="conn-node-cmd" class="log small"></pre>
+        <div class="row"><button id="conn-node-copy" class="btn small-btn">Copy</button></div>
+        <p class="muted small-note">The command contains the cluster key: share it only with people who may add nodes.</p>
+      </div>
+    </section>
+
+    <section>
       <h2>Models</h2>
       <div id="model-grid" class="grid"></div>
     </section>

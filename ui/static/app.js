@@ -72,7 +72,7 @@ async function showMain() {
   $("api-url").textContent = apiBase;
   loadChats(); renderConvList(); renderMessages(); bindSettings();
   renderCurl();
-  await Promise.all([loadModels(), loadBind()]);
+  await Promise.all([loadModels(), loadBind(), loadConnect()]);
   pollState();
 }
 
@@ -721,6 +721,69 @@ $("url-copy").addEventListener("click", async () => {
 
 $("open-tokens").addEventListener("click", () => showTab("tokens"));
 
+
+// ─── connect section ───────────────────────────────────────────────────────
+
+const NODE_NAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+async function flashCopy(btn, text) {
+  await copyText(text);
+  const old = btn.textContent;
+  btn.textContent = "Copied!";
+  setTimeout(() => { btn.textContent = old; }, 1200);
+}
+
+function connToken() {
+  const t = $("conn-token").value;
+  return t ? `?token=${encodeURIComponent(t)}` : "";
+}
+
+async function loadConnect() {
+  let r;
+  try { r = await api("/api/tokens"); } catch { return; }
+  const sel = $("conn-token");
+  const keep = sel.value;
+  sel.textContent = "";
+  sel.append(el("option", { value: "", text: "No token (placeholder)" }));
+  for (const t of (r.tokens || []).filter((x) => x.enabled)) {
+    sel.append(el("option", { value: t.id, text: t.name }));
+  }
+  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  await Promise.all([loadConnectPrompt(), loadConnectNode()]);
+}
+
+async function loadConnectPrompt() {
+  try { $("conn-prompt").value = (await api("/api/connect/agent-prompt" + connToken())).prompt; } catch {}
+  if (!$("conn-pi-preview").hidden) await loadConnectPreview();
+}
+
+async function loadConnectPreview() {
+  const r = await fetch("/api/connect/pi-models" + connToken());
+  $("conn-pi-preview").textContent = r.ok ? await r.text() : "unavailable";
+}
+
+async function loadConnectNode() {
+  const name = $("conn-node-name").value.trim();
+  const bad = name && (name === "local" || !NODE_NAME_RE.test(name));
+  $("conn-node-err").textContent = bad ? "lowercase letters, digits, '-'; not 'local'" : "";
+  $("conn-node-copy").disabled = true;
+  if (bad) { $("conn-node-cmd").textContent = ""; return; }
+  let r;
+  try { r = await api("/api/connect/node-install?name=" + encodeURIComponent(name)); } catch { return; }
+  $("conn-node-cmd").textContent = r.enabled ? r.command : `Unavailable: ${r.reason}`;
+  $("conn-node-copy").disabled = !r.enabled;
+}
+
+$("conn-token").addEventListener("change", loadConnectPrompt);
+$("conn-node-name").addEventListener("input", loadConnectNode);
+$("conn-pi-dl").addEventListener("click", () => { location.href = "/api/connect/pi-models" + connToken(); });
+$("conn-pi-toggle").addEventListener("click", async () => {
+  const pre = $("conn-pi-preview");
+  pre.hidden = !pre.hidden;
+  if (!pre.hidden) await loadConnectPreview();
+});
+$("conn-prompt-copy").addEventListener("click", () => flashCopy($("conn-prompt-copy"), $("conn-prompt").value));
+$("conn-node-copy").addEventListener("click", () => flashCopy($("conn-node-copy"), $("conn-node-cmd").textContent));
 // ─── tabs ──────────────────────────────────────────────────────────────────
 
 function showTab(name) {

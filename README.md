@@ -178,6 +178,12 @@ BASALT_IMAGE=basalt:49ff256 BASALT_REF=49ff2569c191a55d37b43171d8cfa8fb3baf8ede 
 make node                     # make node-logs | make node-stop
 ```
 
+The UI's Manage tab has a **Connect** section: a pi `models.json` download and
+an agent setup prompt (both for the models served now, with the token you pick),
+and, once `CLUSTER_KEY` and a public https `UI_DOMAIN` are set, a one-line
+`curl … /node/install.sh | NODE_CLUSTER_KEY=… bash` command that sets up a worker
+(the command contains the cluster key).
+
 Re-run `make node` after every `git pull` on the worker (the model list is sent
 only when it connects). Rollback: remove `CLUSTER_KEY` from the master's `.env`
 and `make ui`; `make node-stop` on the worker. Its running models keep running.

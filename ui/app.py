@@ -24,12 +24,13 @@ from collections import deque
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, TimestampSigner
 from starlette.background import BackgroundTask
 
 import browse
+import connect
 import nodes
 import pyexec
 import serve
@@ -810,6 +811,72 @@ def _load_share(share_id: str) -> dict:
         return json.loads(_share_path(share_id).read_text())
     except (OSError, json.JSONDecodeError):
         raise HTTPException(404, "not found")
+
+
+# ─── Connect section ────────────────────────────────────────────────────────
+
+async def _served_keys() -> list[str]:
+    """Model keys served now: local first, then online workers', deduplicated."""
+    _, info = await _local_upstream()
+    keys = [vllm_mgr.container_model_key(info, vllm_mgr.parse_run_sh())] if info else []
+    keys += [n.running_key for n in sorted(nodes.HUB.nodes.values(), key=lambda n: n.seq)
+             if n.online]
+    return list(dict.fromkeys(k for k in keys if k))
+
+
+def _connect_base(request: Request) -> str:
+    return public_api_base() or str(request.base_url).rstrip("/") + "/v1"
+
+
+async def _connect_inputs(request: Request, token: str | None):
+    require_session(request)
+    tok = store.tokens.get(token) if token else None
+    models = connect.served_models(vllm_mgr.pi_models(), await _served_keys())
+    return models, _connect_base(request), tok["secret"] if tok else None
+
+
+@app.get("/api/connect/pi-models")
+async def api_connect_pi(request: Request, token: str | None = None):
+    models, base, secret = await _connect_inputs(request, token)
+    provider = vllm_mgr.pi_provider()
+    if not provider:
+        raise HTTPException(500, "pi.models.json is unreadable")
+    doc = connect.pi_document(provider, models, base, secret)
+    return Response(json.dumps(doc, indent=2) + "\n", media_type="application/json",
+                    headers={**NO_STORE, "Content-Disposition": 'attachment; filename="models.json"'})
+
+
+@app.get("/api/connect/agent-prompt")
+async def api_connect_prompt(request: Request, token: str | None = None):
+    models, base, secret = await _connect_inputs(request, token)
+    return JSONResponse({"prompt": connect.agent_prompt(models, base, secret)}, headers=NO_STORE)
+
+
+@app.get("/api/connect/node-install")
+async def api_connect_node(request: Request, name: str = ""):
+    require_session(request)
+    base = public_api_base()
+    reason = None
+    if not nodes.HUB.key:
+        reason = "set CLUSTER_KEY (32+ characters) in the master's .env and run make ui"
+    elif not base or not base.startswith("https://"):
+        reason = "set UI_DOMAIN to the master's public https address in .env and run make ui"
+    elif name and (name == "local" or not connect.NODE_NAME_RE.match(name)):
+        raise HTTPException(422, "name: lowercase letters, digits and '-', max 32, not 'local'")
+    if reason:
+        return JSONResponse({"enabled": False, "command": None, "reason": reason}, headers=NO_STORE)
+    cmd = connect.node_command(connect.origin_of(base), nodes.HUB.key, name or None)
+    return JSONResponse({"enabled": True, "command": cmd, "reason": None}, headers=NO_STORE)
+
+
+@app.get("/node/install.sh")
+async def node_install_script(request: Request):
+    """PUBLIC and secret-free by design: the cluster key travels in the command."""
+    repo = connect.origin_remote(vllm_mgr.REPO_DIR) or os.environ.get("NODE_REPO_URL", "").strip()
+    if not repo:
+        raise HTTPException(500, "no repo URL: set NODE_REPO_URL in the master's .env")
+    master = connect.origin_of(_connect_base(request))
+    return PlainTextResponse(connect.install_script(master, repo), media_type="text/x-shellscript")
 
 
 def _save_share(share: dict) -> None:

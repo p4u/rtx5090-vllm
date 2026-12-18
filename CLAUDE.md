@@ -328,6 +328,8 @@ The agent starts models with `HOST_IP=127.0.0.1`, so a worker's model port is
 never off-host. UI endpoints take a `node` query parameter (default `local`).
 `CLUSTER_KEY` is read at `docker run`: changing it needs `make ui`, not a restart.
 
+The Manage tab's Connect section (`ui/connect.py`): `/api/connect/*` are session-gated; `/node/install.sh` is public and must never contain a secret (the cluster key travels only in the copied command).
+
 Key contracts to preserve when editing:
 
 - The UI **executes `./run.sh <key> [overrides]`**. It never re-implements

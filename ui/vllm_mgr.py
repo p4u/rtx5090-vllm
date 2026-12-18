@@ -117,6 +117,14 @@ def pi_models() -> dict:
         return {}
 
 
+def pi_provider() -> dict:
+    """The `vllm` provider object of pi.models.json ({} when unreadable)."""
+    try:
+        return json.loads((REPO_DIR / "pi.models.json").read_text())["providers"]["vllm"]
+    except (OSError, KeyError, json.JSONDecodeError, ValueError):
+        return {}
+
+
 # llama-server uses single-dash flags (-c, -ngl, -fa); vLLM uses only `--`.
 # Requiring a letter after the dash keeps negative numbers (`--top-k -1`)
 # classified as values, not flags.
