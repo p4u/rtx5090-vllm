@@ -255,6 +255,21 @@ main { max-width: 1100px; margin: 0 auto; padding: 4px 24px 72px; }
   background: var(--bg2);
   color: var(--ink-mut);
 }
+/* node selector */
+.node-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.node-bar[hidden] { display: none; }
+.node-pill {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+  background: var(--bg1); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 3px; padding: 8px 12px;
+  text-align: left; cursor: pointer;
+}
+.node-pill:hover { background: var(--bg2); }
+.node-pill.selected { border-color: var(--amber); }
+.node-meta { font: 11px/1.4 var(--mono); color: var(--ink-mut); }
+.badge-warn { color: var(--busy); }
+#chat-model-select { width: 100%; margin-top: 8px; }
+
 .model-actions { display: flex; gap: 8px; margin-top: 4px; }
 
 /* details drawer */
