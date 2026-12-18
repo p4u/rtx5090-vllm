@@ -17,7 +17,18 @@ let logSource = null;        // EventSource when following logs
 let apiBase = location.origin + "/v1";   // overridden by UI_DOMAIN via /api/state
 let browsingAvailable = false;           // obscura image present (from /api/state)
 let pythonAvailable = false;             // vllm-pysandbox image present
-let ctxWindow = null;                    // running model's effective --max-model-len
+let ctxWindow = null;                    // effective --max-model-len of the chat model's node
+let nodes = [];                          // /api/nodes; [] = local only (old backend)
+const NODE_KEY = "vllm-ui.node";
+let selNode = localStorage.getItem(NODE_KEY) || "local";
+let chatPick = localStorage.getItem("vllm-ui.chatmodel") || "";   // "node/key"
+const modelInfo = {};                    // key -> model entry, merged across nodes (vision lookup)
+
+// Append ?node= for workers only, so local requests stay identical to the old backend's.
+function withNode(path, node = selNode) {
+  if (!node || node === "local") return path;
+  return path + (path.includes("?") ? "&" : "?") + "node=" + encodeURIComponent(node);
+}
 
 // ─── tiny fetch helpers ────────────────────────────────────────────────────
 
@@ -85,6 +96,113 @@ $("logout-btn").addEventListener("click", async () => {
   showLogin();
 });
 
+// ─── nodes ─────────────────────────────────────────────────────────────────
+
+async function loadNodes() {
+  try { nodes = await api("/api/nodes"); }
+  catch (e) { if (e.message === "unauthorized") throw e; nodes = []; }   // 404 = old backend
+  if (!Array.isArray(nodes)) nodes = [];
+  if (nodes.length < 2 || !nodes.some((n) => n.name === selNode)) selNode = "local";
+  renderNodes();
+  renderChatPicker();
+}
+
+const gib = (v) => (v === null || v === undefined ? "?" : `${Math.round(v)} GB`);
+
+function renderNodes() {
+  const multi = nodes.length > 1;
+  document.querySelectorAll(".node-bar").forEach((bar) => {
+    bar.hidden = !multi;
+    bar.textContent = "";
+    for (const n of multi ? nodes : []) {
+      const hw = n.hw || {};
+      const b = document.createElement("button");
+      b.className = "node-pill" + (n.name === selNode ? " selected" : "");
+      b.setAttribute("aria-pressed", String(n.name === selNode));
+      const head = document.createElement("span");
+      head.className = "pill " + (n.online ? "pill-ok" : "pill-bad");
+      head.textContent = `${n.name} · ${n.online ? "online" : "offline"}`;
+      const meta = document.createElement("span");
+      meta.className = "node-meta";
+      meta.textContent = [hw.gpu_name || "GPU unknown", `VRAM ${gib(hw.vram_total_gib)}`,
+        `RAM ${gib(hw.ram_total_gib)}`, `disk free ${gib(hw.disk_free_gib)}`].join(" · ");
+      b.append(head, meta);
+      if (n.conflict) {
+        const c = document.createElement("span");
+        c.className = "badge badge-warn";
+        c.textContent = "conflict";
+        c.title = typeof n.conflict === "string" ? n.conflict : "";
+        b.appendChild(c);
+      }
+      b.addEventListener("click", () => selectNode(n.name));
+      bar.appendChild(b);
+    }
+  });
+  $("bind-block").hidden = selNode !== "local";   // bind is the master's own
+}
+
+function selectNode(name) {
+  if (name === selNode) return;
+  selNode = name;
+  localStorage.setItem(NODE_KEY, name);
+  stopTimers();
+  metricsTimer = null; lastMetrics = null;
+  runningKey = null; launching = false; modelsCache = [];
+  $("log-panel").textContent = "";
+  $("follow-btn").textContent = "Follow";
+  renderNodes(); renderModels();
+  loadModels().catch(() => {});
+  pollState();
+  if (!$("tab-monitor").hidden) pollHistory();
+}
+
+// The chat can talk to any served key on any node; the backend routes by model.
+function servedList() {
+  if (!nodes.length) return runningKey ? [{ node: "local", key: runningKey }] : [];
+  return nodes.filter((n) => n.online && n.status && n.status.running_key)
+    .map((n) => ({ node: n.name, key: n.status.running_key }));
+}
+
+function chatTarget() {
+  const l = servedList();
+  return l.find((t) => `${t.node}/${t.key}` === chatPick) || l[0] || null;
+}
+const chatKey = () => (chatTarget() || {}).key || null;
+
+function renderChatPicker() {
+  const sel = $("chat-model-select");
+  const l = servedList();
+  sel.hidden = l.length < 2;
+  sel.textContent = "";
+  const cur = chatTarget();
+  for (const t of l) {
+    const o = document.createElement("option");
+    o.value = `${t.node}/${t.key}`;
+    o.textContent = `${t.key} · ${t.node}`;
+    o.selected = cur === t;
+    sel.appendChild(o);
+  }
+  renderChatHeader();
+}
+
+$("chat-model-select").addEventListener("change", (e) => {
+  chatPick = e.target.value;
+  localStorage.setItem("vllm-ui.chatmodel", chatPick);
+  ctxWindow = null; renderCtx(); renderChatHeader();
+  refreshChatCtx();
+});
+
+async function refreshChatCtx() {
+  const t = chatTarget();
+  if (!t) { ctxWindow = null; renderCtx(); return; }
+  try {
+    const st = await api(withNode("/api/state", t.node));
+    const f = st.container && st.container.effective_flags;
+    ctxWindow = f ? parseInt(f["--max-model-len"]) || null : null;
+  } catch { ctxWindow = null; }
+  renderCtx();
+}
+
 // ─── state polling ─────────────────────────────────────────────────────────
 
 function stopTimers() {
@@ -96,8 +214,19 @@ function stopTimers() {
 async function pollState() {
   clearTimeout(stateTimer);
   let st;
-  try { st = await api("/api/state"); }
-  catch { stateTimer = setTimeout(pollState, 5000); return; }
+  const node = selNode;
+  await loadNodes();
+  try { st = await api(withNode("/api/state")); }
+  catch {
+    if (node !== selNode) return;
+    if (node !== "local") {
+      const pill = $("status-pill");
+      pill.textContent = `${node} · unreachable`;
+      pill.className = "pill pill-bad";
+    }
+    stateTimer = setTimeout(pollState, 5000); return;
+  }
+  if (node !== selNode) return;   // switched while waiting
 
   if (st.api_base && st.api_base !== apiBase) {
     apiBase = st.api_base;
@@ -106,11 +235,8 @@ async function pollState() {
   }
   browsingAvailable = !!st.browsing_available;
   pythonAvailable = !!st.python_available;
-  ctxWindow = st.container && st.container.effective_flags
-    ? parseInt(st.container.effective_flags["--max-model-len"]) || null : null;
   renderBrowseToggle();
   renderPyToggle();
-  renderCtx();
   runningKey = st.running_key;
   launching = st.launching;
   renderChatHeader();
@@ -118,6 +244,7 @@ async function pollState() {
   renderLaunch(st.launch);
   renderModels();       // running badge may have moved
   renderRuntime(st);
+  refreshChatCtx();
 
   if (st.healthy) scheduleMetrics();
   else updateVramStrip(null, null);
@@ -165,7 +292,7 @@ function renderLaunch(launch) {
 $("stop-btn").addEventListener("click", async () => {
   if (!confirm("Stop the running model?")) return;
   $("stop-btn").disabled = true;
-  try { await api("/api/stop", { method: "POST" }); }
+  try { await api(withNode("/api/stop"), { method: "POST" }); }
   finally { $("stop-btn").disabled = false; }
   pollState();
 });
@@ -173,7 +300,11 @@ $("stop-btn").addEventListener("click", async () => {
 // ─── models ────────────────────────────────────────────────────────────────
 
 async function loadModels() {
-  modelsCache = (await api("/api/models")).models;
+  const node = selNode;
+  const ms = (await api(withNode("/api/models"))).models;
+  if (node !== selNode) return;
+  modelsCache = ms;
+  for (const m of ms) modelInfo[m.key] = m;
   renderModels();
 }
 
@@ -228,14 +359,28 @@ function renderModels() {
       el.textContent = b;
       badges.appendChild(el);
     }
+    if (m.code_differs) {
+      const el = document.createElement("span");
+      el.className = "badge badge-warn";
+      el.textContent = "code differs";
+      badges.appendChild(el);
+    }
     card.appendChild(badges);
+    for (const [txt, cls] of [[m.fit_hint, "muted"],
+        [m.image_missing && "engine image not built on this node: run make build-basalt there", "error"]]) {
+      if (!txt) continue;
+      const n = document.createElement("div");
+      n.className = cls + " small-note";
+      n.textContent = txt;
+      card.appendChild(n);
+    }
 
     const actions = document.createElement("div");
     actions.className = "model-actions";
     const startBtn = document.createElement("button");
     startBtn.className = "btn small-btn";
     startBtn.textContent = m.key === runningKey ? "Restart" : "Start";
-    startBtn.disabled = launching;
+    startBtn.disabled = launching || !!m.image_missing;
     startBtn.addEventListener("click", () => startModel(m, collectOverrides(card, m)));
     const detailsBtn = document.createElement("button");
     detailsBtn.className = "btn ghost small-btn";
@@ -341,7 +486,7 @@ async function startModel(m, overrides) {
   if (switching &&
       !confirm(`Stop ${runningKey} and start ${m.key}? Reload takes 30–120s.`)) return;
   try {
-    await api(`/api/models/${m.key}/start`, {
+    await api(withNode(`/api/models/${m.key}/start`), {
       method: "POST",
       body: JSON.stringify({ overrides }),
     });
@@ -380,10 +525,12 @@ function renderRuntime(st) {
 
 function scheduleMetrics() {
   if (metricsTimer) return;
+  const node = selNode;
   const tick = async () => {
     metricsTimer = null;
     try {
-      const [m, g] = await Promise.all([api("/api/metrics"), api("/api/gpu")]);
+      const [m, g] = await Promise.all([api(withNode("/api/metrics")), api(withNode("/api/gpu"))]);
+      if (node !== selNode) return;
       renderMetrics(m);
       renderGpu(g);
     } catch {}
@@ -485,7 +632,7 @@ function renderGpu(g) {
 
 async function refreshLogsOnce() {
   try {
-    const r = await api("/api/logs?tail=100");
+    const r = await api(withNode("/api/logs?tail=100"));
     const panel = $("log-panel");
     panel.textContent = r.logs;
     panel.scrollTop = panel.scrollHeight;
@@ -502,7 +649,7 @@ $("follow-btn").addEventListener("click", () => {
   }
   const panel = $("log-panel");
   panel.textContent = "";
-  logSource = new EventSource("/api/logs/stream");
+  logSource = new EventSource(withNode("/api/logs/stream"));
   logSource.onmessage = (e) => {
     panel.textContent += JSON.parse(e.data) + "\n";
     if (panel.textContent.length > 200000)
@@ -751,8 +898,10 @@ function drawChart(def, samples, interval) {
 async function pollHistory() {
   clearTimeout(historyTimer);
   let h;
-  try { h = await api("/api/history"); }
+  const node = selNode;
+  try { h = await api(withNode("/api/history")); }
   catch { historyTimer = setTimeout(pollHistory, 10000); return; }
+  if (node !== selNode) return;
   const samples = h.samples || [];
   deriveRates(samples);
   $("charts-empty").hidden = samples.length > 0;
@@ -1297,9 +1446,10 @@ function exportChatMarkdown(c) {
 
 function renderChatHeader() {
   const el = $("chat-model-name");
-  if (runningKey) {
-    const m = modelsCache.find((x) => x.key === runningKey);
-    el.textContent = `Chatting with ${runningKey}`;
+  const key = chatKey();
+  if (key) {
+    const m = modelInfo[key];
+    el.textContent = `Chatting with ${key}`;
     el.nextElementSibling.textContent = m && m.vision
       ? "This model accepts images — attach files or pictures below."
       : "Text-only model — attached text files are inlined into your message.";
@@ -1381,7 +1531,7 @@ function renderWho(wrap, m) {
   const who = wrap.querySelector(".who");
   who.textContent = "";
   const name = document.createElement("span");
-  name.textContent = m.role === "user" ? "You" : (m.model || runningKey || "model");
+  name.textContent = m.role === "user" ? "You" : (m.model || chatKey() || "model");
   who.appendChild(name);
   if (m.ts) {
     const t = document.createElement("span");
@@ -1562,7 +1712,7 @@ const IMAGE_MAX = 8 * 1024 * 1024; // 8 MB per image
 $("attach-btn").addEventListener("click", (e) => { e.preventDefault(); $("file-input").click(); });
 
 function currentModelHasVision() {
-  const m = modelsCache.find((x) => x.key === runningKey);
+  const m = modelInfo[chatKey()];
   return !!(m && m.vision);
 }
 
@@ -1585,7 +1735,7 @@ $("file-input").addEventListener("change", async () => {
   for (const file of $("file-input").files) {
     if (file.type.startsWith("image/")) {
       if (!currentModelHasVision()) {
-        alert(`${file.name}: the running model (${runningKey || "none"}) has no vision — ` +
+        alert(`${file.name}: the running model (${chatKey() || "none"}) has no vision — ` +
               "start a vision model (e.g. qwen4-uncensored) to send images.");
         continue;
       }
@@ -1711,7 +1861,7 @@ async function sendMessage() {
   const input = $("chat-input");
   const text = input.value.trim();
   if (generating || (!text && !pendingFiles.length)) return;
-  if (!runningKey) { alert("No model is running — start one from the Manage tab."); return; }
+  if (!chatKey()) { alert("No model is running — start one from the Manage tab."); return; }
   if (!activeChat()) newChat();
   const chat = activeChat();
 
@@ -1728,7 +1878,7 @@ async function sendMessage() {
 async function generate(chat) {
   const s = chatSettings();
   const assistantMsg = { role: "assistant", text: "", reasoning: "",
-                         ts: Date.now(), model: runningKey };
+                         ts: Date.now(), model: chatKey() };
   chat.messages.push(assistantMsg);
   const el = msgEl("assistant", true);
   renderWho(el, assistantMsg);
@@ -1752,7 +1902,7 @@ async function generate(chat) {
       headers: { "Content-Type": "application/json" },
       signal: genAbort.signal,
       body: JSON.stringify({
-        model: "default",
+        model: nodes.length > 1 ? chatKey() : "default",
         stream: true,
         browsing: browsingEnabled(),
         python: pyEnabled(),
@@ -1894,7 +2044,7 @@ function renderCtx() {
   const used = chat && chat.ctx_used;
   const fill = $("ctx-fill");
   const label = $("ctx-label");
-  $("compact-btn").disabled = generating || !chat || !chat.messages.length || !runningKey;
+  $("compact-btn").disabled = generating || !chat || !chat.messages.length || !chatKey();
   if (!used || !ctxWindow) {
     fill.style.width = "0%";
     label.textContent = ctxWindow ? `ctx — / ${fmtCtx(ctxWindow)}` : "ctx —";
@@ -2025,7 +2175,7 @@ $("compact-btn").addEventListener("click", async () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "default", stream: false, max_tokens: 4000,
+        model: nodes.length > 1 ? chatKey() : "default", stream: false, max_tokens: 4000,
         browsing: false, python: false, temperature: 0.3,
         messages: [...apiMessages(chat), { role: "user", content: COMPACT_PROMPT }],
       }),

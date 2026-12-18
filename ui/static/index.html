@@ -52,6 +52,7 @@
   </div>
 
   <main id="tab-manage">
+    <div class="node-bar" role="group" aria-label="Node" hidden></div>
     <section>
       <h2>API access</h2>
       <div class="card api-card">
@@ -66,7 +67,7 @@
           <button id="open-tokens" class="btn small-btn">Manage tokens</button>
         </div>
         <pre class="log small" id="curl-example"></pre>
-        <div class="bind-block">
+        <div id="bind-block" class="bind-block">
           <h3>Model serving bind</h3>
           <p class="muted small-note">Where the vLLM container listens.
             Applies on the next model start. Wherever it binds, the model
@@ -92,6 +93,7 @@
 
   <!-- monitor tab -->
   <main id="tab-monitor" hidden>
+    <div class="node-bar" role="group" aria-label="Node" hidden></div>
     <section>
       <h2>Live</h2>
       <div id="runtime-empty" class="muted">No model running — live stats appear here once one is up.</div>
@@ -220,6 +222,7 @@
   <div id="tab-chat" class="chat-layout" hidden>
     <aside class="chat-side">
       <button id="new-chat-btn" class="btn">New chat</button>
+      <select id="chat-model-select" aria-label="Chat model" hidden></select>
       <input id="chat-search" type="search" placeholder="Search chats…" autocomplete="off">
       <div id="conv-list" class="conv-list"></div>
     </aside>
