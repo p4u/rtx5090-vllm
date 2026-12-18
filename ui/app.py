@@ -330,30 +330,9 @@ async def api_state(request: Request):
             "started_at": st.get("StartedAt"),
             # Effective flags actually in force (last-wins fold of the real
             # container command — includes any overrides).
-            "effective_flags": _effective_flags(info, run_models),
+            "effective_flags": vllm_mgr.effective_flags(info, run_models),
         }
     return result
-
-
-def _effective_flags(info: dict, run_models: dict) -> dict:
-    """Fold the running container's real command into {flag: value}.
-
-    Runtime-aware: vLLM takes the model path as argv[0] (skip it) while
-    llama-server passes `-m <path>` and uses single-dash flags throughout. The
-    llama.cpp `-c` is surfaced as `--max-model-len` too, so the chat context
-    meter reads one key regardless of which engine is serving.
-    """
-    cmd = info.get("Config", {}).get("Cmd") or []
-    key = vllm_mgr.container_model_key(info, run_models)
-    runtime = (run_models.get(key) or {}).get("runtime", "vllm")
-    is_llamacpp = runtime == "llamacpp" or cmd[:1] == ["-m"]
-    flags = vllm_mgr.fold_flags(cmd if is_llamacpp else cmd[1:], short=is_llamacpp)
-    if is_llamacpp and "-c" in flags and "--max-model-len" not in flags:
-        flags["--max-model-len"] = flags["-c"]
-    if runtime == "basalt" and "--max-context" in flags:
-        flags.setdefault("--max-model-len", vllm_mgr.basalt_slot_context(flags))
-    # Alias lists are 30+ entries of noise in both spellings.
-    return {k: v for k, v in flags.items() if k not in ("--served-model-name", "--alias")}
 
 
 @app.get("/api/models")
