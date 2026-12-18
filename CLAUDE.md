@@ -68,6 +68,8 @@ benchmarks/standard/bench.sh key ...  # Inspect: CyberMetric, BFCL, MMLU-Pro, Bi
 docker ps                            # healthy/unhealthy state of the `vllm` container
 ./run-ui.sh                          # web UI + token-gated OpenAI proxy on :8090
 ./stop-ui.sh | ./logs-ui.sh          # manage the vllm-ui container
+./run-node.sh                        # worker node agent (container vllm-node) dialling a master UI
+./stop-node.sh | ./logs-node.sh      # manage the vllm-node container
 make test-ui                         # UI unit tests in a throwaway container
 ```
 
@@ -316,6 +318,15 @@ from the mounted `ui/`, so it can't drift from `run.sh` across rebuilds; a
 `docker restart vllm-ui` picks up code changes, no rebuild needed. The Chat
 tab talks to the running model through session-gated `/api/chat` (the browser
 never sees the bearer token); conversations live in browser localStorage.
+
+Multi-node: a worker host runs `vllm-node` (`run-node.sh`, same image as
+`vllm-ui`, `python ui/node_agent.py`, `--gpus all` for `nvidia-smi`) which dials
+the master's control websocket `/api/node/ws` (no published ports; auth is the
+shared `CLUSTER_KEY` = worker `NODE_CLUSTER_KEY`, unset = endpoint off). Each
+proxied request opens a per-request work websocket `/api/node/stream/<sid>`.
+The agent starts models with `HOST_IP=127.0.0.1`, so a worker's model port is
+never off-host. UI endpoints take a `node` query parameter (default `local`).
+`CLUSTER_KEY` is read at `docker run`: changing it needs `make ui`, not a restart.
 
 Key contracts to preserve when editing:
 

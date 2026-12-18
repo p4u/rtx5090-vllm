@@ -8,3 +8,5 @@ python-multipart>=0.0.9
 # this container (instead of the slow docker-run pip fallback) and download
 # progress lands in the captured launch log.
 huggingface_hub[hf_xet]>=0.24
+# uvicorn needs it for the master's /api/node/ws; node_agent.py imports it
+websockets>=13
