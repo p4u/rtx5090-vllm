@@ -598,6 +598,62 @@ class EndpointTest(NodeCase):
             return first.ctl.code, node.online, node.running_key
         self.assertEqual(run(main()), (4409, True, QWEN))
 
+    def test_replacement_does_not_wait_for_the_old_close(self):
+        async def main():
+            await self.agent().connect()
+            with mock.patch.object(nodes, "_close", lambda *a: asyncio.sleep(3600)):
+                await asyncio.wait_for(self.agent().connect(), 2)
+        run(main())
+
+    def test_rpc_result_with_an_unhashable_id_is_ignored(self):
+        async def main():
+            a = await self.agent().connect()
+            await a.ctl.send_json({"t": "rpc_result", "id": [1]})
+            await a.status(running_key=QWEN)
+            return nodes.HUB.nodes["w1"].running_key
+        self.assertEqual(run(main()), QWEN)
+
+    def test_cancelled_in_the_tick_its_sid_is_claimed_closes_the_work_connection(self):
+        async def lines():
+            while True:
+                await asyncio.sleep(0.01)
+                yield b"x"
+
+        async def main():
+            a = self.agent()
+            a.logs_lines = lines()
+            await a.connect()
+            opening = asyncio.ensure_future(nodes.HUB.open("w1", "logs"))
+            real = nodes.Hub._claim
+
+            def claim(hub, sid):
+                w = real(hub, sid)
+                opening.cancel()
+                return w
+            with mock.patch.object(nodes.Hub, "_claim", claim):
+                await asyncio.gather(opening, return_exceptions=True)
+            await a.drain()
+            return a.works[0]["closed_early"]
+        self.assertTrue(run(main()))
+
+    def test_claimed_sid_whose_accept_fails_fails_the_request(self):
+        class NoAccept(WS):
+            async def _app_send(self, msg):
+                raise OSError("worker gone")
+
+        async def main():
+            a = self.agent()
+            a.dial = False
+            await a.connect()
+            req = asyncio.ensure_future(self.node_client().post(
+                "http://node.w1/v1/chat/completions", content=b"{}"))
+            while not a.works:
+                await asyncio.sleep(0.01)
+            asyncio.ensure_future(NoAccept(f"/api/node/stream/{a.works[0]['sid']}").connect())
+            with self.assertRaises(httpx.ConnectError):
+                await req
+        run(main())
+
     def test_status_feeds_state_gpu_metrics_and_history(self):
         gpu = {"utilization_pct": 50.0, "memory_used_mib": 30000.0, "memory_total_mib": 32607.0,
                "temperature_c": 60.0, "power_w": 400.0, "power_limit_w": 575.0, "name": "RTX"}

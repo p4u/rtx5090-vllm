@@ -248,9 +248,19 @@ class ControlTests(Base):
 
     async def test_stop_rpc(self):
         await self.connect()
+        self.agent.launcher.current = {"key": "gpt-oss", "started_at": 0, "returncode": 0, "error": None}
         with mock.patch.object(vllm_mgr, "stop_container", mock.AsyncMock(return_value=True)):
             r = await self.master.rpc("stop", {})
         self.assertEqual(r["result"], {"stopped": True})
+        self.assertIsNone(self.agent.launcher.current)
+
+    async def test_status_push_failure_drops_the_session(self):
+        await self.connect()
+        await self.master.recv("status")
+        with mock.patch.object(vllm_mgr, "inspect_container",
+                               mock.AsyncMock(side_effect=OSError(12, "no memory"))):
+            await asyncio.wait_for(asyncio.gather(self.session, return_exceptions=True), 10)
+        self.assertTrue(self.session.done())
 
 
 class WorkTests(Base):
@@ -384,7 +394,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
 class HelperTests(unittest.TestCase):
     def test_ws_url(self):
         self.assertEqual(node_agent.ws_url("https://m.example.com/"), "wss://m.example.com")
-        self.assertEqual(node_agent.ws_url("http://10.0.0.1:8090"), "ws://10.0.0.1:8090")
+        self.assertEqual(node_agent.ws_url("http://192.0.2.10:8090"), "ws://192.0.2.10:8090")
         with self.assertRaises(ValueError):
             node_agent.ws_url("ftp://x")
 
