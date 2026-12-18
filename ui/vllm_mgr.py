@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -78,6 +79,7 @@ def parse_run_sh() -> dict:
         # RUNTIME="llamacpp" marks the models vLLM cannot load (see run.sh);
         # their MODEL_ARGS are llama-server flags, so COMMON_ARGS never applies.
         rt_m = re.search(r'RUNTIME="([^"]+)"', branch)
+        ram_m = re.search(r"^\s*MIN_RAM_GIB=(\d+)\s*$", branch, re.M)
         args = _parse_bash_array(branch, "MODEL_ARGS")
         for key in label.split("|"):
             models[key] = {
@@ -85,6 +87,7 @@ def parse_run_sh() -> dict:
                 "model_args": args,
                 "speculator": spec_m.group(1) if spec_m else None,
                 "runtime": rt_m.group(1) if rt_m else "vllm",
+                "min_ram_gib": int(ram_m.group(1)) if ram_m else None,
             }
     return models
 
@@ -521,23 +524,68 @@ def summarize_metrics(text: str) -> dict:
 
 
 GPU_QUERY = "utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit"
+MEMINFO = Path("/proc/meminfo")
 
 
-async def gpu_stats() -> dict | None:
-    """nvidia-smi via the vllm container (the toolkit injects the binary)."""
-    rc, out, _ = await _run(
-        ["docker", "exec", CONTAINER, "nvidia-smi",
-         f"--query-gpu={GPU_QUERY}", "--format=csv,noheader,nounits"])
+async def gpu_stats(container: str | None = CONTAINER) -> dict | None:
+    """nvidia-smi via `container` (the toolkit injects the binary), or in this
+    container when None. First GPU only."""
+    cmd = ["nvidia-smi", f"--query-gpu={GPU_QUERY},name", "--format=csv,noheader,nounits"]
+    try:
+        rc, out, _ = await _run(["docker", "exec", container, *cmd] if container else cmd)
+    except OSError:
+        return None
     if rc != 0 or not out.strip():
         return None
     try:
-        util, mem_used, mem_total, temp, power, plimit = \
-            [float(x.strip()) for x in out.strip().splitlines()[0].split(",")]
+        *nums, name = [x.strip() for x in out.strip().splitlines()[0].split(",")]
+        util, mem_used, mem_total, temp, power, plimit = [float(x) for x in nums]
     except (ValueError, IndexError):
         return None
     return {"utilization_pct": util, "memory_used_mib": mem_used,
             "memory_total_mib": mem_total, "temperature_c": temp,
-            "power_w": power, "power_limit_w": plimit}
+            "power_w": power, "power_limit_w": plimit, "name": name}
+
+
+def host_hw(repo_dir: Path = REPO_DIR, meminfo: Path = MEMINFO) -> dict:
+    """RAM, free disk under cache/ (repo root if absent) and CPU count; None when unknown."""
+    kb: dict[str, int] = {}
+    try:
+        for line in meminfo.read_text().splitlines():
+            k, _, v = line.partition(":")
+            if k in ("MemTotal", "MemAvailable") and v.split():
+                kb[k] = int(v.split()[0])
+    except (OSError, ValueError):
+        pass
+    gib = lambda k: round(kb[k] / 1048576, 1) if k in kb else None  # noqa: E731
+    cache = repo_dir / "cache"
+    try:
+        disk = round(shutil.disk_usage(cache if cache.is_dir() else repo_dir).free / 2**30, 1)
+    except OSError:
+        disk = None
+    return {"ram_total_gib": gib("MemTotal"), "ram_available_gib": gib("MemAvailable"),
+            "disk_free_gib": disk, "cpu": os.cpu_count()}
+
+
+def effective_flags(info: dict, run_models: dict) -> dict:
+    """Fold the running container's real command into {flag: value}.
+
+    Runtime-aware: vLLM takes the model path as argv[0] (skip it) while
+    llama-server passes `-m <path>` and uses single-dash flags throughout. The
+    llama.cpp `-c` is surfaced as `--max-model-len` too, so the chat context
+    meter reads one key regardless of which engine is serving.
+    """
+    cmd = info.get("Config", {}).get("Cmd") or []
+    key = container_model_key(info, run_models)
+    runtime = (run_models.get(key) or {}).get("runtime", "vllm")
+    is_llamacpp = runtime == "llamacpp" or cmd[:1] == ["-m"]
+    flags = fold_flags(cmd if is_llamacpp else cmd[1:], short=is_llamacpp)
+    if is_llamacpp and "-c" in flags and "--max-model-len" not in flags:
+        flags["--max-model-len"] = flags["-c"]
+    if runtime == "basalt" and "--max-context" in flags:
+        flags.setdefault("--max-model-len", basalt_slot_context(flags))
+    # Alias lists are 30+ entries of noise in both spellings.
+    return {k: v for k, v in flags.items() if k not in ("--served-model-name", "--alias")}
 
 
 async def docker_logs(tail: int = 200) -> str:

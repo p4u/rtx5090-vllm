@@ -370,6 +370,7 @@ select_model() {
       BASALT_FILE="Qwen4-35B-A3B-Uncensored-MXFP8.basalt"
       BASALT_PARTS=(Qwen4-35B-A3B-Uncensored-MXFP8.part1.bin Qwen4-35B-A3B-Uncensored-MXFP8.part2.bin)
       BASALT_SHA256="ca6e2471a6e933d04aa266591ccc7fd89e2816b6730f001e88ab0db0e32d87e2"
+      MIN_RAM_GIB=26
       MODEL_ARGS=(
         --max-context 1048576
         --kv int8
@@ -469,6 +470,7 @@ select_model() {
       RUNTIME="basalt"
       SNAPSHOT_REPO="klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt"
       BASALT_FILE="DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt"
+      MIN_RAM_GIB=64
       MODEL_ARGS=(
         --max-context 1048576
         --vision dynamic
@@ -505,6 +507,7 @@ select_model() {
       RUNTIME="basalt"
       SNAPSHOT_REPO="jesdga/Qwen3.8-Flash-Next-Basalt"
       BASALT_FILE="Qwen3.8-FN-NVFP4-DQ6_K.basalt"
+      MIN_RAM_GIB=70
       MODEL_ARGS=(
         --max-context 1048576
         --kv int8
