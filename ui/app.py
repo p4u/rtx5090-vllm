@@ -15,6 +15,7 @@ travel in plaintext otherwise.
 
 import asyncio
 import hmac
+import importlib.util
 import json
 import os
 import sys
@@ -22,13 +23,14 @@ import time
 from collections import deque
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, TimestampSigner
 from starlette.background import BackgroundTask
 
 import browse
+import nodes
 import pyexec
 import serve
 import state
@@ -49,6 +51,9 @@ SESSION_MAX_AGE = 7 * 24 * 3600
 UI_DOMAIN = os.environ.get("UI_DOMAIN", "").strip()
 UI_PORT = os.environ.get("UI_PORT", "8090").strip() or "8090"
 UI_TLS_ACTIVE = bool(os.environ.get("UI_TLS_ACTIVE", "").strip())
+# Shared secret of worker nodes; unset or short = the node endpoints answer 404.
+CLUSTER_KEY = os.environ.get("CLUSTER_KEY", "").strip()
+nodes.HUB.key = CLUSTER_KEY if len(CLUSTER_KEY) >= 32 else None
 
 
 def public_api_base() -> str | None:
@@ -139,12 +144,27 @@ async def logout():
 
 # ─── upstream helpers ───────────────────────────────────────────────────────
 
-async def _upstream() -> tuple[str | None, dict | None]:
-    """(base_url, inspect_info) of the live vllm container, or (None, None)."""
+async def _local_upstream() -> tuple[str | None, dict | None]:
+    """(base_url, inspect_info) of this host's vllm container, or (None, None)."""
     info = await vllm_mgr.inspect_container()
     if info is None:
         return None, None
     return vllm_mgr.container_upstream(info), info
+
+
+async def _upstream(model: str | None = None):
+    """(base_url, info, client) of the model a request naming `model` routes to
+    (nodes.Hub.route), or (None, None, client). A worker gets a client whose
+    transport is a work connection and an info without a key."""
+    base, info = await _local_upstream()
+    if not nodes.HUB.nodes:
+        return base, info, client
+    local_key = info and (vllm_mgr.container_model_key(info, {})   # the label; parse only without it
+                          or vllm_mgr.container_model_key(info, vllm_mgr.parse_run_sh()))
+    target = nodes.HUB.route(model, local_key, info is not None)
+    if isinstance(target, nodes.Node):
+        return target.base, target.info(), target.client
+    return (base, info, client) if target == "local" else (None, None, client)
 
 
 def _upstream_auth(info: dict | None) -> dict:
@@ -202,7 +222,7 @@ async def _sampler():
     while True:
         sample = {"ts": time.time()}
         try:
-            base, info = await _upstream()
+            base, info = await _local_upstream()
             g = await vllm_mgr.gpu_stats()
             if g:
                 sample.update(gpu_util=g["utilization_pct"],
@@ -283,6 +303,12 @@ async def _usage_flusher():
 
 @app.on_event("startup")
 async def _start_sampler():
+    if CLUSTER_KEY and not nodes.HUB.key:
+        print("[nodes] CLUSTER_KEY is shorter than 32 characters: node endpoints are off",
+              flush=True)
+    elif CLUSTER_KEY and importlib.util.find_spec("websockets") is None:
+        print("[nodes] websockets is not installed in this image: rebuild with make ui",
+              flush=True)
     asyncio.create_task(_sampler())
     asyncio.create_task(_usage_flusher())
     if UI_TLS_ACTIVE:
@@ -295,19 +321,72 @@ async def _flush_usage():
         store.flush()
 
 
+def _worker(name: str | None) -> nodes.Node | None:
+    """The worker a `node` parameter names, None for local; 404 / 503 otherwise."""
+    try:
+        return nodes.HUB.get(name)
+    except nodes.NodeError as e:
+        raise HTTPException(e.status, e.message)
+
+
+async def _rpc(node: nodes.Node, op: str, args: dict):
+    try:
+        return await node.rpc(op, args)
+    except nodes.NodeError as e:
+        raise HTTPException(e.status, e.message)
+
+
 @app.get("/api/history")
-async def api_history(request: Request):
+async def api_history(request: Request, node: str | None = None):
     require_session(request)
-    return {"interval": SAMPLE_EVERY, "samples": list(HISTORY)}
+    w = _worker(node)
+    return {"interval": SAMPLE_EVERY, "samples": list(w.history if w else HISTORY)}
 
 
 # ─── management API (session-gated) ─────────────────────────────────────────
+# Every model/monitoring endpoint takes an optional `node` (default local). A
+# worker is served from its pushed status and history, or by RPC.
 
-@app.get("/api/state")
-async def api_state(request: Request):
+@app.get("/api/nodes")
+async def api_nodes(request: Request):
     require_session(request)
     run_models = vllm_mgr.parse_run_sh()
-    base, info = await _upstream()
+    base, info = await _local_upstream()
+    local_key = vllm_mgr.container_model_key(info, run_models) if info else None
+    g = await vllm_mgr.gpu_stats() if info else None
+    local = {
+        "name": "local", "online": True, "commit": None, "images": [],
+        "hw": {"gpu_name": g["name"] if g else None,
+               "vram_total_gib": round(g["memory_total_mib"] / 1024, 1) if g else None,
+               **vllm_mgr.host_hw()},
+        "status": {"running_key": local_key,
+                   "served_model": vllm_mgr.container_served_model(info),
+                   "healthy": await _health_ok(base)},
+        "fits": list(run_models), "conflict": False,
+    }
+    return [local] + nodes.HUB.describe(local_key, run_models)
+
+
+@app.get("/api/state")
+async def api_state(request: Request, node: str | None = None):
+    require_session(request)
+    w = _worker(node)
+    if w:
+        st = w.status
+        launch = st.get("launch")
+        return {
+            "api_base": public_api_base(),
+            "browsing_available": await browse.available(),
+            "python_available": await pyexec.available(),
+            "running_key": st.get("running_key"),
+            "container": st.get("container"),
+            "healthy": bool(st.get("healthy")),
+            "upstream": None,
+            "launch": launch,
+            "launching": (launch or {}).get("phase") in nodes.LAUNCHING,
+        }
+    run_models = vllm_mgr.parse_run_sh()
+    base, info = await _local_upstream()
     healthy = await _health_ok(base)
     launch = launcher.phase(info, healthy)
     result = {
@@ -336,15 +415,19 @@ async def api_state(request: Request):
 
 
 @app.get("/api/models")
-async def api_models(request: Request):
+async def api_models(request: Request, node: str | None = None):
     require_session(request)
+    w = _worker(node)
     run_models = vllm_mgr.parse_run_sh()
     keys = vllm_mgr.run_sh_keys() or list(run_models)
+    offer = nodes.HUB.offer(w, run_models) if w else None
     meta = vllm_mgr.pi_models()
     overrides = state.load()["overrides"]
     common = vllm_mgr.fold_flags(vllm_mgr.parse_common_args())
     models = []
     for key in keys:
+        if offer is not None and key not in offer:
+            continue
         rm = run_models.get(key, {})
         is_llamacpp = rm.get("runtime") == "llamacpp"
         # COMMON_ARGS are vLLM flags — run.sh does not pass them to llama-server,
@@ -373,31 +456,61 @@ async def api_models(request: Request):
             },
             "default_args": rm.get("model_args", []),
             "overrides": overrides.get(key, {}),
+            **(offer[key] if offer is not None else {}),
         })
     return {"models": models}
 
 
+def _local_claims(info: dict | None, run_models: dict) -> set:
+    """Keys this host serves or is launching, for the cross-node exclusivity check."""
+    out = {vllm_mgr.container_model_key(info, run_models)} if info else set()
+    cur = launcher.current
+    if cur and cur.get("returncode") in (None, 0):
+        out.add(cur["key"])
+    return out - {None}
+
+
 @app.post("/api/models/{key}/start")
-async def api_start(key: str, request: Request):
+async def api_start(key: str, request: Request, node: str | None = None):
     require_session(request)
     run_models = vllm_mgr.parse_run_sh()
     if key not in run_models:
         raise HTTPException(404, f"unknown model key: {key}")
-    if launcher.busy():
-        raise HTTPException(409, "a launch is already in progress")
     body = await request.json() if int(request.headers.get("content-length") or 0) else {}
+    w = _worker(node or (body.get("node") if isinstance(body, dict) else None))
+    if w is None and launcher.busy():
+        raise HTTPException(409, "a launch is already in progress")
+    if w is not None and key not in w.hello["models"]:
+        raise HTTPException(404, f"node {w.name} does not have {key}")
     overrides = body.get("overrides", {})
     try:
         override_args = vllm_mgr.overrides_to_args(overrides)
     except ValueError as e:
         raise HTTPException(422, str(e))
+    if nodes.HUB.nodes:
+        _, info = await _local_upstream()
+        try:
+            nodes.HUB.reserve(w.name if w else "local", key, _local_claims(info, run_models))
+        except nodes.NodeError as e:
+            raise HTTPException(e.status, e.message)
 
     def remember(st):
         st["overrides"][key] = overrides
-        st["last_model"] = key
+        if w is None:
+            st["last_model"] = key
     st = state.mutate(remember)
-    await launcher.start(key, override_args, bind=st.get("serve_bind"),
-                         api_key=st["upstream_key"])
+    if w is not None:
+        try:
+            await _rpc(w, "start", {"key": key, "overrides": overrides})
+        except HTTPException:
+            nodes.HUB.starting.pop(w.name, None)
+            raise
+        return {"ok": True, "key": key, "args": override_args, "node": w.name}
+    try:
+        await launcher.start(key, override_args, bind=st.get("serve_bind"),
+                             api_key=st["upstream_key"])
+    finally:
+        nodes.HUB.starting.pop("local", None)     # launcher.current holds the claim now
     return {"ok": True, "key": key, "args": override_args}
 
 
@@ -436,23 +549,74 @@ async def api_bind_set(request: Request):
 
 
 @app.post("/api/stop")
-async def api_stop(request: Request):
+async def api_stop(request: Request, node: str | None = None):
     require_session(request)
+    w = _worker(node)
+    if w:
+        res = await _rpc(w, "stop", {})
+        return {"ok": not (isinstance(res, dict) and res.get("stopped") is False)}
     launcher.current = None
     ok = await vllm_mgr.stop_container()
     return {"ok": ok}
 
 
 @app.get("/api/logs")
-async def api_logs(request: Request, tail: int = 200):
+async def api_logs(request: Request, tail: int = 200, node: str | None = None):
     require_session(request)
+    w = _worker(node)
+    if w:
+        res = await _rpc(w, "logs", {"tail": max(0, min(tail, 2000))})
+        return {"logs": nodes.cut_logs(res if isinstance(res, str) else "")}
     return {"logs": await vllm_mgr.docker_logs(min(tail, 2000))}
 
 
+class _ClosingResponse(StreamingResponse):
+    """Runs on_close (sync) after the response, however it ends: a body
+    generator that never started cannot clean up after itself."""
+
+    def __init__(self, on_close, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.on_close = on_close
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.on_close()
+
+
+async def _node_logs_stream(w: nodes.Node):
+    try:
+        work = await nodes.HUB.open(w.name, "logs", tail=50)
+    except httpx.HTTPError as e:
+        raise HTTPException(503, str(e))
+    stream = nodes.WorkStream(work)
+
+    async def gen():
+        buf = b""
+        try:
+            async for chunk in stream:
+                buf += chunk
+                *lines, buf = buf.split(b"\n")
+                if len(buf) > 65536:
+                    lines, buf = lines + [buf], b""
+                for line in lines:
+                    yield f"data: {json.dumps(line.decode(errors='replace').rstrip())}\n\n"
+        except httpx.HTTPError:
+            pass
+        finally:
+            stream.abort()
+
+    return _ClosingResponse(stream.abort, gen(), media_type="text/event-stream")
+
+
 @app.get("/api/logs/stream")
-async def api_logs_stream(request: Request):
+async def api_logs_stream(request: Request, node: str | None = None):
     """SSE wrapper around `docker logs -f` for the live log panel."""
     require_session(request)
+    w = _worker(node)
+    if w:
+        return await _node_logs_stream(w)
     proc = await asyncio.create_subprocess_exec(
         "docker", "logs", "-f", "--tail", "50", vllm_mgr.CONTAINER,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
@@ -472,9 +636,13 @@ async def api_logs_stream(request: Request):
 
 
 @app.get("/api/metrics")
-async def api_metrics(request: Request):
+async def api_metrics(request: Request, node: str | None = None):
     require_session(request)
-    base, info = await _upstream()
+    w = _worker(node)
+    if w:
+        m = w.status.get("metrics")
+        return {"available": True, **m} if m else {"available": False}
+    base, info = await _local_upstream()
     if not base:
         return {"available": False}
     try:
@@ -487,10 +655,23 @@ async def api_metrics(request: Request):
 
 
 @app.get("/api/gpu")
-async def api_gpu(request: Request):
+async def api_gpu(request: Request, node: str | None = None):
     require_session(request)
-    stats = await vllm_mgr.gpu_stats()
+    w = _worker(node)
+    stats = w.status.get("gpu") if w else await vllm_mgr.gpu_stats()
     return {"available": stats is not None, **(stats or {})}
+
+
+# ─── worker nodes (cluster-key gated websockets) ────────────────────────────
+
+@app.websocket("/api/node/ws")
+async def node_control(ws: WebSocket):
+    await nodes.HUB.control(ws)
+
+
+@app.websocket("/api/node/stream/{sid}")
+async def node_stream(ws: WebSocket, sid: str):
+    await nodes.HUB.work(ws, sid)
 
 
 # ─── API tokens (session-gated) ─────────────────────────────────────────────
@@ -832,13 +1013,14 @@ def _sse(obj: dict) -> str:
 
 
 async def _agent_loop(base: str, info: dict | None, payload: dict,
-                      use_browsing: bool, use_python: bool):
+                      use_browsing: bool, use_python: bool, upstream_client=None):
     """Server-side tool loop: stream a round from vLLM, forward its SSE lines
     verbatim; when the model calls tools, run them (obscura for the web,
     vllm-pysandbox for run_python), emit {"browsing": …} activity events, and
     go again. One [DONE] at the true end. Frontend distinguishes activity
     events from OpenAI chunks by the "browsing" key (historic name — it
     carries all tool activity)."""
+    uc = upstream_client or client
     payload["stream"] = True
     served = vllm_mgr.container_served_model(info)
     if served:
@@ -873,10 +1055,10 @@ async def _agent_loop(base: str, info: dict | None, payload: dict,
             payload.pop("tool_choice", None)
             if "tools" in payload:
                 payload["tool_choice"] = "none"   # force a final answer
-        req = client.build_request("POST", f"{base}/v1/chat/completions",
-                                   headers=headers, content=json.dumps(payload))
+        req = uc.build_request("POST", f"{base}/v1/chat/completions",
+                               headers=headers, content=json.dumps(payload))
         try:
-            upstream = await client.send(req, stream=True)
+            upstream = await uc.send(req, stream=True)
         except httpx.HTTPError:
             yield _sse({"browsing": {"event": "error", "message": "model unreachable"}})
             yield "data: [DONE]\n\n"
@@ -1029,36 +1211,42 @@ async def api_chat(request: Request):
     true in the body, runs the tool loop (obscura web + python sandbox);
     otherwise a byte-exact passthrough."""
     require_session(request)
-    base, info = await _upstream()
-    if not base:
-        return JSONResponse(
-            {"error": {"message": "no model is running — start one from the Models tab",
-                       "type": "service_unavailable"}}, status_code=503)
     body = await request.body()
     try:
         payload = json.loads(body)
     except json.JSONDecodeError:
         payload = None
+    model = payload.get("model") if isinstance(payload, dict) else None
+    base, info, uc = await _upstream(model if isinstance(model, str) else None)
+    if not base:
+        return JSONResponse(
+            {"error": {"message": "no model is running — start one from the Models tab",
+                       "type": "service_unavailable"}}, status_code=503)
     if isinstance(payload, dict):
         use_browsing = bool(payload.pop("browsing", False))
         use_python = bool(payload.pop("python", False))
         if use_browsing or use_python:
             return StreamingResponse(
-                _agent_loop(base, info, payload, use_browsing, use_python),
+                _agent_loop(base, info, payload, use_browsing, use_python, uc),
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache"})
-    upstream_req = client.build_request(
+    upstream_req = uc.build_request(
         "POST", f"{base}/v1/chat/completions",
         headers={"Content-Type": "application/json", **_upstream_auth(info)},
         content=_pin_model(body, info))
     try:
-        upstream = await client.send(upstream_req, stream=True)
+        upstream = await uc.send(upstream_req, stream=True)
     except httpx.HTTPError:
         return JSONResponse(
             {"error": {"message": "model is booting or unreachable — try again shortly",
                        "type": "service_unavailable"}}, status_code=503)
     resp_headers = {k: v for k, v in upstream.headers.items()
                     if k.lower() not in HOP_BY_HOP}
+    abort = upstream.extensions.get("abort")
+    if abort:
+        return _ClosingResponse(
+            abort, upstream.aiter_raw(), status_code=upstream.status_code,
+            headers=resp_headers, background=BackgroundTask(upstream.aclose))
     return StreamingResponse(
         upstream.aiter_raw(), status_code=upstream.status_code,
         headers=resp_headers, background=BackgroundTask(upstream.aclose))
@@ -1099,6 +1287,28 @@ class _TicketResponse(StreamingResponse):
             self.ticket.release()      # no await: may run in a cancelled scope
 
 
+async def _models_with_workers() -> JSONResponse:
+    """/v1/models while a worker serves: the local list plus each worker key."""
+    base, info = await _local_upstream()
+    data = None
+    if base:
+        try:
+            r = await client.get(base + "/v1/models", timeout=10,
+                                 headers={"accept-encoding": "identity", **_upstream_auth(info)})
+            body = r.json() if r.status_code == 200 else None
+            if isinstance(body, dict) and isinstance(body.get("data"), list):
+                data = body
+        except (httpx.HTTPError, ValueError):
+            pass
+    data = data or {"object": "list", "data": []}
+    have = {m.get("id") for m in data["data"] if isinstance(m, dict)}
+    for key in nodes.HUB.serving_keys():
+        if key not in have:
+            have.add(key)
+            data["data"].append({"id": key, "object": "model", "created": 0, "owned_by": "vllm"})
+    return JSONResponse(data)
+
+
 @app.api_route("/v1/{path:path}",
                methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"])
 async def proxy(path: str, request: Request):
@@ -1111,7 +1321,21 @@ async def proxy(path: str, request: Request):
                           denial.retry_after)
     handed_off = False
     try:
-        base, info = await _upstream()
+        content, body_bytes, drop_usage_chunk, payload = request.stream(), 0, False, None
+        if request.method == "POST":
+            # One parse decides what is forwarded, so the engine sees exactly the
+            # stream flags the proxy checked (duplicate keys collapse here).
+            content = await request.body()
+            body_bytes = len(content)
+            try:
+                payload = json.loads(content)
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                payload = None
+        model = payload.get("model") if isinstance(payload, dict) else None
+        if request.method == "GET" and path == "models" and nodes.HUB.serving_keys():
+            ticket.status = 200
+            return await _models_with_workers()
+        base, info, upstream_client = await _upstream(model if isinstance(model, str) else None)
         if not base:
             ticket.status = 503
             return _unreachable("no model is running — start one from the UI")
@@ -1121,17 +1345,8 @@ async def proxy(path: str, request: Request):
         headers.update(_upstream_auth(info))
         # A compressed response could not be read for usage.
         headers["accept-encoding"] = "identity"
-        content, body_bytes, drop_usage_chunk = request.stream(), 0, False
         if request.method == "POST":
-            # One parse decides what is forwarded, so the engine sees exactly the
-            # stream flags the proxy checked (duplicate keys collapse here).
-            content = await request.body()
-            body_bytes = len(content)
             headers.pop("content-length", None)
-            try:
-                payload = json.loads(content)
-            except (ValueError, UnicodeDecodeError, RecursionError):
-                payload = None
             if isinstance(payload, dict):
                 stream, opts = payload.get("stream"), payload.get("stream_options")
                 if (stream is not None and type(stream) is not bool) or \
@@ -1146,15 +1361,17 @@ async def proxy(path: str, request: Request):
                     payload["stream_options"] = {**opts, "include_usage": True}
                 _pin_payload(payload, info)
                 content = json.dumps(payload).encode()
-        upstream_req = client.build_request(
+        upstream_req = upstream_client.build_request(
             request.method, f"{base}/v1/{path}",
             headers=headers, params=request.query_params,
             content=content)
         try:
-            upstream = await client.send(upstream_req, stream=True)
+            upstream = await upstream_client.send(upstream_req, stream=True)
         except httpx.HTTPError:
             ticket.status = 503
             return _unreachable("model is booting or unreachable — try again shortly")
+        if upstream.extensions.get("abort"):    # a worker's work connection
+            ticket.on_release.append(upstream.extensions["abort"])
         ticket.status = upstream.status_code
         resp_headers = {k: v for k, v in upstream.headers.items()
                         if k.lower() not in HOP_BY_HOP}

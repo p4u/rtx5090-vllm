@@ -80,6 +80,7 @@ def parse_run_sh() -> dict:
         # their MODEL_ARGS are llama-server flags, so COMMON_ARGS never applies.
         rt_m = re.search(r'RUNTIME="([^"]+)"', branch)
         ram_m = re.search(r"^\s*MIN_RAM_GIB=(\d+)\s*$", branch, re.M)
+        img_m = re.search(r'^\s*(?:BASALT|LLAMACPP)_IMAGE="([^"]+)"', branch, re.M)
         args = _parse_bash_array(branch, "MODEL_ARGS")
         for key in label.split("|"):
             models[key] = {
@@ -88,6 +89,7 @@ def parse_run_sh() -> dict:
                 "speculator": spec_m.group(1) if spec_m else None,
                 "runtime": rt_m.group(1) if rt_m else "vllm",
                 "min_ram_gib": int(ram_m.group(1)) if ram_m else None,
+                "image": img_m.group(1) if img_m else None,   # a per-entry engine pin
             }
     return models
 
