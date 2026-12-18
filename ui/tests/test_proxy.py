@@ -1,25 +1,33 @@
 """The /v1 proxy against a mock upstream: usage capture and release paths. No socket is opened:
 app._upstream and app.client are replaced, and the TestClient is never entered,
-so start-up tasks never run."""
+so start-up tasks never run. The Worker* classes rerun every case against a
+worker node: the real router, a fake agent and the mock model behind it."""
 
 import asyncio
 import json
 import unittest
+from unittest import mock
 
 import httpx
 
 import helpers
 import app
+import fake_agent
+import nodes
 import state
 import tokens
+import vllm_mgr
 from fastapi.testclient import TestClient
 
 INFO = {"Config": {"Env": ["VLLM_API_KEY=upstream-key"], "Labels": {}}}
 SECRET = "sk-vl-test"
 
 
-async def _stub_upstream():
-    return "http://upstream.invalid", INFO
+async def _stub_upstream(model=None):
+    return "http://upstream.invalid", INFO, app.client
+
+
+ROUTER = app._upstream
 
 
 def sse(*objs, sep=b"\n\n"):
@@ -66,14 +74,24 @@ class Upstream:
 
 
 class ProxyCase(unittest.TestCase):
+    UPSTREAM_AUTH = "Bearer upstream-key"
+
     def setUp(self):
         helpers.reset_data_dir()
+        nodes.HUB = nodes.Hub()
         self.tok = tokens.new_token("t", secret=SECRET)
         app.store = tokens.Store([self.tok], state.DATA_DIR / "usage.json")
         app._upstream = _stub_upstream
         self.up = Upstream()
         app.client = httpx.AsyncClient(transport=httpx.MockTransport(self.up))
         self.http = TestClient(app.app)
+
+    def serve_pinned(self, served):
+        pinned = {"Config": {"Env": [], "Labels": {"vllm.served-model": served}}}
+
+        async def stub(model=None):
+            return "http://upstream.invalid", pinned, app.client
+        app._upstream = stub
 
     def usage(self):
         return app.store.usage.get(self.tok["id"], {})
@@ -103,7 +121,7 @@ class ProxyTest(ProxyCase):
         self.assertEqual((u["prompt_tokens"], u["completion_tokens"], u["requests"], u["ok"]),
                          (11, 3, 1, 1))
         self.assertFalse(self.log()[0]["estimated"])
-        self.assertEqual(self.up.requests[0][0].headers["authorization"], "Bearer upstream-key")
+        self.assertEqual(self.up.requests[0][0].headers["authorization"], self.UPSTREAM_AUTH)
 
     def test_stream_that_asked_for_usage_is_byte_exact(self):
         events = sse(CHUNK, USAGE_CHUNK, b"[DONE]")
@@ -192,12 +210,7 @@ class ProxyTest(ProxyCase):
         self.assertTrue(0 < int(r.headers["retry-after"]) <= 60)
 
     def test_strict_engine_model_is_pinned(self):
-        global INFO
-        pinned = {"Config": {"Env": [], "Labels": {"vllm.served-model": "qwen4"}}}
-
-        async def stub():
-            return "http://upstream.invalid", pinned
-        app._upstream = stub
+        self.serve_pinned("qwen4")
         self.up.json({"usage": {"prompt_tokens": 1, "completion_tokens": 1}})
         self.post("/v1/chat/completions", {"model": "default"})
         self.assertEqual(json.loads(self.up.requests[0][1])["model"], "qwen4")
@@ -265,6 +278,7 @@ class ReleaseTest(ProxyCase):
 
         async def main():
             await h.run()
+            await self.settle()
             # Read before the loop closes: asyncio.run() finalizes orphaned
             # generators on its way out, which a running server never does.
             return dict(app.store.inflight), len(self.log())
@@ -272,6 +286,12 @@ class ReleaseTest(ProxyCase):
         self.assertEqual(inflight, {}, "in-flight not released")
         self.assertEqual(logged, 1, self.log())
         return h
+
+    async def settle(self):
+        pass
+
+    def check_case(self, name):
+        pass
 
     def test_all_paths_both_specs(self):
         events = sse(CHUNK, CHUNK, CHUNK, CHUNK, USAGE_CHUNK, b"[DONE]")
@@ -296,6 +316,7 @@ class ReleaseTest(ProxyCase):
                 with self.subTest(spec=spec, case=name):
                     self.setUp()
                     self.scenario(spec, upstream, **harness)
+                    self.check_case(name)
 
     def test_client_abort_is_charged_the_floor(self):
         """Closed by the client after 3 events → 3 completion + prompt estimate."""
@@ -311,6 +332,74 @@ class ReleaseTest(ProxyCase):
 
 def _refuse(request, body):
     raise httpx.ConnectError("refused")
+
+
+class WorkerTarget:
+    """No local model; one worker (w1) serves, so route(None) picks it. The
+    agent swaps in its own key, as the real one does."""
+    UPSTREAM_AUTH = "Bearer worker-key"
+    END_DELAY = 0.0
+
+    def setUp(self):
+        super().setUp()
+        nodes.HUB.key = fake_agent.KEY
+        app._upstream = ROUTER
+        patcher = mock.patch.object(vllm_mgr, "inspect_container", mock.AsyncMock(return_value=None))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.agent = fake_agent.FakeAgent("w1", up=self.up, end_delay=self.END_DELAY)
+        fake_agent.attach(self.agent, running_key="qwen4-uncensored")
+
+    def serve_pinned(self, served):
+        self.agent.auth = None
+        fake_agent.attach(self.agent, running_key="qwen4-uncensored", served_model=served)
+
+
+class WorkerProxyTest(WorkerTarget, ProxyTest):
+    def test_head_without_the_cluster_key_or_host(self):
+        self.up.json({"usage": {"prompt_tokens": 1, "completion_tokens": 1}})
+        self.post("/v1/chat/completions", {"model": "default"})
+        names = [k.lower() for k, _ in self.agent.works[0]["head"]["headers"]]
+        self.assertNotIn(fake_agent.KEY, json.dumps(self.agent.works[0]["head"]))
+        self.assertNotIn("authorization", names)
+        self.assertEqual(self.agent.works[0]["head"]["target"], "/v1/chat/completions")
+
+
+REAL_ABORT = nodes._Work.abort
+DISCONNECTS = {"disconnect before first chunk", "disconnect mid-stream", "send raises OSError",
+               "send raises on the first chunk", "disconnect before first chunk, no delay"}
+
+
+class WorkerReleaseTest(WorkerTarget, ReleaseTest):
+    """Plus: abort() takes effect exactly once on a client disconnect and the
+    agent sees its work connection closed before `end`; never on a normal end.
+    The agent holds `end` back a little so a disconnect always beats it."""
+    END_DELAY = 0.3
+
+    def setUp(self):
+        super().setUp()
+        self.aborts = 0
+
+        def counting(w):
+            if not (w.finished or w.aborted):
+                self.aborts += 1
+            REAL_ABORT(w)
+        patcher = mock.patch.object(nodes._Work, "abort", counting)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    async def settle(self):
+        await self.agent.drain()
+
+    def check_case(self, name):
+        early = [w for w in self.agent.works if w["closed_early"]]
+        if name in DISCONNECTS:
+            self.assertEqual(self.aborts, 1, name)
+            self.assertEqual(len(early), 1, self.agent.works)
+            self.assertEqual(len(self.agent.works), 1)
+        else:
+            self.assertEqual(self.aborts, 0, name)
+            self.assertEqual(early, [], self.agent.works)
 
 
 if __name__ == "__main__":

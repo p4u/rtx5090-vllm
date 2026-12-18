@@ -367,11 +367,18 @@ class Ticket:
         self.meter = None
         self.body_bytes = 0
         self.completion_call = False
+        # Sync callables run once by release(), e.g. a worker stream's abort().
+        self.on_release: list = []
 
     def release(self) -> None:
         if self.done:
             return
         self.done = True
+        for fn in self.on_release:
+            try:
+                fn()
+            except Exception:
+                pass
         if self.meter is not None:
             u = self.meter.usage
             if u:
