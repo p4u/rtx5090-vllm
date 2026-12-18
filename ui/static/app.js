@@ -192,11 +192,11 @@ $("chat-model-select").addEventListener("change", (e) => {
   refreshChatCtx();
 });
 
-async function refreshChatCtx() {
+async function refreshChatCtx(st, node) {
   const t = chatTarget();
   if (!t) { ctxWindow = null; renderCtx(); return; }
   try {
-    const st = await api(withNode("/api/state", t.node));
+    if (!st || t.node !== node) st = await api(withNode("/api/state", t.node));
     const f = st.container && st.container.effective_flags;
     ctxWindow = f ? parseInt(f["--max-model-len"]) || null : null;
   } catch { ctxWindow = null; }
@@ -244,7 +244,7 @@ async function pollState() {
   renderLaunch(st.launch);
   renderModels();       // running badge may have moved
   renderRuntime(st);
-  refreshChatCtx();
+  refreshChatCtx(st, node);
 
   if (st.healthy) scheduleMetrics();
   else updateVramStrip(null, null);
