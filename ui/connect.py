@@ -2,6 +2,7 @@
 Pure builders; app.py supplies the served keys, token secret and origin."""
 
 import re
+import shlex
 from pathlib import Path
 
 NODE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
@@ -79,7 +80,8 @@ def origin_remote(repo_dir: Path) -> str | None:
 
 
 def install_script(master: str, repo_url: str) -> str:
-    return _INSTALL.replace("@MASTER@", master).replace("@REPO@", repo_url)
+    # Quoted: the master URL can come from the request Host header.
+    return _INSTALL.replace("@MASTER@", shlex.quote(master)).replace("@REPO@", shlex.quote(repo_url))
 
 
 def node_command(origin: str, key: str, name: str | None) -> str:
