@@ -202,12 +202,13 @@ editing any `models.json`.
    **pi extension** command. It looks like this (your domain and token filled in):
 
    ```bash
-   pi install https://github.com/<you>/rtx5090-vllm.git && mkdir -p ~/.pi/agent && \
+   pi install https://<domain>/pi/rtx5090-vllm.git && mkdir -p ~/.pi/agent && \
      (umask 077; printf '%s\n' '{"url": "https://<domain>", "apiKey": "<token>"}' > ~/.pi/agent/rtx5090-vllm.json)
    ```
 
-2. Run it once on the machine where you use pi. It installs the package and
-   saves the server and token in `~/.pi/agent/rtx5090-vllm.json` (mode 0600).
+2. Run it once on the machine where you use pi. It installs the package from
+   the UI itself (a read-only git repo the UI serves at `/pi/rtx5090-vllm.git`,
+   public, no secrets) and saves the server and token in `~/.pi/agent/rtx5090-vllm.json` (mode 0600).
    Instead of that file you can export `RTX5090_VLLM_URL` and
    `RTX5090_VLLM_API_KEY`.
 3. Start pi and pick a model: `/model`, or `pi --model rtx5090-vllm/<key>`.
@@ -217,7 +218,7 @@ editing any `models.json`.
    server or token.
 
 Update the package with `pi update --extensions`; remove it with
-`pi remove https://github.com/<you>/rtx5090-vllm.git`. If you used the static
+`pi remove https://<domain>/pi/rtx5090-vllm.git`. If you used the static
 `pi.models.json` before, delete its `vllm` provider from `~/.pi/agent/models.json`
 so the models don't appear twice.
 

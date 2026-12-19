@@ -1,16 +1,20 @@
 """Connect section: pi models.json, agent prompt, node install command and the public installer."""
 
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+import zlib
 
 import app
 import connect
 import nodes
+import pirepo
 import vllm_mgr
 from test_api import ApiCase
 
@@ -84,21 +88,41 @@ class EnrichModelsTest(unittest.TestCase):
 
 
 class PiExtensionTest(ConnectCase):
-    def test_command_installs_repo_and_writes_private_config(self):
+    def test_command_installs_from_this_host_and_writes_private_config(self):
         tok = self.create()
-        with mock.patch.object(app, "_repo_url", lambda: "https://github.com/example/rtx5090-vllm"):
-            r = self.call("GET", f"/api/connect/pi-extension?token={tok['id']}").json()
-            ph = self.call("GET", "/api/connect/pi-extension").json()["command"]
-        cmd = r["command"]
-        self.assertTrue(cmd.startswith("pi install https://github.com/example/rtx5090-vllm && "))
+        cmd = self.call("GET", f"/api/connect/pi-extension?token={tok['id']}").json()["command"]
+        ph = self.call("GET", "/api/connect/pi-extension").json()["command"]
+        self.assertTrue(cmd.startswith("pi install https://vllm.example.com/pi/rtx5090-vllm.git && "))
         self.assertIn("umask 077", cmd)
         cfg = json.loads(cmd.split("printf '%s\\n' '")[1].split("' >")[0])
         self.assertEqual(cfg, {"url": "https://vllm.example.com", "apiKey": tok["secret"]})
         self.assertIn("PASTE-AN-API-TOKEN", ph)
-        with mock.patch.object(app, "_repo_url", lambda: ""):
-            r = self.call("GET", "/api/connect/pi-extension").json()
-        self.assertEqual(r["command"], None)
-        self.assertIn("NODE_REPO_URL", r["reason"])
+
+    def test_repo_is_public_and_clones_with_git(self):
+        self.assertEqual(self.call("GET", "/pi/rtx5090-vllm.git/nope").status_code, 404)
+        files = pirepo.build(vllm_mgr.REPO_DIR)
+        for path, data in files.items():                      # no session needed
+            self.assertEqual(self.call("GET", f"/pi/rtx5090-vllm.git/{path}").content, data)
+        for path, data in files.items():                      # each loose object is named by its hash
+            if path.startswith("objects/") and "/info/" not in path:
+                self.assertEqual(hashlib.sha1(zlib.decompress(data)).hexdigest(), path[8:10] + path[11:])
+
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_repo_clones_with_git(self):
+        files = pirepo.build(vllm_mgr.REPO_DIR)
+        with tempfile.TemporaryDirectory() as d:              # git reads the same files from disk
+            bare = Path(d, "r.git")
+            for path, data in files.items():
+                (bare / path).parent.mkdir(parents=True, exist_ok=True)
+                (bare / path).write_bytes(data)
+            subprocess.run(["git", "clone", "-q", f"file://{bare}", f"{d}/w"], check=True,
+                           env={**os.environ, "GIT_ALLOW_PROTOCOL": "file"})
+            subprocess.run(["git", "-C", f"{d}/w", "fsck", "--strict"], check=True, capture_output=True)
+            ts = vllm_mgr.REPO_DIR / "pi/rtx5090-vllm.ts"
+            self.assertEqual(Path(d, "w/pi/rtx5090-vllm.ts").read_bytes(), ts.read_bytes())
+            pkg = json.loads(Path(d, "w/package.json").read_text())
+            self.assertEqual(pkg["pi"]["extensions"], ["./pi/rtx5090-vllm.ts"])
+            self.assertNotIn("peerDependencies", pkg)
 
     def test_command_runs_in_a_shell(self):
         cmd = connect.pi_extension_command("https://example.com/r", "https://h.example/v1", "it's $x")

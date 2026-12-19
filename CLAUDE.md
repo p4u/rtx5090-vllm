@@ -337,6 +337,9 @@ never off-host. UI endpoints take a `node` query parameter (default `local`).
 `GET /v1/models` is always built by the UI (local engine list + worker keys) and
 enriched from `pi.models.json` (`connect.enrich_models`): that is the contract of
 the pi package in `pi/rtx5090-vllm.ts` (root `package.json`), so keep both in step.
+The UI also serves that package as a public, secret-free git repo over the dumb
+HTTP protocol (`/pi/rtx5090-vllm.git`, built in memory by `ui/pirepo.py`), which
+is what the Connect card's `pi install` points at.
 The Manage tab's Connect section (`ui/connect.py`): `/api/connect/*` are session-gated; `/node/install.sh` is public and must never contain a secret (the cluster key travels only in the copied command).
 
 Key contracts to preserve when editing:

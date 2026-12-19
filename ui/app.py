@@ -7,6 +7,7 @@ Three route classes, three gates:
   /api/*, /        session-cookie gate (login with UI_PASSWORD).
   /auth/login,
   /ui-health,
+  /pi/rtx5090-vllm.git/*,
   static assets    open (the SPA shell is harmless without a session).
 
 No TLS here — front it with a VPN or a TLS reverse proxy; password and token
@@ -33,6 +34,7 @@ import browse
 import connect
 import domains
 import nodes
+import pirepo
 import pyexec
 import serve
 import state
@@ -862,12 +864,21 @@ async def api_connect_prompt(request: Request, token: str | None = None):
 @app.get("/api/connect/pi-extension")
 async def api_connect_pi_extension(request: Request, token: str | None = None):
     _, base, secret = await _connect_inputs(request, token)
-    repo = _repo_url()
-    if not repo:
-        return JSONResponse({"command": None, "reason": "no repo URL: set NODE_REPO_URL in .env"},
-                            headers=NO_STORE)
+    repo = connect.origin_of(base) + PI_REPO
     return JSONResponse({"command": connect.pi_extension_command(repo, base, secret), "reason": None},
                         headers=NO_STORE)
+
+
+PI_REPO = "/pi/rtx5090-vllm.git"
+
+
+@app.get(PI_REPO + "/{path:path}")
+async def pi_package_repo(path: str):
+    """PUBLIC and secret-free: the pi package as a dumb-HTTP git repo (ui/pirepo.py)."""
+    data = pirepo.build(vllm_mgr.REPO_DIR).get(path)
+    if data is None:
+        raise HTTPException(404)
+    return Response(data, media_type="application/octet-stream", headers=NO_STORE)
 
 
 def _repo_url() -> str:

@@ -89,7 +89,8 @@ bench-standard: ## Standard Inspect benchmarks, thinking off (KEYS="k1 k2", TASK
 test-ui: ## UI unit tests in a throwaway vllm-ui container (needs the image: make ui)
 	docker run --rm --network none -e UI_PASSWORD=test \
 	  -e VLLM_UI_DATA_DIR=/tmp/vllm-ui-test -e PYTHONDONTWRITEBYTECODE=1 \
-	  -v "$(REPO_DIR)ui:/ui:ro" -v "$(REPO_DIR)run.sh:/run.sh:ro" -v "$(REPO_DIR)domains.sh:/domains.sh:ro" -w /ui vllm-ui \
+	  -v "$(REPO_DIR)ui:/ui:ro" -v "$(REPO_DIR)run.sh:/run.sh:ro" -v "$(REPO_DIR)domains.sh:/domains.sh:ro" \
+	  -v "$(REPO_DIR)package.json:/package.json:ro" -v "$(REPO_DIR)pi:/pi:ro" -w /ui vllm-ui \
 	  python3 -m unittest discover -s tests -v
 
 validate: ## Validate pi.models.json syntax

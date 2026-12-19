@@ -105,7 +105,7 @@
         <p class="muted small-note">The pi coding agent reads the served models, context sizes and limits from this server every time it starts: no models.json to maintain.</p>
         <ol class="muted small-note steps">
           <li>Pick a token above, then copy the command below.</li>
-          <li>Run it once where you use pi: it installs this repo's pi package and saves the server and token in <code>~/.pi/agent/rtx5090-vllm.json</code> (private, 0600).</li>
+          <li>Run it once where you use pi: it installs the pi package from this server and saves the server and token in <code>~/.pi/agent/rtx5090-vllm.json</code> (private, 0600).</li>
           <li>Start pi and choose a model with <code>/model</code> (provider <code>rtx5090-vllm</code>), or <code>pi --model rtx5090-vllm/&lt;key&gt;</code>.</li>
           <li>After starting, stopping or moving a model, run <code>/rtx5090-vllm</code> in pi to reload the list.</li>
         </ol>
