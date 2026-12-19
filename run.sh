@@ -64,7 +64,7 @@
 #   defender           27B+vis NVFP4+DFlash2 262K  engine        BLACKBOX AI security-agent fine-tune of Qwen3.8-27B, ~190 t/s [Basalt; pack built locally]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
 #   qwen38-flash-next  125B MoE 6B act NVFP4+MTP    1M     engine        Qwen4-architecture preview, stock, 122 GiB pack (experts in RAM), ~180 t/s [Basalt; ~70 GB free RAM]
-#   deepseek-uncensored DS-V4.1-Flash  UD-IQ1_M      1M     engine        DeepSeek V4.1 Flash abliterated, 243 GiB pack offloaded to RAM+SSD, ~33 t/s [Basalt; 64+ GB RAM]
+#   deepseek-uncensored DS-V4.1-Flash  UD-IQ2_XXS    1M     engine        DeepSeek V4.1 Flash 1214 abliterated, 289 GiB pack offloaded to RAM+SSD, ~28 t/s [Basalt; 64+ GB RAM]
 #   gemma4-uncensored  26B MoE 4B act NVFP4+drafter 262K engine        Gemma 4 abliterated (ultra Heretic), ~395 t/s, 24K t/s prefill, vision, 64 slots [Basalt; fixed-engine pin]
 #   gpt-oss            21B/3.6B MoE   MXFP4         131K    openai        ~314 t/s; Reasoning: low|medium|high
 #
@@ -77,7 +77,7 @@
 #   Uncensored dense 27B, several agents?   → qwen38-uncensored-basalt (Qwen3.8-27B RVN, Basalt)
 #   Security agent (crash repro, patches)?  → defender (BLACKBOX AI Defender-1.0-27B, Basalt)
 #   Biggest Qwen, accurate, fast decode?    → qwen38-flash-next (125B MoE, ~180 t/s; stock)
-#   Most accurate local coder, uncensored?  → deepseek-uncensored (V4.1 Flash, ~33 t/s, RAM+SSD offload)
+#   Biggest model, best knowledge, uncensored? → deepseek-uncensored (V4.1 Flash 1214, ~28 t/s, RAM+SSD offload)
 #   Gemma 4, uncensored, fast, vision?      → gemma4-uncensored (26B MoE, ~395 t/s, 262K, Basalt)
 #   OpenAI weights w/ reasoning dial?       → gpt-oss        ("Reasoning: high")
 #
@@ -230,7 +230,7 @@ MODELS=(
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
   "muse-uncensored|Meta Muse Glimmer 1.5 30B abliterated, dense NVFP4 (Meta's QAD weights), 1M, vision — ~240 t/s, DFlash 2; pack built locally [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
-  "deepseek-uncensored|DeepSeek-V4.1-Flash abliterated, 384-expert MoE IQ1_M (243 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~33 t/s; needs 64+ GB RAM [Basalt]"
+  "deepseek-uncensored|DeepSeek-V4.1-Flash-1214 abliterated, 384-expert MoE IQ2_XXS (289 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~28 t/s; needs 64+ GB RAM [Basalt]"
   "qwen38-flash-next|Qwen3.8-Flash-Next (Qwen4-architecture preview), 125B MoE 6B active NVFP4 (122 GiB, experts in RAM), 1M, vision — stock, ~180 t/s; needs ~70 GB free RAM [Basalt]"
   "gemma4-uncensored|Gemma 4 26B A4B abliterated (ultra Heretic), MoE 4B active NVFP4, 262K (shared KV pool), vision — ~395 t/s [Basalt]"
   "gpt-oss|21B/3.6B MoE MXFP4 (openai), 131K — ⭐ OpenAI small, Reasoning: low/med/high"
@@ -460,34 +460,33 @@ select_model() {
       )
       ;;
     deepseek-uncensored)
-      # DeepSeek-V4.1-Flash-1017 (DeepSeek, MIT), abliterated, as one Basalt
-      # pack: klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt, UD-IQ1_M
-      # (243 GiB: weights, vision, tokenizer/template, DSpark drafter; KLD
-      # 0.31 vs BF16 per the publisher). Abliteration of 54 tensors in
-      # layers 10-36; answers what the stock pack refuses. Needs Basalt >=
-      # 0.7.2 (deepseek41). Architecture: 40 layers x 384 experts, top-6,
-      # an Engram n-gram table read from the file (--ple-io direct, the
-      # default), native ctx 1,048,576, fp8 KV ~1 GiB for the whole 1M.
-      # The pack is ~8x the card: the experts are placed by routing
-      # frequency, card -> RAM -> the file on SSD. On this 120 GiB host
-      # ~98 GiB land in RAM and ~18-26 GiB are read from NVMe per step —
-      # it needs a 64+ GiB-RAM box and a fast NVMe; it is not a 32 GB-RAM
-      # model.
+      # DeepSeek-V4.1-Flash-1214 (DeepSeek, 2026-12-12, MIT), abliterated, as
+      # one Basalt pack: jamessmhong/DeepSeek-V4.1-Flash-1214-OpenUncensored-
+      # Basalt, UD-IQ2_XXS (289 GiB: weights, vision, tokenizer/template, the
+      # 1214 DSpark drafter, a Q5_K Engram table). OpenUncensored's edit of 62
+      # tensors (attn.wo_b, shared_experts.w2): 1.6% refusals per the
+      # publisher. Same architecture as 1017 (config.json identical: 40 layers
+      # x 384 experts, top-6, Engram n-gram table read from the file, native
+      # ctx 1,048,576, fp8 KV ~1 GiB for the whole 1M); new weights, parallel
+      # tool calls. Needs Basalt >= 0.7.2 (deepseek41).
+      # The pack is ~9x the card: experts placed by routing frequency, card ->
+      # RAM -> the file on SSD. On this 120 GiB host 16.5 GiB land on the
+      # card, 87 GiB in RAM and 52 GiB stay on NVMe — it needs a 64+ GiB-RAM
+      # box and a fast NVMe that nothing else is hammering: while 34 GB of
+      # downloads wrote to the same disk, prompt reads stalled for >150 s and
+      # Basalt restarted the engine (clients saw retries).
       #
-      # Picked 2026-12-11 over four other packs, on speed and stability:
-      # IQ2_XXS of the same abliteration (285 GB): 25-28 t/s once made stable;
-      # unsloth UD-Q2_K_XL + huihui's abliteration patch (best KLD, 0.15):
-      # 19-20 t/s with 79 GiB on SSD; the stock STQ-1.75 pack: censored,
-      # 31-35 t/s, crashed under sustained load. Kept 2026-12-17 over the
-      # 1214 release (jamessmhong OpenUncensored UD-IQ2_XXS, 289 GB): standard
-      # benchmark 95.4/71.8/84.3/31.8% vs this pack's 94.4/76.2/81.0/37.8%
-      # (CyberMetric/BFCL/MMLU-Pro/BigCodeBench-Hard) — a split — at 28 t/s,
-      # with 52 GiB on SSD that stalled the engine under disk load.
+      # Picked 2026-12-17 over the 1017 pack this entry used (klee100 UD-IQ1_M,
+      # 243 GiB, 33 t/s, standard benchmark 94.4/76.2/81.0/37.8%): this one
+      # scores 95.4/71.8/84.3/31.8% (CyberMetric/BFCL/MMLU-Pro/BigCodeBench-
+      # Hard, thinking off) — better knowledge, worse BFCL and code — at ~15%
+      # less decode. Packs tried for 1017: unsloth UD-Q2_K_XL + huihui's patch
+      # (19-20 t/s, 79 GiB on SSD), the stock STQ-1.75 (censored, crashed
+      # under sustained load).
       #
-      # 1,048,576 ctx, VERIFIED 2026-12-11 (Basalt 0.7.2): needle at 10%
-      # depth of a 1,040,683-token prompt recalled, read in ~5 min, 31 GB
-      # on the card.
-      # Two flags are what make it hold up under load:
+      # 1,048,576 ctx boots on this pack and it has served prompts up to 426,807 tokens in use;
+      # NOT yet needle-tested at 1M (pending, as is the vision check).
+      # Two flags (found on 1017, kept) make it hold up under load:
       #   --ram-reserve-mib 8192: the default 2 GiB left the RAM guard
       #     SIGKILLing the engine when anything else on the host grew (it
       #     places experts into whatever RAM is free at start); 4 GiB made the
@@ -496,18 +495,12 @@ select_model() {
       #     TOTAL over 40 layers, not per layer): with auto (56/layer idle)
       #     the VRAM tier failed to take its slots back after a long prompt
       #     ("graph instantiate: out of memory", engine restart, one 503);
-      #     --vram-reserve-mib 1536/2048 did not stop it. Costs ~15-20% of
-      #     decode (auto: 39-47 t/s) for zero restarts.
-      # SPEED (bench-speed.sh): 33 t/s decode, 3.5K t/s prefill (16K), 36 t/s
-      # total with 4 at once (32-37 decode on code/chat prompts); hours of
-      # sustained load with these flags, no restart. Standard benchmark
-      # (thinking off): CyberMetric 94.4%, BFCL 76.2%, MMLU-Pro 81.0%,
-      # BigCodeBench-Hard 37.8%. Tool
-      # calls, --vision dynamic and the abliteration verified. Basalt answers
-      # ONLY to the key.
+      #     --vram-reserve-mib 1536/2048 did not stop it.
+      # SPEED (bench-speed.sh): 28 t/s decode, 2.2K t/s prefill (16K), 30 t/s
+      # total with 4 at once. Basalt answers ONLY to the key.
       RUNTIME="basalt"
-      SNAPSHOT_REPO="klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt"
-      BASALT_FILE="DeepSeek-V4.1-Flash-1017-Uncensored-UD-IQ1_M.basalt"
+      SNAPSHOT_REPO="jamessmhong/DeepSeek-V4.1-Flash-1214-OpenUncensored-Basalt"
+      BASALT_FILE="DeepSeek-V4.1-Flash-1214-OpenUncensored-UD-IQ2_XXS.basalt"
       MIN_RAM_GIB=64
       MODEL_ARGS=(
         --max-context 1048576

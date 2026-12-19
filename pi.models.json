@@ -119,7 +119,7 @@
         },
         {
           "id": "deepseek-uncensored",
-          "name": "DeepSeek-V4.1-Flash abliterated UD-IQ1_M (Basalt) — 1M, ~33 t/s, vision + tools, RAM+SSD offload",
+          "name": "DeepSeek-V4.1-Flash-1214 abliterated UD-IQ2_XXS (Basalt) — 1M, ~28 t/s, vision + tools, RAM+SSD offload",
           "reasoning": true,
           "input": [
             "text",

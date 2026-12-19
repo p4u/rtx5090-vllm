@@ -31,7 +31,7 @@ ALL_MODELS=(
   "muse-uncensored|1048576|Muse Glimmer 1.5 30B abliterated NVFP4 Basalt pack (built locally), 1M KV pool shared by up to 64 slots, int8 KV [Basalt]"
   "inkling2-mini|524288|Inkling 2 Mini Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
   "qwen38-flash-next|1048576|Qwen3.8-Flash-Next stock NVFP4-DQ6_K Basalt pack, experts in RAM, int8 KV [Basalt]"
-  "deepseek-uncensored|1048576|DeepSeek-V4.1-Flash abliterated UD-IQ1_M Basalt pack, experts offloaded to RAM+SSD, fp8 KV [Basalt]"
+  "deepseek-uncensored|1048576|DeepSeek-V4.1-Flash-1214 abliterated UD-IQ2_XXS Basalt pack, experts offloaded to RAM+SSD, fp8 KV [Basalt]"
   "gemma4-uncensored|262144|Gemma 4 26B A4B ultra Heretic NVFP4 Basalt pack, shared KV-pool slots, fp8 KV [Basalt]"
   "gpt-oss|131072|gpt-oss-20b (hard YaRN limit)"
 )

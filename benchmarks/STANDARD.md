@@ -52,10 +52,10 @@ Accuracy % ± standard error, thinking off, run 2026-12-17 (Basalt 0.7.2;
 
 | model | CyberMetric | BFCL | MMLU-Pro | BigCodeBench-Hard | mean |
 |---|---:|---:|---:|---:|---:|
-| `deepseek-uncensored` | 94.4 ±1.0 | 76.2 ±2.1 | 81.0 ±2.3 | 37.8 ±4.0 | 72.4 |
 | `qwen38-flash-next` | 95.4 ±0.9 | 70.5 ±2.3 | 83.0 ±2.2 | 37.2 ±4.0 | 71.5 |
 | `inkling2-mini` | 94.8 ±1.0 | 73.5 ±2.2 | 81.0 ±2.3 | 36.5 ±4.0 | 71.4 |
 | `gemma4-uncensored` | 95.6 ±0.9 | 76.8 ±2.1 | 80.7 ±2.3 | 32.4 ±3.9 | 71.4 |
+| `deepseek-uncensored` | 95.4 ±0.9 | 71.8 ±2.3 | 84.3 ±2.1 | 31.8 ±3.8 | 70.8 |
 | `qwen4-uncensored-fast` | 94.6 ±1.0 | 72.0 ±2.2 | 80.7 ±2.3 | 35.1 ±3.9 | 70.6 |
 | `qwen38-uncensored-basalt` | 93.2 ±1.1 | 75.5 ±2.2 | 78.3 ±2.4 | 33.1 ±3.9 | 70.0 |
 | `qwen4-uncensored` | 93.8 ±1.1 | 71.8 ±2.3 | 80.7 ±2.3 | 32.4 ±3.9 | 69.7 |
@@ -69,7 +69,7 @@ Measured, not in the lineup:
 |---|---:|---:|---:|---:|---|
 | `gemma4` | 95.8 ±0.9 | 78.0 ±2.1 | 82.7 ±2.2 | 35.8 ±4.0 | stock Gemma 4 AWQ on vLLM; replaced by `gemma4-uncensored` |
 | `gemma4-heretic` | 96.0 ±0.9 | 69.0 ±2.3 | 82.0 ±2.2 | 37.2 ±4.0 | coder3101 Heretic on Basalt 0.7.2, whose tool-call bug cost it BFCL; not picked (11/100 refusals vs 3/100) |
-| `deepseek-1214` | 95.4 ±0.9 | 71.8 ±2.3 | 84.3 ±2.1 | 31.8 ±3.8 | DeepSeek-V4.1-Flash-1214 UD-IQ2_XXS; a split with the current pack at 28 t/s; not picked |
+| `deepseek-1017` | 94.4 ±1.0 | 76.2 ±2.1 | 81.0 ±2.3 | 37.8 ±4.0 | DeepSeek-V4.1-Flash-1017 UD-IQ1_M (klee100), 33 t/s; replaced by the 1214 pack |
 
 Reading it:
 

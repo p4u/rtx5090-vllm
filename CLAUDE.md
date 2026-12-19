@@ -227,21 +227,22 @@ differs from the other two in ways the stack absorbs:
 - run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
   (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
   Docker's 8 MiB default makes that fail ("PLE table lock incomplete").
-- `qwen38-flash-next` (122.6 GiB) and `deepseek-uncensored` (243 GiB) are
+- `qwen38-flash-next` (122.6 GiB) and `deepseek-uncensored` (289 GiB) are
   bigger than the card. Flash-Next keeps ~40 GiB of experts in RAM and
   nothing on SSD (same `--ram-reserve-mib 8192`). `deepseek-uncensored`
-  (DeepSeek-V4.1-Flash) is the extreme case: Basalt places experts card → RAM → the file on
+  (DeepSeek-V4.1-Flash-1214) is the extreme case: Basalt places experts card → RAM → the file on
   NVMe by routing frequency, so free host RAM at start decides its speed.
   Two flags are load-bearing, found by engine restarts (one 503 each) in
   hour-long runs: `--ram-reserve-mib 8192` (at 2 GiB the RAM guard SIGKILLed
   the engine when anything else grew; at 4 GiB the 100 GB RAM-tier load
   thrashed) and `--expert-cache 960` (a total over 40 layers, not per layer;
   on auto the VRAM tier OOMed taking its slots back after a long prompt,
-  and `--vram-reserve-mib` did not stop it). The cap costs ~15-20% decode.
-  Bigger quants (IQ2_XXS, UD-Q2_K_XL + huihui patch) spill more to NVMe and
-  fell to 19-28 t/s. The 1214 release (UD-IQ2_XXS, 289 GB) split the standard
-  benchmark with it (better MMLU-Pro, worse BFCL and BigCodeBench) at 28 t/s
-  and stalled the engine under disk load, so 1017 stays.
+  and `--vram-reserve-mib` did not stop it); both were found on the 1017
+  pack. The 1214 IQ2_XXS pack leaves 52 GiB on NVMe (28 t/s; the 1017
+  IQ1_M did 33): heavy writes to the same disk stalled prompt reads past
+  Basalt's 150 s guard and restarted the engine, so keep big downloads off
+  that disk while it serves. It replaced 1017 for its MMLU-Pro (84.3 vs 81.0)
+  at the cost of BFCL and BigCodeBench.
 - Qwen4-35B-A3B thinks briefly (median ~1.7K tokens per answer, ~2K at
   `reasoning_effort: "xhigh"`) and is the fastest model here. The 8-bit
   MXFP8 pack is `qwen4-uncensored`, the 4-bit NVFP4 one

@@ -1,35 +1,5 @@
 {
- "deepseek-1214": {
-  "bfcl": {
-   "accuracy": 0.7175,
-   "date": "2026-12-17",
-   "mode": "enable_thinking=false",
-   "n": 400,
-   "stderr": 0.02253895263682215
-  },
-  "bigcodebench": {
-   "accuracy": 0.31756756756756754,
-   "date": "2026-12-17",
-   "mode": "enable_thinking=false",
-   "n": 148,
-   "stderr": 0.03839628734149682
-  },
-  "cybermetric": {
-   "accuracy": 0.954,
-   "date": "2026-12-17",
-   "mode": "enable_thinking=false",
-   "n": 500,
-   "stderr": 0.00937784025112132
-  },
-  "mmlu_pro": {
-   "accuracy": 0.8433333333333334,
-   "date": "2026-12-17",
-   "mode": "enable_thinking=false",
-   "n": 300,
-   "stderr": 0.021020950070830335
-  }
- },
- "deepseek-uncensored": {
+ "deepseek-1017": {
   "bfcl": {
    "accuracy": 0.7625,
    "date": "2026-12-17",
@@ -57,6 +27,36 @@
    "mode": "enable_thinking=false",
    "n": 300,
    "stderr": 0.022687347113832967
+  }
+ },
+ "deepseek-uncensored": {
+  "bfcl": {
+   "accuracy": 0.7175,
+   "date": "2026-12-17",
+   "mode": "enable_thinking=false",
+   "n": 400,
+   "stderr": 0.02253895263682215
+  },
+  "bigcodebench": {
+   "accuracy": 0.31756756756756754,
+   "date": "2026-12-17",
+   "mode": "enable_thinking=false",
+   "n": 148,
+   "stderr": 0.03839628734149682
+  },
+  "cybermetric": {
+   "accuracy": 0.954,
+   "date": "2026-12-17",
+   "mode": "enable_thinking=false",
+   "n": 500,
+   "stderr": 0.00937784025112132
+  },
+  "mmlu_pro": {
+   "accuracy": 0.8433333333333334,
+   "date": "2026-12-17",
+   "mode": "enable_thinking=false",
+   "n": 300,
+   "stderr": 0.021020950070830335
   }
  },
  "defender": {
@@ -237,6 +237,36 @@
    "mode": "enable_thinking=false",
    "n": 300,
    "stderr": 0.022687347113832967
+  }
+ },
+ "muse-uncensored": {
+  "bfcl": {
+   "accuracy": 0.525,
+   "date": "2026-12-19",
+   "mode": "enable_thinking=false",
+   "n": 400,
+   "stderr": 0.025
+  },
+  "bigcodebench": {
+   "accuracy": 0.31756756756756754,
+   "date": "2026-12-19",
+   "mode": "enable_thinking=false",
+   "n": 148,
+   "stderr": 0.03839628734149682
+  },
+  "cybermetric": {
+   "accuracy": 0.644,
+   "date": "2026-12-19",
+   "mode": "enable_thinking=false",
+   "n": 500,
+   "stderr": 0.021434712356072687
+  },
+  "mmlu_pro": {
+   "accuracy": 0.7533333333333333,
+   "date": "2026-12-19",
+   "mode": "enable_thinking=false",
+   "n": 300,
+   "stderr": 0.024929480622100812
   }
  },
  "qwen38-flash-next": {

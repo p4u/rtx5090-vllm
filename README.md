@@ -51,7 +51,7 @@ Every model in the lineup has been booted and completion-tested on a real
   optional, a Docker-based fallback is built in.
 - Disk: ~45 GB free to start — ~25 GB where weights go (`cache/`) and ~20 GB
   for Docker images (its data root, often the same disk); ~20 GB per
-  additional model, ~200 GB for the whole lineup — plus ~260 GB for
+  additional model, ~200 GB for the whole lineup — plus ~300 GB for
   `deepseek-uncensored` alone, which also wants ~110 GB of free RAM, and ~130 GB
   for `qwen38-flash-next` (~70 GB of free RAM).
 
@@ -406,7 +406,7 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `defender`         | 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | [BLACKBOX AI's Defender-1.0-27B](https://huggingface.co/blackboxai-org/defender-1.0-27b): Qwen3.8-27B fine-tuned (SFT + DPO) for security agents — crash reproduction, patch verification. ~190 t/s. Released only in FP32, so the pack is quantized + built locally on first run (109 GB download, ~12 min of GPU) |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
-| `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ1_M | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash abliterated ([klee100](https://huggingface.co/klee100/DeepSeek-V4.1-Flash-1017-Uncensored-Basalt), 243 GiB pack) on **Basalt**, experts offloaded card → RAM → NVMe: ~33 t/s. **Needs ~110 GB of free RAM and a fast NVMe** |
+| `deepseek-uncensored` | DeepSeek-V4.1-Flash MoE (384 experts, top-6)+vis | UD-IQ2_XXS | **1M** | ✓ | ⭐ **Biggest model here**: DeepSeek V4.1 Flash **1214** abliterated ([OpenUncensored, jamessmhong pack](https://huggingface.co/jamessmhong/DeepSeek-V4.1-Flash-1214-OpenUncensored-Basalt), 289 GiB) on **Basalt**, experts offloaded card → RAM → NVMe: ~28 t/s, the best MMLU-Pro here. **Needs ~110 GB of free RAM and a fast NVMe** |
 | `qwen38-flash-next` | 125B MoE, 6B act.+vis | NVFP4 experts+MTP | **1M** | ✓ | **Qwen3.8-Flash-Next**, the open preview of the Qwen4 architecture (stock, [jesdga pack](https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt), 122.6 GiB) on **Basalt**, experts in RAM: ~180 t/s, 1M read in 108 s. **Needs ~70 GB of free RAM**; censored |
 | `gemma4-uncensored` | 26B MoE, 4B act.+vis | NVFP4 experts+drafter | 262K | ✓ | ⭐ **Gemma 4 26B A4B** abliterated ([llmfan46's ultra Heretic](https://huggingface.co/llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic): 3/100 refusals; [reah74 pack](https://huggingface.co/reah74/Gemma-4-26B-A4B-it-ultra-uncensored-heretic-Basalt), 17.2 GiB) on **Basalt**: ~395 t/s, 24K t/s prefill, up to 64 slots. Pins a post-0.8.0 Basalt build that fixes Gemma 4 tool calls |
 | `gpt-oss`          | 21B/3.6B MoE  | MXFP4      | 131K       | —      | OpenAI open weights, `Reasoning: low/med/high` |
@@ -453,7 +453,7 @@ ships with one:
 | `qwen38-uncensored-basalt` | Basalt 0.7.2 | 203 | 0.08 | 14,658 | 494 |
 | `defender` | Basalt 0.7.2 | 192 | 0.08 | 14,779 | 483 |
 | `qwen38-flash-next` | Basalt 0.7.2 | 180 | 0.27 | 6,981 | 205 |
-| `deepseek-uncensored` | Basalt 0.7.2 | 33 | 0.50 | 3,529 | 36 |
+| `deepseek-uncensored` | Basalt 0.7.2 | 28 | 0.90 | 2,236 | 30 |
 
 Reading it: Basalt and the light MoE `gpt-oss` lead;
 `qwen38-flash-next` and `deepseek-uncensored` (packs 4–8× the card, served
@@ -468,9 +468,9 @@ How *good* they are is measured with four standard benchmarks run through
 Inspect, thinking off — [benchmarks/STANDARD.md](benchmarks/STANDARD.md):
 CyberMetric (security knowledge), BFCL (function calling), MMLU-Pro and
 BigCodeBench-Hard. The lineup lands within a few points of each other (mean
-69.6–72.4%; `deepseek-uncensored` first, then `qwen38-flash-next`,
-`inkling2-mini` and `gemma4-uncensored`), except `gpt-oss` (58.4%: it cannot
-call tools in parallel). The 8-bit and 4-bit Qwen4 packs tie.
+69.6–71.5%; `qwen38-flash-next`, `inkling2-mini` and `gemma4-uncensored` on
+top, `deepseek-uncensored` best on MMLU-Pro), except `gpt-oss` (58.4%: it
+cannot call tools in parallel). The 8-bit and 4-bit Qwen4 packs tie.
 
 ### Three runtimes
 
@@ -556,7 +556,7 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Uncensored and accurate, several agents at once** → `qwen38-uncensored-basalt` (RVN on Basalt, ~200–325 t/s, 262K)
 - **Security agent (crash reproduction, patch verification)** → `defender` (BLACKBOX AI's Qwen3.8-27B fine-tune on Basalt, ~190 t/s, 262K)
 - **Biggest Qwen, accurate, vision, 1M** → `qwen38-flash-next` (Qwen3.8-Flash-Next on Basalt, ~180 t/s; stock; needs ~70 GB free RAM)
-- **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s; needs ~110 GB free RAM + fast NVMe)
+- **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash-1214 on Basalt, ~28 t/s; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4, uncensored, fast, vision** → `gemma4-uncensored` (26B MoE on Basalt, ~395 t/s, 262K)
 - **Meta Muse Glimmer 1.5, uncensored, dense, 1M, best single-call tool use** → `muse-uncensored` (30B on Basalt 0.10, ~240 t/s; pack built locally)
 - **OpenAI weights with a reasoning dial** → `gpt-oss` 
