@@ -334,6 +334,9 @@ The agent starts models with `HOST_IP=127.0.0.1`, so a worker's model port is
 never off-host. UI endpoints take a `node` query parameter (default `local`).
 `CLUSTER_KEY` is read at `docker run`: changing it needs `make ui`, not a restart.
 
+`GET /v1/models` is always built by the UI (local engine list + worker keys) and
+enriched from `pi.models.json` (`connect.enrich_models`): that is the contract of
+the pi package in `pi/rtx5090-vllm.ts` (root `package.json`), so keep both in step.
 The Manage tab's Connect section (`ui/connect.py`): `/api/connect/*` are session-gated; `/node/install.sh` is public and must never contain a secret (the cluster key travels only in the copied command).
 
 Key contracts to preserve when editing:

@@ -357,11 +357,13 @@ class RoutingTest(NodeCase):
             200, headers={"content-type": "application/json"}, content=gen())
         return TestClient(app.app).get("/v1/models", headers={"Authorization": f"Bearer {SECRET}"})
 
-    def test_v1_models_without_a_serving_worker_is_byte_identical(self):
+    def test_v1_models_without_a_serving_worker_keeps_the_engine_list(self):
         raw = b'{"object":"list",  "data": [{"id": "default", "owned_by": "vllm"}]}'
-        self.assertEqual(self.models(raw).content, raw)
+        want = {"object": "list", "data": [{"id": "default", "owned_by": "vllm"}]}
+        self.assertEqual(self.models(raw).json(), want)
         self.node("w1", None)                                    # connected, serving nothing
-        self.assertEqual(self.models(raw).content, raw)
+        self.assertEqual(self.models(raw).json(), want)
+        self.assertEqual(self.models(raw, local=False).json(), {"object": "list", "data": []})
 
     def test_v1_models_merges_worker_keys(self):
         raw = json.dumps({"object": "list", "data": [{"id": "default"}, {"id": "gpt-oss"}]}).encode()

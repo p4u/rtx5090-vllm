@@ -101,6 +101,12 @@
         <pre id="conn-pi-preview" class="log" hidden></pre>
       </div>
       <div class="card">
+        <h3>pi extension</h3>
+        <p class="muted small-note">Installs this repo's pi provider: it reads the served models, context sizes and limits from the API at every start (<code>/rtx5090-vllm</code> reloads them), so no models.json to maintain.</p>
+        <pre id="conn-piext-cmd" class="log small"></pre>
+        <div class="row"><button id="conn-piext-copy" class="btn small-btn">Copy</button></div>
+      </div>
+      <div class="card">
         <h3>Agent setup prompt</h3>
         <p class="muted small-note">Paste into any AI coding agent to have it add this service to its own config.</p>
         <textarea id="conn-prompt" class="conn-prompt" readonly rows="10" aria-label="Agent setup prompt"></textarea>

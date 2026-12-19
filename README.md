@@ -178,8 +178,8 @@ BASALT_IMAGE=basalt:49ff256 BASALT_REF=49ff2569c191a55d37b43171d8cfa8fb3baf8ede 
 make node                     # make node-logs | make node-stop
 ```
 
-The UI's Manage tab has a **Connect** section: a pi `models.json` download and
-an agent setup prompt (both for the models served now, with the token you pick),
+The UI's Manage tab has a **Connect** section: the pi extension install command,
+a pi `models.json` download and an agent setup prompt (both for the models served now, with the token you pick),
 and, once `CLUSTER_KEY` and a public https `UI_DOMAIN` are set, a one-line
 `curl … /node/install.sh | NODE_CLUSTER_KEY=… bash` command that sets up a worker
 (the command contains the cluster key).
@@ -362,9 +362,26 @@ curl http://<host>:8090/v1/chat/completions \
 
 A bare `make run` from a shell keeps its own binding behavior (`HOST_IP` /
 `BIND_CIDR`) — the UI detects and manages externally-launched containers too,
-whatever address they bound. `pi.models.json` ships pointed at the proxy
-on this machine (`http://localhost:8090/v1`) — set `baseUrl` to your UI's
-address (`https://<domain>/v1` with TLS) and paste your token into its `apiKey`.
+whatever address they bound.
+
+**pi.** This repo is also a pi package: its extension (`pi/rtx5090-vllm.ts`)
+reads the served models, context sizes, output limits, image input and
+reasoning from the UI's `/v1/models` every time pi starts, so no `models.json`
+to keep in sync. The Connect section prints the one paste that installs it
+and saves your server and token (0600):
+
+```bash
+pi install https://github.com/<you>/rtx5090-vllm && mkdir -p ~/.pi/agent && \
+  (umask 077; printf '%s\n' '{"url": "https://<domain>", "apiKey": "<token>"}' > ~/.pi/agent/rtx5090-vllm.json)
+```
+
+Or set `RTX5090_VLLM_URL` and `RTX5090_VLLM_API_KEY`. In pi, `/rtx5090-vllm`
+reloads the list after you start, stop or move a model, and
+`/rtx5090-vllm <url> <token>` changes the server. `/v1/models` carries the
+same limits for other clients too (`context_window`, vLLM's `max_model_len`,
+OpenRouter's `context_length`, `max_tokens`). The static `pi.models.json` still
+works: it ships pointed at `http://localhost:8090/v1`; set `baseUrl` and
+`apiKey` to yours.
 
 **TLS.** Set `UI_TLS=1` (with `UI_DOMAIN`, optional `TLS_EMAIL`) in `.env`
 and `run-ui.sh` obtains a real Let's Encrypt certificate via acme.sh

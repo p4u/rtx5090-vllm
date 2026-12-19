@@ -1,6 +1,7 @@
 """Connect section: pi models.json, agent prompt and the public node installer.
 Pure builders; app.py supplies the served keys, token secret and origin."""
 
+import json
 import re
 import shlex
 from pathlib import Path
@@ -17,6 +18,23 @@ def served_models(pi_models: dict, keys: list[str]) -> list[dict]:
     """pi.models.json entries (its order) whose id is in keys."""
     want = set(keys)
     return [m for k, m in pi_models.items() if k in want]
+
+
+def enrich_models(listing: dict, pi_models: dict, provider: dict) -> dict:
+    """/v1/models with each known key's limits, in the field names clients read (vLLM's
+    max_model_len, OpenRouter's context_length), and its pi model object for the pi extension."""
+    for e in listing.get("data", []):
+        m = pi_models.get(e.get("id")) if isinstance(e, dict) else None
+        if m:
+            ctx = m.get("contextWindow")
+            e.update(name=m.get("name", m["id"]), context_window=ctx, context_length=ctx,
+                     max_model_len=ctx, max_tokens=m.get("maxTokens"),
+                     input_modalities=m.get("input", ["text"]), reasoning=bool(m.get("reasoning")),
+                     pi=m)
+    prov = {k: provider[k] for k in ("api", "compat") if k in provider}
+    if prov:
+        listing["pi_provider"] = prov
+    return listing
 
 
 def pi_document(provider: dict, models: list[dict], base: str, secret: str | None) -> dict:
@@ -77,6 +95,16 @@ def origin_remote(repo_dir: Path) -> str | None:
     url = m.group(1)
     ssh = re.match(r"^(?:ssh://)?git@([^:/]+)[:/](.+)$", url)
     return f"https://{ssh.group(1)}/{ssh.group(2)}" if ssh else url
+
+
+PI_CONFIG = "~/.pi/agent/rtx5090-vllm.json"
+
+
+def pi_extension_command(repo_url: str, base: str, secret: str | None) -> str:
+    """One paste: install the repo's pi package (pi/rtx5090-vllm.ts) and write its 0600 config."""
+    cfg = json.dumps({"url": origin_of(base), "apiKey": secret or "PASTE-AN-API-TOKEN-FROM-THE-TOKENS-TAB"})
+    return (f"pi install {shlex.quote(repo_url)} && mkdir -p ~/.pi/agent && "
+            f"(umask 077; printf '%s\\n' {shlex.quote(cfg)} > {PI_CONFIG})")
 
 
 def install_script(master: str, repo_url: str) -> str:

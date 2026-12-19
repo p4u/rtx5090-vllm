@@ -754,6 +754,11 @@ async function loadConnect() {
 
 async function loadConnectPrompt() {
   try { $("conn-prompt").value = (await api("/api/connect/agent-prompt" + connToken())).prompt; } catch {}
+  try {
+    const r = await api("/api/connect/pi-extension" + connToken());
+    $("conn-piext-cmd").textContent = r.command || `Unavailable: ${r.reason}`;
+    $("conn-piext-copy").disabled = !r.command;
+  } catch {}
   if (!$("conn-pi-preview").hidden) await loadConnectPreview();
 }
 
@@ -783,6 +788,7 @@ $("conn-pi-toggle").addEventListener("click", async () => {
   if (!pre.hidden) await loadConnectPreview();
 });
 $("conn-prompt-copy").addEventListener("click", () => flashCopy($("conn-prompt-copy"), $("conn-prompt").value));
+$("conn-piext-copy").addEventListener("click", () => flashCopy($("conn-piext-copy"), $("conn-piext-cmd").textContent));
 $("conn-node-copy").addEventListener("click", () => flashCopy($("conn-node-copy"), $("conn-node-cmd").textContent));
 // ─── tabs ──────────────────────────────────────────────────────────────────
 

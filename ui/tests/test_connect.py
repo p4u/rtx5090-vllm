@@ -1,5 +1,6 @@
 """Connect section: pi models.json, agent prompt, node install command and the public installer."""
 
+import json
 import os
 import subprocess
 import tempfile
@@ -40,7 +41,8 @@ class ConnectCase(ApiCase):
 class GateTest(ConnectCase):
     def test_session_gated(self):
         self.http.cookies.clear()
-        for path in ("/api/connect/pi-models", "/api/connect/agent-prompt", "/api/connect/node-install"):
+        for path in ("/api/connect/pi-models", "/api/connect/agent-prompt", "/api/connect/node-install",
+                     "/api/connect/pi-extension"):
             self.assertEqual(self.http.get(path).status_code, 401, path)
 
 
@@ -64,6 +66,48 @@ class PiModelsTest(ConnectCase):
         with mock.patch.object(app, "UI_DOMAIN", ""):
             prov = self.call("GET", "/api/connect/pi-models").json()["providers"]["vllm"]
         self.assertEqual(prov["baseUrl"], "http://testserver/v1")
+
+
+class EnrichModelsTest(unittest.TestCase):
+    def test_known_keys_get_limits_unknown_stay_bare(self):
+        listing = {"object": "list", "data": [{"id": "a", "object": "model"}, {"id": "gpt-4"}, "junk"]}
+        out = connect.enrich_models(listing, PI, PROVIDER)
+        a = out["data"][0]
+        self.assertEqual((a["context_window"], a["context_length"], a["max_model_len"], a["max_tokens"]),
+                         (1000, 1000, 1000, 32768))
+        self.assertEqual((a["input_modalities"], a["reasoning"], a["pi"]), (["text", "image"], True, PI["a"]))
+        self.assertEqual(out["data"][1], {"id": "gpt-4"})
+        self.assertEqual(out["pi_provider"], {"api": "openai-completions",
+                                              "compat": {"supportsDeveloperRole": False}})
+        self.assertNotIn("apiKey", json.dumps(out))
+        self.assertNotIn("pi_provider", connect.enrich_models({"data": []}, {}, {}))
+
+
+class PiExtensionTest(ConnectCase):
+    def test_command_installs_repo_and_writes_private_config(self):
+        tok = self.create()
+        with mock.patch.object(app, "_repo_url", lambda: "https://github.com/example/rtx5090-vllm"):
+            r = self.call("GET", f"/api/connect/pi-extension?token={tok['id']}").json()
+            ph = self.call("GET", "/api/connect/pi-extension").json()["command"]
+        cmd = r["command"]
+        self.assertTrue(cmd.startswith("pi install https://github.com/example/rtx5090-vllm && "))
+        self.assertIn("umask 077", cmd)
+        cfg = json.loads(cmd.split("printf '%s\\n' '")[1].split("' >")[0])
+        self.assertEqual(cfg, {"url": "https://vllm.example.com", "apiKey": tok["secret"]})
+        self.assertIn("PASTE-AN-API-TOKEN", ph)
+        with mock.patch.object(app, "_repo_url", lambda: ""):
+            r = self.call("GET", "/api/connect/pi-extension").json()
+        self.assertEqual(r["command"], None)
+        self.assertIn("NODE_REPO_URL", r["reason"])
+
+    def test_command_runs_in_a_shell(self):
+        cmd = connect.pi_extension_command("https://example.com/r", "https://h.example/v1", "it's $x")
+        with tempfile.TemporaryDirectory() as home:
+            sh = cmd.replace("pi install", "true", 1)
+            subprocess.run(["bash", "-c", sh], check=True, env={"HOME": home, "PATH": os.environ["PATH"]})
+            p = Path(home, ".pi/agent/rtx5090-vllm.json")
+            self.assertEqual(json.loads(p.read_text()), {"url": "https://h.example", "apiKey": "it's $x"})
+            self.assertEqual(p.stat().st_mode & 0o777, 0o600)
 
 
 class PromptTest(ConnectCase):

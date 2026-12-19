@@ -859,6 +859,21 @@ async def api_connect_prompt(request: Request, token: str | None = None):
     return JSONResponse({"prompt": connect.agent_prompt(models, base, secret)}, headers=NO_STORE)
 
 
+@app.get("/api/connect/pi-extension")
+async def api_connect_pi_extension(request: Request, token: str | None = None):
+    _, base, secret = await _connect_inputs(request, token)
+    repo = _repo_url()
+    if not repo:
+        return JSONResponse({"command": None, "reason": "no repo URL: set NODE_REPO_URL in .env"},
+                            headers=NO_STORE)
+    return JSONResponse({"command": connect.pi_extension_command(repo, base, secret), "reason": None},
+                        headers=NO_STORE)
+
+
+def _repo_url() -> str:
+    return connect.origin_remote(vllm_mgr.REPO_DIR) or os.environ.get("NODE_REPO_URL", "").strip()
+
+
 @app.get("/api/connect/node-install")
 async def api_connect_node(request: Request, name: str = ""):
     require_session(request)
@@ -879,7 +894,7 @@ async def api_connect_node(request: Request, name: str = ""):
 @app.get("/node/install.sh")
 async def node_install_script(request: Request):
     """PUBLIC and secret-free by design: the cluster key travels in the command."""
-    repo = connect.origin_remote(vllm_mgr.REPO_DIR) or os.environ.get("NODE_REPO_URL", "").strip()
+    repo = _repo_url()
     if not repo:
         raise HTTPException(500, "no repo URL: set NODE_REPO_URL in the master's .env")
     master = connect.origin_of(_connect_base(request))
@@ -1362,8 +1377,8 @@ class _TicketResponse(StreamingResponse):
             self.ticket.release()      # no await: may run in a cancelled scope
 
 
-async def _models_with_workers() -> JSONResponse:
-    """/v1/models while a worker serves: the local list plus each worker key."""
+async def _models_listing() -> JSONResponse:
+    """/v1/models: the local engine's list plus each worker key, with each key's limits."""
     base, info = await _local_upstream()
     data = None
     if base:
@@ -1381,7 +1396,7 @@ async def _models_with_workers() -> JSONResponse:
         if key not in have:
             have.add(key)
             data["data"].append({"id": key, "object": "model", "created": 0, "owned_by": "vllm"})
-    return JSONResponse(data)
+    return JSONResponse(connect.enrich_models(data, vllm_mgr.pi_models(), vllm_mgr.pi_provider()))
 
 
 @app.api_route("/v1/{path:path}",
@@ -1407,9 +1422,9 @@ async def proxy(path: str, request: Request):
             except (ValueError, UnicodeDecodeError, RecursionError):
                 payload = None
         model = payload.get("model") if isinstance(payload, dict) else None
-        if request.method == "GET" and path == "models" and nodes.HUB.serving_keys():
+        if request.method == "GET" and path == "models":
             ticket.status = 200
-            return await _models_with_workers()
+            return await _models_listing()
         base, info, upstream_client = await _upstream(model if isinstance(model, str) else None)
         if not base:
             ticket.status = 503

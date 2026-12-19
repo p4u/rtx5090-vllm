@@ -1,0 +1,12 @@
+{
+  "name": "rtx5090-vllm",
+  "private": true,
+  "description": "pi provider for an rtx5090-vllm server: models, context and limits read from its /v1/models",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./pi/rtx5090-vllm.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}
