@@ -15,7 +15,7 @@ cd "$SCRIPT_DIR"
 BASALT_IMAGE="${BASALT_IMAGE:-basalt:v0.7.2}"
 PACK_DIR="$SCRIPT_DIR/cache/basalt-packs"
 
-# recipe | output file | checkpoint repo@rev | drafter repo@rev | pack name | MTP donor repo@rev (optional)
+# recipe | output file | checkpoint repo@rev | drafter repo@rev | pack name | MTP donor repo@rev (optional) | files to leave out (optional)
 RECIPES=(
   # 0bserverx's RVN abliteration of Qwen3.8-27B (served as qwen38-uncensored-basalt),
   # as Dirys' GPTQ-calibrated compressed-tensors NVFP4A16, plus z-lab's DFlash 2
@@ -29,6 +29,10 @@ RECIPES=(
   # BLACKBOX AI's Defender-1.0-27B (Qwen3.8-27B SFT+DPO for security agents), published only as FP32
   # (109 GB) with no MTP layer: `gptq:` quantizes it here to NVFP4A16 (quantize-nvfp4.py, ~12 min on
   # the 5090), then the stock MTP head is grafted as for qwen38-rvn (its SFT/DPO never trained one).
+  # Bzzimmy's abliteration of Meta's Muse Glimmer 1.5 30B, edited inside Meta's QAD NVFP4 release
+  # (104 o_proj/down_proj tensors; the rest byte-identical), plus Meta's own NVFP4 DFlash 2 drafter.
+  # The repo also ships the edit's vectors for inspection; the converter rejects a stray safetensors file.
+  "muse-uncensored|Muse-Glimmer-1.5-30B-Uncensored-NVFP4.basalt|Bzzimmy/Muse-Glimmer-1.5-30B-NVFP4-Uncensored@68330ef0ef16e86511b56b780a9f02885960f5d3|meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant@29586efd3008f8df8f0c6fd573ec283e3cd85e43|Muse Glimmer 1.5 30B Uncensored NVFP4||abliteration_edit_nvfp4.safetensors"
   "defender|Defender-1.0-27B-NVFP4.basalt|gptq:blackboxai-org/defender-1.0-27b@81e1ca4dd7e56b66b31098eeb060af249778969d|z-lab/Qwen3.8-27B-DFlash2@50307d4c|Defender-1.0-27B NVFP4|Qwen/Qwen3.8-27B@37561816e66b5b9153b1b64c10968c18c1e6f4a0"
 )
 LLMC_IMAGE="${LLMC_IMAGE:-llmc:0.15.0}"
@@ -40,7 +44,7 @@ fi
 
 line=$(printf '%s\n' "${RECIPES[@]}" | grep "^$1|" || true)
 [[ -n "$line" ]] || { echo "build-basalt-pack.sh: unknown recipe '$1' (see --list)" >&2; exit 1; }
-IFS='|' read -r _ out ckpt drafter name mtp_donor <<<"$line"
+IFS='|' read -r _ out ckpt drafter name mtp_donor skip <<<"$line"
 
 # Fetch one repo at a pinned revision into the HF cache; print its snapshot dir.
 fetch() {
@@ -77,6 +81,16 @@ mkdir -p "$PACK_DIR"
 # shard (named like one: the converter only reads model-NNNNN-of-NNNNN files
 # as language-model shards), and convert from an overlay dir of symlinks + that shard + a merged
 # index, so the cached checkpoint itself is never modified.
+# Leave out: convert from an overlay of symlinks without those files (the cache stays untouched).
+if [[ -n "${skip:-}" ]]; then
+  overlay="$SCRIPT_DIR/cache/basalt-src/$1"
+  rm -rf "$overlay"; mkdir -p "$overlay"
+  for f in "$ckpt_dir"*; do
+    [[ " $skip " == *" $(basename "$f") "* ]] || ln -s "../../${f#$SCRIPT_DIR/cache/}" "$overlay/$(basename "$f")"
+  done
+  ckpt_dir="$overlay/"
+fi
+
 if [[ -n "${mtp_donor:-}" ]]; then
   overlay="$SCRIPT_DIR/cache/basalt-src/$1"
   if [[ ! -f "$overlay/model-00006-of-00006.safetensors" ]]; then

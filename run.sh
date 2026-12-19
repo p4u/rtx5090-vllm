@@ -51,7 +51,7 @@
 # Only gpt-oss runs on that vLLM image now. A second engine, RUNTIME=llamacpp (a
 # locally-built prism-ml llama.cpp fork, ./build-llamacpp.sh), stays supported
 # for GGUF entries, though none is in the lineup since bonsai2 left.
-# inkling2-mini, qwen4-uncensored(-fast), qwen38-uncensored-basalt, defender,
+# inkling2-mini, qwen4-uncensored(-fast), muse-uncensored, qwen38-uncensored-basalt, defender,
 # qwen38-flash-next, deepseek-uncensored and gemma4-uncensored run on a third engine, Basalt (RUNTIME=basalt,
 # ./build-basalt.sh): its .basalt pack format is readable by nothing else.
 #
@@ -59,6 +59,7 @@
 #   ─────────────────  ─────────────  ────────────  ──────  ────────────  ─────────────────
 #   qwen4-uncensored   MoE 3B act+vis MXFP8+DFlash2 1M     engine        ⭐ Qwen4-35B-A3B abliterated, 8-bit, ~360 t/s, 21K t/s prefill, 64 slots [Basalt]
 #   qwen4-uncensored-fast MoE 3B act  NVFP4+DFlash2 1M     engine        Same model family 4-bit (Heretic ARA): ~440 t/s, 34K t/s prefill [Basalt]
+#   muse-uncensored    30B dense+vis  NVFP4+DFlash2 1M     engine        Meta Muse Glimmer 1.5 abliterated, ~240 t/s, 13K t/s prefill, 64 slots [Basalt 0.10; pack built locally]
 #   qwen38-uncensored-basalt 27B+vis NVFP4+DFlash2 262K  engine      ⭐ RVN uncensored on Basalt, ~200-325 t/s, 14.7K t/s prefill, KV-pool slots [Basalt]
 #   defender           27B+vis NVFP4+DFlash2 262K  engine        BLACKBOX AI security-agent fine-tune of Qwen3.8-27B, ~190 t/s [Basalt; pack built locally]
 #   inkling2-mini      MoE 3.4B act   NVFP4 experts 524K    engine        ⭐ Inkling 2 Mini, ~280 t/s, vision, KV-pool slots, 1M boots [Basalt]
@@ -192,7 +193,7 @@ HOST_IP="${HOST_IP:-0.0.0.0}"
 SERVED_ALIASES=(
   default
   # This file's model keys:
-  qwen4-uncensored qwen4-uncensored-fast qwen38-uncensored-basalt defender inkling2-mini deepseek-uncensored qwen38-flash-next gemma4-uncensored gpt-oss
+  qwen4-uncensored qwen4-uncensored-fast muse-uncensored qwen38-uncensored-basalt defender inkling2-mini deepseek-uncensored qwen38-flash-next gemma4-uncensored gpt-oss
   # Generic placeholders common OpenAI clients / agents default to. vLLM is
   # strict about the `model` field, so alias them to whatever is loaded.
   llama llama2 llama3 llama-3 chat model assistant local
@@ -227,6 +228,7 @@ MODELS=(
   "defender|27B dense NVFP4 (BLACKBOX AI Defender-1.0, Qwen3.8-27B security-agent fine-tune), 262K (shared KV pool), vision (CPU) — ~190 t/s; pack built locally [Basalt]"
   "qwen4-uncensored|Qwen4-35B-A3B abliterated, MoE 3B active, 8-bit MXFP8 experts, 1M, vision — newest Qwen, uncensored, ~360 t/s [Basalt]"
   "qwen4-uncensored-fast|Qwen4-35B-A3B abliterated (Heretic ARA), MoE 3B active NVFP4, 1M, vision — 4-bit, ~440 t/s, a bit less accurate [Basalt]"
+  "muse-uncensored|Meta Muse Glimmer 1.5 30B abliterated, dense NVFP4 (Meta's QAD weights), 1M, vision — ~240 t/s, DFlash 2; pack built locally [Basalt]"
   "inkling2-mini|MoE 3.4B active NVFP4 (Thinking Machines Inkling 2 Mini), 524K (shared KV pool), vision — ~280 t/s, DSpark drafting [Basalt]"
   "deepseek-uncensored|DeepSeek-V4.1-Flash abliterated, 384-expert MoE IQ1_M (243 GiB, RAM+SSD offload), 1M, vision — biggest model here, ~33 t/s; needs 64+ GB RAM [Basalt]"
   "qwen38-flash-next|Qwen3.8-Flash-Next (Qwen4-architecture preview), 125B MoE 6B active NVFP4 (122 GiB, experts in RAM), 1M, vision — stock, ~180 t/s; needs ~70 GB free RAM [Basalt]"
@@ -419,6 +421,42 @@ select_model() {
         --vision dynamic
         --temperature 0.6
         --max-running 64
+      )
+      ;;
+    muse-uncensored)
+      # Muse Glimmer 1.5 30B (Meta, 2026-12-10, Apache-2.0), abliterated: Bzzimmy's edit of 104
+      # o_proj/down_proj tensors inside Meta's QAD NVFP4 release (publisher: 4-5/100 refusals vs
+      # 89-93 stock), every other tensor Meta's. No pack is published, so run.sh builds it on a miss
+      # (build-basalt-pack.sh muse-uncensored, ~1 min, CPU): 17.98 GiB with Meta's NVFP4 DFlash 2
+      # drafter, `convert.py --verify` byte-identical to the sources. Dense 29.6B + 1.8B ViT: 52
+      # layers, 39 sliding-window (2,048) + 13 global, 2 KV heads, so only the 13 global layers
+      # grow with the context (6.9 KiB a position at --kv int8). Needs Basalt >= 0.10.0.
+      # 1,048,576 ctx, --kv int8, VERIFIED 2026-12-19 on Basalt 0.10.0: 19.2 GB on the card idle
+      # (weights, drafter, a 1M pool), 27.2 GB with a 1,042,104-token prompt; needle at 10% depth
+      # recalled, read in 746 s (1.4K t/s: dense attention over 13 global layers). Tool calls,
+      # vision (--vision dynamic: the tower streams from pinned RAM per request), reasoning effort
+      # (low..xhigh; thinking cannot be turned off, enable_thinking=false = low) and the abliteration
+      # verified. Basalt's defaults are Meta's sampling (temp 1.0, top_p 0.95, top_k 64).
+      # SPEED (bench-speed.sh): 238 t/s decode, 12.9K t/s prefill (16K), 506 t/s with 4 at once.
+      # --no-grammar: 0.10.0's tool grammar for this model admits one call per turn (BFCL parallel
+      # categories 0/160; the model writes each parallel call as its own message, and without the
+      # grammar both come back). Cost: response_format json_schema needs "strict": true to be enforced.
+      # Standard benchmark (thinking off = effort low): CyberMetric 64.4%, BFCL 52.5%, MMLU-Pro 75.3%,
+      # BigCodeBench-Hard 31.8%; the first two are artefacts (STANDARD.md): it often writes `ANSWER: $A`
+      # (95.2 / 82.3% counting those), and Inspect's strict tools force the one-call grammar (BFCL
+      # parallel 0; single-call categories 87.5%, the best here).
+      RUNTIME="basalt"
+      BASALT_IMAGE="basalt:v0.10.0"
+      BASALT_REF="a4cfc94f798402d9895a55a68fdd3fafcc6ec429"
+      BASALT_RECIPE="muse-uncensored"
+      SNAPSHOT_REPO="Bzzimmy/Muse-Glimmer-1.5-30B-NVFP4-Uncensored"
+      BASALT_FILE="Muse-Glimmer-1.5-30B-Uncensored-NVFP4.basalt"
+      MODEL_ARGS=(
+        --max-context 1048576
+        --kv int8
+        --vision dynamic
+        --max-running 64
+        --no-grammar
       )
       ;;
     deepseek-uncensored)
@@ -921,6 +959,9 @@ fi
 # table) with mlock; Docker's default 8 MiB memlock limit makes that fail
 # ("PLE table lock incomplete") and the pages stay unlocked, i.e. swappable.
 [[ "$RUNTIME" == "basalt" ]] && RUN_ARGS+=(--ulimit memlock=-1:-1)
+# Basalt >= 0.10 images run as uid 1000, which cannot enter the 0700 /root
+# that holds the cache mount; run as root like the older images.
+[[ "$RUNTIME" == "basalt" ]] && RUN_ARGS+=(--user 0:0)
 
 # Always detached. Restart policy = resilience (survive crash + reboot); see
 # RESTART_POLICY above. Set RESTART_POLICY=no to debug a config that won't boot.

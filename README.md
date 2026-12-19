@@ -402,6 +402,7 @@ key is in [Speed](#speed-measured-on-one-rtx-5090).
 |--------------------|---------------|------------|------------|--------|------|
 | `qwen4-uncensored` | 35B MoE, 3B act.+vis | MXFP8 experts+DFlash2 | **1M** | ✓ | ⭐ **Qwen4-35B-A3B** abliterated, **8-bit** ([KokoAdvice](https://huggingface.co/KokoAdvice/Qwen4-35B-A3B-Uncensored-MXFP8-Basalt), 57.6 GB pack) on **Basalt**: ~360 t/s, 21K t/s prefill, 1M read in 62 s, up to 64 slots |
 | `qwen4-uncensored-fast` | 35B MoE, 3B act.+vis | NVFP4 experts+DFlash2 | **1M** | ✓ | The same model 4-bit ([Shockem, Heretic ARA](https://huggingface.co/Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt): 3/100 refusals, KL 0.048): fastest entry (~440 t/s, 34K t/s prefill) |
+| `muse-uncensored` | 30B dense+vis | NVFP4 (Meta QAD)+DFlash2 | **1M** | ✓ | Meta's Muse Glimmer 1.5 30B abliterated ([Bzzimmy](https://huggingface.co/Bzzimmy/Muse-Glimmer-1.5-30B-NVFP4-Uncensored): 4-5/100 refusals per the publisher), pack built locally from Meta's NVFP4 release; ~240 t/s, 13K t/s prefill |
 | `qwen38-uncensored-basalt`| 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | ⭐ The same abliterated RVN weights on **Basalt**: ~2–3× the decode, ~5× the prefill, slots from a shared KV pool; pack built locally on first run |
 | `defender`         | 27B dense+vis | NVFP4+DFlash2 | 262K | ✓ | [BLACKBOX AI's Defender-1.0-27B](https://huggingface.co/blackboxai-org/defender-1.0-27b): Qwen3.8-27B fine-tuned (SFT + DPO) for security agents — crash reproduction, patch verification. ~190 t/s. Released only in FP32, so the pack is quantized + built locally on first run (109 GB download, ~12 min of GPU) |
 | `inkling2-mini`    | MoE, 3.4B act.| NVFP4 experts | 524K (1M boots) | ✓ | ⭐ [Inkling 2 Mini](https://huggingface.co/jesdga/Inkling-2-Mini-Basalt) (Thinking Machines) on **Basalt**: ~280 t/s, slots from a shared KV pool |
@@ -447,6 +448,7 @@ ships with one:
 | `qwen4-uncensored` | Basalt 0.7.2 | 358 | 0.07 | 21,182 | 700 |
 | `gpt-oss` | vLLM 0.35 | 314 | 0.02 | 23,882 | 964 |
 | `gemma4-uncensored` | Basalt 49ff256 | 395 | 0.02 | 24,234 | 692 |
+| `muse-uncensored` | Basalt 0.10.0 | 238 | 0.06 | 12,919 | 506 |
 | `inkling2-mini` | Basalt 0.7.2 | 272 | 0.04 | 19,894 | 536 |
 | `qwen38-uncensored-basalt` | Basalt 0.7.2 | 203 | 0.08 | 14,658 | 494 |
 | `defender` | Basalt 0.7.2 | 192 | 0.08 | 14,779 | 483 |
@@ -530,7 +532,9 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
   it) and adds z-lab's DFlash 2 drafter. `defender` goes one step further:
   its only release is FP32, so the `defender` recipe first quantizes it to the
   same NVFP4A16 layout with llm-compressor's GPTQ (`quantize-nvfp4.py`, ~12 min
-  on the card), then converts it the same way.
+  on the card), then converts it the same way. `muse-uncensored` converts
+  Bzzimmy's edit of Meta's NVFP4 release plus Meta's drafter
+  (`./build-basalt-pack.sh muse-uncensored`, 19 GB download, under a minute).
 - **One model name.** Basalt answers only to its key and returns 404 for
   anything else, so `default`/`gpt-4`-style aliases don't apply on its direct
   port. The UI proxy (and the Chat tab) rewrite the request's `model` for you,
@@ -554,6 +558,7 @@ make build-basalt          # image from upstream's Dockerfile, pinned release (r
 - **Biggest Qwen, accurate, vision, 1M** → `qwen38-flash-next` (Qwen3.8-Flash-Next on Basalt, ~180 t/s; stock; needs ~70 GB free RAM)
 - **Biggest model, DeepSeek, uncensored, 1M** → `deepseek-uncensored` (DeepSeek-V4.1-Flash on Basalt, ~33 t/s; needs ~110 GB free RAM + fast NVMe)
 - **Google Gemma 4, uncensored, fast, vision** → `gemma4-uncensored` (26B MoE on Basalt, ~395 t/s, 262K)
+- **Meta Muse Glimmer 1.5, uncensored, dense, 1M, best single-call tool use** → `muse-uncensored` (30B on Basalt 0.10, ~240 t/s; pack built locally)
 - **OpenAI weights with a reasoning dial** → `gpt-oss` 
 
 ---

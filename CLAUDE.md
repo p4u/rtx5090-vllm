@@ -173,7 +173,7 @@ A third engine, **Basalt** (`RUNTIME=basalt`; MIT, Blackwell-only), runs
 `.basalt` packs — one file with weights, vision, tokenizer, template and
 drafter — which nothing else reads (`qwen4-uncensored`, `qwen4-uncensored-fast`,
 `inkling2-mini`, `qwen38-uncensored-basalt`, `defender`, `qwen38-flash-next`,
-`deepseek-uncensored`, `gemma4-uncensored`).
+`deepseek-uncensored`, `gemma4-uncensored`, `muse-uncensored`).
 Qwen4-35B-A3B needs Basalt ≥ 0.7.0, its MXFP8 (8-bit) pack and DeepSeek
 ≥ 0.7.2; Gemma 4 tool calls need a post-0.8.0 build (see Conventions).
 `build-basalt.sh` builds its image from upstream's Dockerfile at a pinned
@@ -219,6 +219,11 @@ differs from the other two in ways the stack absorbs:
   so every Basalt entry sets `--max-running 64` explicitly. So `--max-context` is the per-request ceiling
   (capped at the model's native length: qwen35 refuses 360448 > 262144) and
   the UI meter reads it as `--max-model-len`.
+- run.sh starts Basalt containers with `--user 0:0`: images from 0.10 run as
+  uid 1000, which cannot enter the 0700 `/root` holding the cache mount. A
+  recipe's last field lists checkpoint files to leave out of the conversion
+  (`muse-uncensored`: the publisher's inspection-only edit vectors, which the
+  converter rejects as a stray shard).
 - run.sh adds `--ulimit memlock=-1` to Basalt containers: `--ple-io ram`
   (Qwen4's 10.7 GiB n-gram table kept in RAM, off the card) mlocks it, and
   Docker's 8 MiB default makes that fail ("PLE table lock incomplete").

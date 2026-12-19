@@ -29,6 +29,7 @@ PROMPT="Reply with exactly one sentence confirming you are working."
 ALL_MODELS=(
   qwen4-uncensored
   qwen4-uncensored-fast
+  muse-uncensored
   qwen38-uncensored-basalt
   defender
   inkling2-mini

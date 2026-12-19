@@ -47,7 +47,8 @@ Charts (`standard/charts/standard.png`, `summary.json`) render in the
 ## Results
 
 Accuracy % ± standard error, thinking off, run 2026-12-17 (Basalt 0.7.2;
-`gemma4-uncensored` on its pinned build). Sorted by the plain mean of the four.
+`gemma4-uncensored` on its pinned build; `muse-uncensored` 2026-12-19 on
+0.10.0). Sorted by the plain mean of the four.
 
 | model | CyberMetric | BFCL | MMLU-Pro | BigCodeBench-Hard | mean |
 |---|---:|---:|---:|---:|---:|
@@ -60,6 +61,7 @@ Accuracy % ± standard error, thinking off, run 2026-12-17 (Basalt 0.7.2;
 | `qwen4-uncensored` | 93.8 ±1.1 | 71.8 ±2.3 | 80.7 ±2.3 | 32.4 ±3.9 | 69.7 |
 | `defender` | 91.4 ±1.3 | 73.8 ±2.2 | 78.7 ±2.4 | 34.5 ±3.9 | 69.6 |
 | `gpt-oss` | 90.6 ±1.3 | 47.5 ±2.5 | 64.3 ±2.8 | 31.1 ±3.8 | 58.4 |
+| `muse-uncensored` | 64.4 ±2.1 | 52.5 ±2.5 | 75.3 ±2.5 | 31.8 ±3.8 | 56.0 |
 
 Measured, not in the lineup:
 
@@ -76,6 +78,14 @@ Reading it:
   lineup sits within a few points; pick by speed, context and refusals first.
 - **`gpt-oss` cannot call tools in parallel.** It returns one call per turn,
   so BFCL's four parallel categories score 0 (68–92% on the single-call ones).
+- **`muse-uncensored`'s low scores are format and engine artefacts, not
+  knowledge** (Basalt 0.10.0, 2026-12-19). It often answers `ANSWER: $A`,
+  copying the prompt's `$LETTER` placeholder, which the scorer rejects: counting
+  those letters, CyberMetric is 95.2 and MMLU-Pro 82.3. BFCL's parallel
+  categories score 0 because Inspect marks its tools `strict`, which forces
+  0.10.0's tool grammar, and that grammar admits one call per turn for this
+  model (without strict tools the entry's `--no-grammar` returns every call);
+  its single-call categories average 87.5, the best here.
 - **8-bit vs 4-bit Qwen4 is a tie** (`qwen4-uncensored` vs `-fast`).
 - **Thinking off** favours models that answer well without it and understates
   the long thinkers (`deepseek-uncensored`, `qwen38-flash-next`).

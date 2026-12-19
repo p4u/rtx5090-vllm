@@ -35,7 +35,8 @@ DEFAULT_REPOS=(
   # reah74/Gemma-4-26B-A4B-it-ultra-uncensored-heretic-Basalt.
   # qwen38-uncensored-basalt has no published pack: run.sh builds it with
   # build-basalt-pack.sh qwen38-rvn (fetches its sources itself); defender likewise
-  # with the defender recipe (109 GB FP32 download + a ~12 min GPU quantization).
+  # with the defender recipe (109 GB FP32 download + a ~12 min GPU quantization),
+  # and muse-uncensored with the muse-uncensored recipe (19 GB download, ~1 min).
   "openai/gpt-oss-20b"                                     # gpt-oss
   "RedHatAI/gpt-oss-20b-speculator.eagle3"                 # gpt-oss EAGLE3 draft head
 )
