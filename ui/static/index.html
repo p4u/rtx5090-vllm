@@ -102,9 +102,16 @@
       </div>
       <div class="card">
         <h3>pi extension</h3>
-        <p class="muted small-note">Installs this repo's pi provider: it reads the served models, context sizes and limits from the API at every start (<code>/rtx5090-vllm</code> reloads them), so no models.json to maintain.</p>
+        <p class="muted small-note">The pi coding agent reads the served models, context sizes and limits from this server every time it starts: no models.json to maintain.</p>
+        <ol class="muted small-note steps">
+          <li>Pick a token above, then copy the command below.</li>
+          <li>Run it once where you use pi: it installs this repo's pi package and saves the server and token in <code>~/.pi/agent/rtx5090-vllm.json</code> (private, 0600).</li>
+          <li>Start pi and choose a model with <code>/model</code> (provider <code>rtx5090-vllm</code>), or <code>pi --model rtx5090-vllm/&lt;key&gt;</code>.</li>
+          <li>After starting, stopping or moving a model, run <code>/rtx5090-vllm</code> in pi to reload the list.</li>
+        </ol>
         <pre id="conn-piext-cmd" class="log small"></pre>
         <div class="row"><button id="conn-piext-copy" class="btn small-btn">Copy</button></div>
+        <p class="muted small-note">Update with <code>pi update --extensions</code>. If you used the models.json download before, remove its <code>vllm</code> provider so models don't appear twice.</p>
       </div>
       <div class="card">
         <h3>Agent setup prompt</h3>

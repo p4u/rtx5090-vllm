@@ -394,6 +394,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 4px 24px 72px; }
 /* serving bind */
 .bind-block { border-top: 1px dashed var(--line); margin-top: 14px; padding-top: 12px; }
 .small-note { font-size: 12px; margin: 4px 0 10px; }
+ol.steps { padding-left: 20px; }
+ol.steps li { margin: 2px 0; }
 .bind-row select, .bind-row input, #conn-token, #conn-node-name {
   background: var(--bg-deep); color: var(--ink);
   border: 1px solid var(--line); border-radius: 3px;

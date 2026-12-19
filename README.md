@@ -190,6 +190,43 @@ and `make ui`; `make node-stop` on the worker. Its running models keep running.
 
 ---
 
+## Using it from pi
+
+This repo is also a [pi](https://github.com/earendil-works/pi) package. Its
+extension (`pi/rtx5090-vllm.ts`) asks the server which models it serves, with
+their context size, output limit, image input and reasoning support, every time
+pi starts. Models you start, stop or move between nodes show up in pi without
+editing any `models.json`.
+
+1. In the UI, open **Manage → Connect**, pick an API token and copy the
+   **pi extension** command. It looks like this (your domain and token filled in):
+
+   ```bash
+   pi install https://github.com/<you>/rtx5090-vllm.git && mkdir -p ~/.pi/agent && \
+     (umask 077; printf '%s\n' '{"url": "https://<domain>", "apiKey": "<token>"}' > ~/.pi/agent/rtx5090-vllm.json)
+   ```
+
+2. Run it once on the machine where you use pi. It installs the package and
+   saves the server and token in `~/.pi/agent/rtx5090-vllm.json` (mode 0600).
+   Instead of that file you can export `RTX5090_VLLM_URL` and
+   `RTX5090_VLLM_API_KEY`.
+3. Start pi and pick a model: `/model`, or `pi --model rtx5090-vllm/<key>`.
+   `pi --list-models` shows them with their limits.
+4. After you start, stop or move a model while pi is open, run `/rtx5090-vllm`
+   to reload the list. `/rtx5090-vllm <url> <token>` switches to another
+   server or token.
+
+Update the package with `pi update --extensions`; remove it with
+`pi remove https://github.com/<you>/rtx5090-vllm.git`. If you used the static
+`pi.models.json` before, delete its `vllm` provider from `~/.pi/agent/models.json`
+so the models don't appear twice.
+
+Other clients get the same metadata from `GET /v1/models`: each served model
+carries `context_window` (also as vLLM's `max_model_len` and OpenRouter's
+`context_length`), `max_tokens`, `input_modalities` and `reasoning`. The static
+`pi.models.json` still works too: it ships pointed at `http://localhost:8090/v1`;
+set `baseUrl` and `apiKey` to yours.
+
 ## Web UI
 
 A dockerized management UI + authenticated API gateway. Switch models with a
@@ -363,25 +400,6 @@ curl http://<host>:8090/v1/chat/completions \
 A bare `make run` from a shell keeps its own binding behavior (`HOST_IP` /
 `BIND_CIDR`) — the UI detects and manages externally-launched containers too,
 whatever address they bound.
-
-**pi.** This repo is also a pi package: its extension (`pi/rtx5090-vllm.ts`)
-reads the served models, context sizes, output limits, image input and
-reasoning from the UI's `/v1/models` every time pi starts, so no `models.json`
-to keep in sync. The Connect section prints the one paste that installs it
-and saves your server and token (0600):
-
-```bash
-pi install https://github.com/<you>/rtx5090-vllm && mkdir -p ~/.pi/agent && \
-  (umask 077; printf '%s\n' '{"url": "https://<domain>", "apiKey": "<token>"}' > ~/.pi/agent/rtx5090-vllm.json)
-```
-
-Or set `RTX5090_VLLM_URL` and `RTX5090_VLLM_API_KEY`. In pi, `/rtx5090-vllm`
-reloads the list after you start, stop or move a model, and
-`/rtx5090-vllm <url> <token>` changes the server. `/v1/models` carries the
-same limits for other clients too (`context_window`, vLLM's `max_model_len`,
-OpenRouter's `context_length`, `max_tokens`). The static `pi.models.json` still
-works: it ships pointed at `http://localhost:8090/v1`; set `baseUrl` and
-`apiKey` to yours.
 
 **TLS.** Set `UI_TLS=1` (with `UI_DOMAIN`, optional `TLS_EMAIL`) in `.env`
 and `run-ui.sh` obtains a real Let's Encrypt certificate via acme.sh
